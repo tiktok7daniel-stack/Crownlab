@@ -1,0 +1,3 @@
+# Windows preview build
+
+This branch applies the review UI source and tests from a15421a6 onto the second upload batch (0c68f137934a5e66c354fa8fc2af045092bc88e5). GitHub Actions builds a Windows launcher plus React UI update, not a standalone distribution. The bundled Python runtime was incomplete at this snapshot; the launcher expects app/src/main.py and runtime/python/pythonw.exe alongside it. No proprietary model weights, user data, third-party runtime or credentials are repackaged. Offline browser smoke tests use a mocked bridge; they do not establish actual desktop or game integration readiness. A complete distribution needs the third upload batch, authorized dependencies and real Windows startup validation. Main and the existing installation are left untouched.

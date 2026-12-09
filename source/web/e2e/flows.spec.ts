@@ -142,10 +142,10 @@ test("command palette and keyboard navigation", async ({ page }) => {
   await page.goto("/#/dashboard")
   await expect(page.locator("main h1")).toHaveText("Home")
   await page.keyboard.press("Control+k")
-  await page.getByPlaceholder("Go to a page…").fill("crfor")
+  await page.getByPlaceholder("Go to a page…").fill("AI models")
   await page.keyboard.press("Enter")
-  await expect(page).toHaveURL(/#\/crforge/)
-  await expect(page.locator("main h1")).toHaveText("CRForge")
+  await expect(page).toHaveURL(/#\/models/)
+  await expect(page.locator("main h1")).toHaveText("AI Models")
 })
 
 test("theme switch is kept", async ({ page }) => {
@@ -199,24 +199,16 @@ test("Crownlab shell: title bar with four window buttons, no logo, moved pages",
   await expect(page.locator("svg[viewBox='0 0 32 32']")).toHaveCount(0)          // the old crest
   await expect(page.getByRole("button", { name: "Training Lab" })).toHaveCount(0)
   await page.goto("/#/training")
-  await expect(page.locator("main h1")).toHaveText("FirstLight")
+  await expect(page.locator("main h1")).toHaveText("AI Models")
   await page.goto("/#/simulation")
-  await expect(page.locator("main h1")).toHaveText("CRForge")
+  await expect(page.locator("main h1")).toHaveText("AI Models")
 })
 
-test("FirstLight and CRForge sections show real models and sources", async ({ page }) => {
-  await page.goto("/#/firstlight")
-  await expect(page.getByText("FirstLight V4 General (step 460)")).toBeVisible({ timeout: 30_000 })
-  await page.getByRole("radio", { name: "Training" }).click()
-  await expect(page.getByRole("button", { name: "Start training" })).toBeDisabled()        // ready, not started
-  await page.goto("/#/crforge")
-  await page.getByRole("radio", { name: "Game state" }).click()
-  await expect(page.getByText("Game Observer (CRForge)")).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByText("Memory Reading")).toBeVisible()
-  await expect(page.getByText("Not supported", { exact: true })).toBeVisible()
-  // CRForge's own window is the battle view: the page leaves its place and draws no arena of its own
-  await page.getByRole("radio", { name: "Visualizer" }).click()
-  await expect(page.getByTestId("crforge-slot")).toBeVisible({ timeout: 30_000 })
-  await expect(page.locator("main canvas")).toHaveCount(0)
-  await expect(page.getByText("Opens in the app")).toBeVisible()
+test("retired research routes show model readiness instead", async ({ page }) => {
+  for (const route of ["firstlight", "crforge"]) {
+    await page.goto("/#/" + route)
+    await expect(page.locator("main h1")).toHaveText("AI Models")
+    await expect(page.getByText("RoyaleMind integration status", { exact: true })).toBeVisible()
+    await expect(page.getByText("Status available in the running desktop app.")).toBeVisible()
+  }
 })
