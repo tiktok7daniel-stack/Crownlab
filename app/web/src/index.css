@@ -1,0 +1,552 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/inter";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+    --font-mono: ui-monospace, 'Cascadia Mono', 'Consolas', monospace;
+    --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
+    --color-warning: var(--warning);
+    --color-warning-foreground: var(--warning-foreground);
+    --color-gold: var(--gold);
+    --color-evo: var(--evo);
+    --color-hero: var(--hero);
+    --color-form-foreground: var(--form-foreground);
+    --color-elixir: var(--elixir);
+    --color-champion: var(--champion);
+    --color-info: var(--info);
+    --color-surface: var(--surface);
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Crownlab design tokens.
+   Identity: arena green (primary action, healthy state) and crown gold (brand, favourites), on calm slate.
+   Evolution = violet, Hero = amber: the two card forms are always told apart by colour AND a text badge.
+   Contrast of text on its background is checked by tests/axe (WCAG AA 4.5:1). */
+:root {
+    --background: #f6f7f9;
+    --foreground: #0e1522;
+    --card: #ffffff;
+    --card-foreground: #0e1522;
+    --surface: #eef1f5;
+    --popover: #ffffff;
+    --popover-foreground: #0e1522;
+    --primary: #13803f;
+    --primary-foreground: #ffffff;
+    --secondary: #eef1f5;
+    --secondary-foreground: #1b2433;
+    --muted: #eef1f5;
+    --muted-foreground: #48566b;
+    --accent: #e9eef4;
+    --accent-foreground: #0e1522;
+    --destructive: #b42318;
+    --success: #0f6b34;
+    --success-foreground: #ffffff;
+    --warning: #8a4b00;
+    --warning-foreground: #ffffff;
+    --info: #1d5fbf;
+    --gold: #a86b00;
+    --evo: #7c3aed;
+    --hero: #b45309;
+    --form-foreground: #ffffff;
+    --elixir: #1d4ed8;
+    --champion: #0e7490;
+    --border: #e2e6ec;
+    --input: #d6dbe3;
+    --ring: #13803f;
+    --chart-1: #13803f;
+    --chart-2: #1d5fbf;
+    --chart-3: #a86b00;
+    --chart-4: #7c3aed;
+    --chart-5: #c62828;
+    --radius: 0.625rem;
+    --sidebar: #f1f4f6;
+    --sidebar-foreground: #1b2433;
+    --sidebar-primary: #13803f;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #ffffff;
+    --sidebar-accent-foreground: #0e1522;
+    --sidebar-border: #e2e6ec;
+    --sidebar-ring: #13803f;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --dur-fast: 120ms;
+    --dur-base: 200ms;
+}
+
+.dark {
+    --background: #0b0f16;
+    --foreground: #e7ebf2;
+    --card: #121823;
+    --card-foreground: #e7ebf2;
+    --surface: #171e2b;
+    --popover: #151c28;
+    --popover-foreground: #e7ebf2;
+    --primary: #34c477;
+    --primary-foreground: #04140a;
+    --secondary: #1b2331;
+    --secondary-foreground: #e7ebf2;
+    --muted: #1b2331;
+    --muted-foreground: #a8b4c6;
+    --accent: #1c2533;
+    --accent-foreground: #e7ebf2;
+    --destructive: #f2665e;
+    --success: #34c477;
+    --success-foreground: #04140a;
+    --warning: #f0a83a;
+    --warning-foreground: #1a1000;
+    --info: #6aa7ff;
+    --gold: #e9b949;
+    --evo: #b197ff;
+    --hero: #f2a93b;
+    --form-foreground: #120a24;
+    --elixir: #2563eb;
+    --champion: #22b8cf;
+    --border: #232c3b;
+    --input: #2b3546;
+    --ring: #34c477;
+    --chart-1: #34c477;
+    --chart-2: #6aa7ff;
+    --chart-3: #e9b949;
+    --chart-4: #b197ff;
+    --chart-5: #f2665e;
+    --sidebar: #0e131c;
+    --sidebar-foreground: #c9d1de;
+    --sidebar-primary: #34c477;
+    --sidebar-primary-foreground: #04140a;
+    --sidebar-accent: #17202c;
+    --sidebar-accent-foreground: #f1f4f9;
+    --sidebar-border: #1d2532;
+    --sidebar-ring: #34c477;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    font-feature-settings: "cv11", "ss01";   /* Inter: straight-sided 1 and open digits read better in tables */
+    font-optical-sizing: auto;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .tabular { font-variant-numeric: tabular-nums; }
+  /* light, rounded scrollbars that darken a little only under the pointer */
+  ::-webkit-scrollbar { width: 11px; height: 11px; }
+  ::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--muted-foreground) 20%, transparent); border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background-color: color-mix(in oklab, var(--muted-foreground) 36%, transparent); }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+.crown-deck-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem .6rem;
+}
+
+.crown-slot {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 4rem;
+  aspect-ratio: 5 / 7;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  padding: .3rem;
+  background: var(--muted);
+}
+
+button.crown-slot[aria-pressed="true"], button.crown-slot:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.crown-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .55rem;
+}
+
+.crown-mode {
+  display: flex;
+  gap: .6rem;
+  align-items: center;
+  text-align: start;
+  border: 1px solid var(--border);
+  border-radius: .65rem;
+  padding: .7rem;
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+
+.crown-mode:disabled { opacity: .46; }
+.crown-mode[aria-pressed="true"] { border-color: #3075e4; background: color-mix(in srgb, #3075e4 15%, var(--card)); }
+.crown-mode[aria-pressed="true"] svg { color: #3075e4; }
+
+.crown-deck-workspace { container: crown-deck-area / inline-size; }
+
+/* Slot labels: a small ribbon on top of the first three slots. Evo is purple, Hero gold, the third slot (either) is
+   split purple / gold. Same colours in both themes (they are the game's form colours); the ring follows the card. */
+.crown-slot-label {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -55%);
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  width: max-content;
+  max-width: 92%;
+  border: 1px solid rgb(255 255 255 / .35);
+  border-radius: 999px;
+  padding: .28rem .62rem .28rem .5rem;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .07em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 0 0 3px var(--card), 0 6px 14px -6px rgb(30 10 60 / .55), inset 0 1px 0 rgb(255 255 255 / .35);
+}
+.crown-slot-label svg { width: .8rem; height: .8rem; flex: none; }
+.crown-slot-label[data-slot-kind="evo"] {
+  background: linear-gradient(135deg, #a874ff 0%, #7a3fe0 48%, #5520ab 100%);
+  color: #fff;
+  text-shadow: 0 1px 1px rgb(40 8 90 / .6);
+}
+.crown-slot-label[data-slot-kind="hero"] {
+  background: linear-gradient(135deg, #ffe7a1 0%, #f6be45 50%, #d58f12 100%);
+  color: #3b2400;
+  border-color: rgb(255 255 255 / .55);
+}
+.crown-slot-label[data-slot-kind="flex"] {
+  background: linear-gradient(110deg, #7a3fe0 0%, #8e55ee 46%, #f0b33a 54%, #d58f12 100%);
+  color: #fff;
+  text-shadow: 0 1px 1px rgb(40 8 60 / .55);
+}
+
+/* A filled Evo / Hero slot gets the form's frame: a 2px edge, a soft tint and a glow under it. */
+.crown-slot[data-form="evo"] {
+  border: 2px solid #8b54ee;
+  background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, #8b54ee 22%, var(--card)) 0%, var(--card) 70%);
+  box-shadow: 0 10px 22px -12px rgb(110 50 220 / .7);
+}
+.crown-slot[data-form="hero"] {
+  border: 2px solid #e6a827;
+  background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, #f6be45 26%, var(--card)) 0%, var(--card) 70%);
+  box-shadow: 0 10px 22px -12px rgb(214 143 18 / .75);
+}
+.crown-slot[data-empty="true"] {
+  border: 1.5px dashed color-mix(in srgb, var(--muted-foreground) 40%, transparent);
+  background: color-mix(in srgb, var(--muted) 70%, transparent);
+}
+.crown-slot-empty {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .12);
+}
+
+/* The card picker: the picture fills its tile; the name sits under it. */
+.crown-card-tile {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: .3rem;
+  border-radius: .8rem;
+  padding: .25rem .25rem .45rem;
+  text-align: center;
+  transition: background-color .12s, transform .12s;
+}
+.crown-card-tile:hover { background: color-mix(in srgb, var(--accent) 70%, transparent); transform: translateY(-1px); }
+.crown-card-tile:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.crown-card-tile[data-in-deck="true"] img { filter: saturate(.55) brightness(.82); }
+.crown-form-dot { width: .6rem; height: .6rem; border-radius: 999px; box-shadow: 0 0 0 2px var(--card); }
+.crown-form-dot[data-form="evo"] { background: linear-gradient(135deg, #a874ff, #5520ab); }
+.crown-form-dot[data-form="hero"] { background: linear-gradient(135deg, #ffe7a1, #d58f12); }
+.crown-draft-notice { background: color-mix(in srgb, var(--evo) 9%, var(--card)); }
+.crown-player-cards { background: color-mix(in srgb, var(--info) 4%, var(--card)); }
+
+@container crown-deck-area (min-width: 880px) {
+  .crown-deck-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+
+@media (max-width: 630px) {
+  .crown-mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .crown-mode { padding: .5rem; gap: .35rem; }
+}
+
+/* Best decks list (Decks page, under the card picker) */
+.crown-best-deck {
+  display: block;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: .85rem 1rem;
+  background: color-mix(in srgb, var(--muted) 45%, var(--card));
+  transition: border-color .12s, background-color .12s, box-shadow .12s;
+}
+.crown-best-deck:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); }
+.crown-best-deck:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.crown-best-deck-selected {
+  border-color: color-mix(in srgb, var(--info) 55%, var(--border));
+  background: color-mix(in srgb, var(--info) 9%, var(--card));
+  box-shadow: 0 6px 18px -12px color-mix(in srgb, var(--info) 70%, transparent);
+}
+.crown-best-rank { min-width: 2.4rem; padding-top: .05rem; font-size: 1.05rem; font-weight: 700; color: var(--muted-foreground); }
+.crown-best-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  padding: .15rem .5rem;
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: .78rem;
+}
+.crown-best-chip b { color: var(--foreground); font-weight: 600; }
+.crown-best-strip { justify-items: center; gap: .75rem .45rem; }
+.crown-best-tile { width: min(100%, 7.5rem); min-width: 0; align-self: start; text-align: center; }
+.crown-best-card { width: 100%; aspect-ratio: 5 / 6; display: grid; place-items: center;
+  border: 2px solid transparent; border-radius: .7rem; padding: .34rem; }
+.crown-best-card-name { display: block; min-height: 2.4em; margin-top: .3rem; font-size: .73rem;
+  font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; color: var(--foreground); }
+.crown-best-card[data-form="evo"] {
+  border: 2px solid #8b54ee;
+  background: color-mix(in srgb, #8b54ee 16%, var(--card));
+  box-shadow: 0 6px 14px -10px rgb(110 50 220 / .8);
+}
+.crown-best-card[data-form="hero"] {
+  border: 2px solid #e6a827;
+  background: color-mix(in srgb, #f6be45 20%, var(--card));
+  box-shadow: 0 6px 14px -10px rgb(214 143 18 / .8);
+}
+
+/* ---------------------------------------------------------------- Crownlab 8.0 shell: brand, navigation, status */
+.crown-brand { display: flex; width: 100%; align-items: center; gap: .7rem; border-radius: .8rem; padding: .3rem .35rem; text-align: left; }
+.crown-brand:hover { background: color-mix(in srgb, var(--sidebar-accent) 60%, transparent); }
+.crown-brand:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.crown-nav-active {
+  position: absolute; inset: 0; border-radius: .6rem;
+  background: var(--sidebar-accent);
+  box-shadow: inset 0 0 0 1px var(--sidebar-border), 0 1px 2px rgb(15 25 40 / .05);
+}
+.crown-nav-badge {
+  border: 1px solid var(--border); border-radius: 999px; padding: 0 .45rem; font-size: 11px; line-height: 1.15rem;
+  font-weight: 600; color: var(--foreground); background: var(--card);
+}
+
+/* ---------------------------------------------------------------- shared pieces */
+.crown-chip {
+  display: inline-flex; align-items: center; gap: .3rem; border-radius: 999px; padding: .15rem .6rem;
+  font-size: 12.5px; font-weight: 500; white-space: nowrap; color: var(--muted-foreground); background: var(--muted);
+}
+.crown-chip[data-tone="good"] { color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); }
+.crown-chip[data-tone="warn"] { color: var(--warning); background: color-mix(in srgb, var(--warning) 13%, transparent); }
+.crown-chip[data-tone="info"] { color: var(--info); background: color-mix(in srgb, var(--info) 12%, transparent); }
+.crown-switch { display: inline-flex; align-items: center; gap: .55rem; font-size: 13.5px; color: var(--foreground); }
+.crown-switch > span {
+  position: relative; width: 2.1rem; height: 1.2rem; border-radius: 999px; background: color-mix(in srgb, var(--muted-foreground) 30%, transparent);
+  transition: background-color .18s;
+}
+.crown-switch > span::after {
+  content: ""; position: absolute; top: .15rem; left: .15rem; width: .9rem; height: .9rem; border-radius: 999px;
+  background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .25); transition: transform .22s cubic-bezier(.22, 1, .36, 1);
+}
+.crown-switch[aria-checked="true"] > span { background: var(--primary); }
+.crown-switch[aria-checked="true"] > span::after { transform: translateX(.9rem); }
+.crown-switch:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: .4rem; }
+
+/* ---------------------------------------------------------------- Setup */
+.crown-setup-hero { background: linear-gradient(120deg, color-mix(in srgb, var(--primary) 7%, var(--card)), var(--card) 55%); }
+.crown-cta { box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--primary) 80%, transparent); }
+.crown-progress { position: relative; height: .5rem; flex: 1; max-width: 36rem; overflow: hidden; border-radius: 999px; background: var(--muted); }
+.crown-progress > span {
+  position: absolute; inset: 0 auto 0 0; border-radius: inherit;
+  background: linear-gradient(90deg, var(--primary), color-mix(in srgb, var(--primary) 70%, #6fd3ff));
+}
+.crown-step {
+  display: flex; width: 100%; align-items: flex-start; gap: .75rem; border: 1px solid transparent; border-radius: .9rem;
+  padding: .7rem .8rem; text-align: left; transition: background-color .15s, border-color .15s;
+}
+.crown-step:hover { background: color-mix(in srgb, var(--accent) 65%, transparent); }
+.crown-step[aria-current="step"] { border-color: var(--border); background: var(--card); box-shadow: 0 1px 2px rgb(0 0 0 / .05); }
+.crown-step:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.crown-step-mark {
+  display: grid; flex: none; width: 1.7rem; height: 1.7rem; place-items: center; border: 1.5px solid var(--border);
+  border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--muted-foreground); background: var(--card);
+  transition: background-color .2s, border-color .2s, color .2s;
+}
+.crown-step[data-state="pass"] .crown-step-mark { border-color: var(--primary); color: var(--primary-foreground); background: var(--primary); }
+.crown-step[data-state="fail"] .crown-step-mark { border-color: var(--destructive); color: #fff; background: var(--destructive); }
+.crown-step[data-state="todo"] .crown-step-mark { border-color: var(--warning); color: var(--warning); }
+.crown-step[data-state="busy"] .crown-step-mark { border-color: var(--info); color: var(--info); }
+.crown-step-panel { border: 1px solid var(--border); border-radius: 1.1rem; padding: 1.6rem 1.75rem; background: var(--card); min-height: 22rem; }
+.crown-state { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .1rem .6rem; font-weight: 500; background: var(--muted); }
+.crown-state::before { content: ""; width: .4rem; height: .4rem; border-radius: 999px; background: currentColor; }
+.crown-state[data-state="pass"] { color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); }
+.crown-state[data-state="todo"] { color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, transparent); }
+.crown-state[data-state="fail"] { color: var(--destructive); background: color-mix(in srgb, var(--destructive) 11%, transparent); }
+.crown-state[data-state="busy"] { color: var(--info); background: color-mix(in srgb, var(--info) 11%, transparent); }
+.crown-copy {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .6rem; border: 1px solid var(--border); border-radius: .9rem;
+  padding: .75rem .9rem; background: var(--card);
+}
+.crown-copy[data-chosen="true"] { border-color: color-mix(in srgb, var(--info) 45%, var(--border)); background: color-mix(in srgb, var(--info) 6%, var(--card)); }
+.crown-note { background: color-mix(in srgb, var(--evo) 6%, var(--card)); }
+
+/* ---------------------------------------------------------------- Match history */
+.crown-list { overflow: hidden; border: 1px solid var(--border); border-radius: 1rem; background: var(--card); }
+.crown-match { display: flex; align-items: center; gap: .9rem; padding: .7rem 1rem; }
+.crown-match + .crown-match { border-top: 1px solid var(--border); }
+.crown-result {
+  display: grid; flex: none; width: 3.4rem; place-items: center; border-radius: .55rem; padding: .3rem 0;
+  font-size: 12.5px; font-weight: 600; color: var(--muted-foreground); background: var(--muted);
+}
+.crown-match[data-result="win"] .crown-result { color: var(--success); background: color-mix(in srgb, var(--success) 13%, transparent); }
+.crown-match[data-result="loss"] .crown-result { color: var(--destructive); background: color-mix(in srgb, var(--destructive) 11%, transparent); }
+.crown-timeline { position: relative; display: grid; gap: 1.1rem; padding-left: 1.4rem; }
+.crown-timeline::before { content: ""; position: absolute; top: .4rem; bottom: .4rem; left: .32rem; width: 2px; background: var(--border); }
+.crown-timeline > li { position: relative; }
+.crown-timeline-dot { position: absolute; top: .3rem; left: -1.36rem; width: .7rem; height: .7rem; border-radius: 999px; background: var(--muted-foreground); box-shadow: 0 0 0 3px var(--background); }
+.crown-timeline-dot[data-result="win"] { background: var(--success); }
+.crown-timeline-dot[data-result="loss"] { background: var(--destructive); }
+.crown-empty {
+  display: flex; flex-direction: column; align-items: center; border: 1px dashed var(--border); border-radius: 1.1rem;
+  padding: 4.5rem 1.5rem; text-align: center; background: var(--card);
+}
+.crown-empty-icon { display: grid; width: 3.6rem; height: 3.6rem; place-items: center; border-radius: 1rem; color: var(--primary); background: var(--muted); }
+
+/* ---------------------------------------------------------------- Cards picker and carrying a card */
+.crown-search {
+  display: flex; min-width: 12rem; flex: 0 1 16rem; align-items: center; gap: .5rem; height: 2.25rem; border-radius: .7rem;
+  padding: 0 .75rem; color: var(--muted-foreground); background: var(--muted); transition: box-shadow .15s, background-color .15s;
+}
+.crown-search:focus-within { background: var(--card); box-shadow: 0 0 0 2px var(--ring); }
+.crown-search input { min-width: 0; flex: 1; border: 0; outline: 0; font-size: 14px; color: var(--foreground); background: transparent; }
+.crown-pill {
+  height: 2rem; border: 1px solid var(--border); border-radius: 999px; padding: 0 .85rem; font-size: 13.5px; font-weight: 500;
+  color: var(--foreground); background: var(--card); transition: background-color .15s, color .15s, border-color .15s;
+}
+.crown-pill:hover { background: var(--accent); }
+.crown-pill[aria-pressed="true"] { border-color: color-mix(in srgb, var(--primary) 40%, transparent); color: var(--primary); background: color-mix(in srgb, var(--primary) 11%, var(--card)); }
+.crown-pill:focus-visible, .crown-select:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.crown-select { height: 2rem; border: 1px solid var(--border); border-radius: 999px; padding: 0 .6rem; font-size: 13.5px; background: var(--card); }
+.crown-card-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: .8rem .55rem;
+  max-height: 34rem; overflow-y: auto; margin: 0 -.35rem; padding: .35rem;
+}
+.crown-card-tile { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-drag: none; }
+.crown-card-tile img, .crown-slot img { -webkit-user-drag: none; user-select: none; }
+.crown-card-tile:hover { transform: translateY(-2px); }
+.crown-card-tile[data-lifted="true"], .crown-slot[data-lifted="true"] > * { opacity: .28; transform: scale(.94); transition: opacity .12s, transform .12s; }
+button.crown-slot { touch-action: none; cursor: grab; transition: transform .16s cubic-bezier(.22, 1, .36, 1), box-shadow .16s, border-color .16s; }
+button.crown-slot[data-empty="true"] { cursor: pointer; }
+.crown-slot[data-over="true"] {
+  transform: scale(1.045); border-color: var(--info);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--info) 55%, transparent), 0 10px 24px -12px color-mix(in srgb, var(--info) 70%, transparent);
+}
+.crown-carried {
+  position: fixed; top: 0; left: 0; z-index: 80; pointer-events: none; transform-origin: 50% 40%;
+  filter: drop-shadow(0 18px 22px rgb(10 20 40 / .32)) drop-shadow(0 4px 6px rgb(10 20 40 / .2));
+}
+html.crown-carrying, html.crown-carrying * { cursor: grabbing !important; user-select: none !important; }
+.crown-cards-panel[data-hot="true"] { outline: 2px dashed color-mix(in srgb, var(--destructive) 45%, transparent); outline-offset: -6px; }
+
+/* ---------------------------------------------------------------- Play */
+.crown-play-bar { background: linear-gradient(110deg, color-mix(in srgb, var(--primary) 6%, var(--card)), var(--card) 50%); }
+.crown-mode-icon {
+  display: grid; flex: none; width: 2.6rem; height: 2.6rem; place-items: center; border-radius: .8rem; color: #fff;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 80%, #6fd3ff), var(--primary));
+  box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--primary) 90%, transparent), inset 0 1px 0 rgb(255 255 255 / .25);
+}
+.crown-mode-icon[data-small] { width: 2.1rem; height: 2.1rem; border-radius: .65rem; box-shadow: inset 0 1px 0 rgb(255 255 255 / .25); }
+.crown-mode-icon[data-live="true"] { animation: crown-breathe 2.2s ease-in-out infinite; }
+@keyframes crown-breathe { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--primary) 18%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .crown-mode-icon[data-live="true"] { animation: none; } }
+.crown-link { display: inline-flex; align-items: center; gap: .25rem; font-weight: 500; color: var(--primary); }
+.crown-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.crown-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: .25rem; }
+.crown-eyebrow { margin-bottom: -.6rem; font-size: 13px; font-weight: 600; color: var(--muted-foreground); }
+.crown-rank {
+  display: grid; flex: none; place-items: center; border-radius: .75rem; padding: .45rem .7rem; font-size: 14px; font-weight: 700;
+  font-variant-numeric: tabular-nums; color: var(--info); background: color-mix(in srgb, var(--info) 11%, var(--card));
+}
+.crown-play-slot { cursor: default; }
+.crown-play-slot[data-form="base"] { border-color: transparent; background: transparent; }
+.crown-play-confirm { border-radius: .9rem; padding: .8rem 1rem; background: var(--muted); }
+
+/* Update button in the sidebar footer: soft violet, like a quiet notice */
+.crown-update {
+  display: inline-flex; align-items: center; gap: .35rem; height: 1.75rem; padding: 0 .65rem; border-radius: .5rem;
+  font-size: 12px; font-weight: 600; color: #5b4bc4; background: color-mix(in srgb, #6d5ce8 13%, transparent);
+  transition: background-color .12s;
+}
+.crown-update:hover:not(:disabled) { background: color-mix(in srgb, #6d5ce8 20%, transparent); }
+.crown-update:disabled { opacity: .7; }
+.dark .crown-update { color: #b4a9ff; background: color-mix(in srgb, #8b7dff 16%, transparent); }

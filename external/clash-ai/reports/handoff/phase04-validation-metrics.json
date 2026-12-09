@@ -1,0 +1,181 @@
+{
+  "status": "VERIFIED",
+  "checkpoint": {
+    "name": "CR-Bot v0.5 prototype.pt",
+    "source_revision": "f0596754ee4ff320f1b670da6aa703f478ae756e",
+    "training_revision": "e527573e7a1f5ce9f27b256c78ada61e10a313c4",
+    "bytes": 25001630,
+    "sha256": "cb63215b5f4809fec330faacfd90dc76d451e39bf4cdda5d206159e89ccddb42",
+    "contract": "public-hybrid-v2-1",
+    "architecture": "RecurrentHybridPolicy",
+    "actor_parameters": 2068367,
+    "hidden_shape": [
+      1,
+      1,
+      256
+    ]
+  },
+  "synthetic_actor": {
+    "sample_description": "25 WAIT-only timing repeats per device after load/warm-up; one PLAY-only mask validates decoding. These constrain the action space and do not test strategy.",
+    "cpu": {
+      "load_ms": 3431.8,
+      "median_ms": 12.235,
+      "p95_ms": 13.601
+    },
+    "cuda": {
+      "load_ms": 770.44,
+      "median_ms": 15.928,
+      "p95_ms": 20.368,
+      "peak_extra_torch_allocated_bytes": 44455424
+    },
+    "wait": [
+      "WAIT",
+      null,
+      null
+    ],
+    "play": [
+      "PLAY",
+      0,
+      [
+        3,
+        19
+      ]
+    ],
+    "hidden_changed": true,
+    "fresh_reset_reproduced": true
+  },
+  "visual_review": {
+    "correct_stable_slots": 45,
+    "stable_slots": 46,
+    "wrong_accepted_slots": 0,
+    "recorded_matches": 1,
+    "independent_of_calibration_in_this_phase": true,
+    "classifier_training_overlap_unknown": true,
+    "independent_unsupported_active_forms_rejected": 2,
+    "independent_unsupported_active_forms_reviewed": 2
+  },
+  "recorded_source": "C:/AI/FirstLight-CR-Next/data/recordings/1796208112682485700_gameplay.mp4",
+  "recorded_source_sha256": "4d04bee4d9dd434baf400fbbf861614aa6358ed82424f93acff6ccb5d3725aed",
+  "runs": {
+    "hog26-cpu": {
+      "path": "runs/phase04/hog26-cpu/frames.jsonl",
+      "sha256": "c1ee4fccadec8e4087c11898fe36f2ea647cfcc48e5405d8354b310a0bcad6be",
+      "summary": {
+        "event": "summary",
+        "status": "complete",
+        "counts": {
+          "outside_battle": 25,
+          "observation_rejected": 101,
+          "proposal": 8
+        },
+        "processed": 134,
+        "actions_executed": 0
+      },
+      "battle_frames": 109,
+      "reviewed_candidates": 12,
+      "admitted": 8,
+      "loader_ms": 3445.578,
+      "actor_p50_ms": 20.371,
+      "actor_p95_ms": 25.518,
+      "outcomes": {
+        "proposal": 8
+      },
+      "examples": [
+        {
+          "frame": 533,
+          "elapsed_s": 4.854955555555556,
+          "decision": {
+            "card": "ice-spirit",
+            "slot": 1,
+            "x": 0.7949999999999999,
+            "y": 0.555275,
+            "tile": [
+              14,
+              23
+            ],
+            "reason": "CR-Bot PLAY"
+          },
+          "tactical_hand": [
+            "skeletons",
+            "ice-spirit",
+            "fireball",
+            "ice-golem"
+          ],
+          "elixir": 7.8,
+          "next_card": "hog-rider",
+          "enemy_elixir_estimate": 8.14285714285714
+        }
+      ],
+      "rejection_reasons": {
+        "Missing reviewed next-card, timer, tower HP and public deployment history for this frame": 97,
+        "No reviewed visible health for entity night-witch #10": 2,
+        "Public opponent deployment history is missing": 2
+      }
+    },
+    "hog26-cuda": {
+      "path": "runs/phase04/hog26-cuda/frames.jsonl",
+      "sha256": "10f736cec469099b5e35475c0eb2a850b2199fe922689ddaf962747013f68922",
+      "summary": {
+        "event": "summary",
+        "status": "complete",
+        "counts": {
+          "outside_battle": 25,
+          "observation_rejected": 101,
+          "proposal": 8
+        },
+        "processed": 134,
+        "actions_executed": 0
+      },
+      "battle_frames": 109,
+      "reviewed_candidates": 12,
+      "admitted": 8,
+      "loader_ms": 4109.007,
+      "actor_p50_ms": 70.569,
+      "actor_p95_ms": 260.091,
+      "outcomes": {
+        "proposal": 8
+      },
+      "examples": [
+        {
+          "frame": 533,
+          "elapsed_s": 4.854955555555556,
+          "decision": {
+            "card": "ice-spirit",
+            "slot": 1,
+            "x": 0.7949999999999999,
+            "y": 0.555275,
+            "tile": [
+              14,
+              23
+            ],
+            "reason": "CR-Bot PLAY"
+          },
+          "tactical_hand": [
+            "skeletons",
+            "ice-spirit",
+            "fireball",
+            "ice-golem"
+          ],
+          "elixir": 7.8,
+          "next_card": "hog-rider",
+          "enemy_elixir_estimate": 8.14285714285714
+        }
+      ],
+      "rejection_reasons": {
+        "Missing reviewed next-card, timer, tower HP and public deployment history for this frame": 97,
+        "No reviewed visible health for entity night-witch #10": 2,
+        "Public opponent deployment history is missing": 2
+      }
+    }
+  },
+  "native_replay": {
+    "path": "runs/phase04/native-replay.txt",
+    "sha256": "7a7e9c02b4b93159493a16b8af6a071ba8f74dcca976fc105a2613bddef89569",
+    "same_as_phase03": true,
+    "proposals": 5
+  },
+  "tests": {
+    "passed": 216,
+    "seconds": 65.02
+  }
+}

@@ -1,0 +1,1022 @@
+{
+  "status": "VERIFIED",
+  "backup_id": "20261203T152231Z",
+  "snapshot_file_count": 28861,
+  "bundle": {
+    "path": "history.bundle",
+    "bytes": 175785699,
+    "sha256": "dd5cba60e6889e0faadaea5ecc57584ff896f041e3f09aad210d85efed1534fa"
+  },
+  "comparison_mismatch_count": 1,
+  "scope": "Project files at capture. Complete Git and environment listings are in the protected local manifest.",
+  "files": [
+    {
+      "path": ".github/workflows/tests.yml",
+      "bytes": 934,
+      "sha256": "1a4c9d23c059f9e527a6f6221725a39aaf3cde95e5c6a05230d1404b15b06d96",
+      "backup_path": "snapshot/.github/workflows/tests.yml",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 80,
+      "sha256": "ffcb7b771e7b365667c83c72ff19646c36a5be1e830b273ab1462bedf6a1f198",
+      "backup_path": "snapshot/.gitignore",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "assets/card_templates.npz",
+      "bytes": 6350741,
+      "sha256": "bd0fd7c1776f242f572f966af7429238d96c1aacec3ca4c26bf228fbb918d40d",
+      "backup_path": "snapshot/assets/card_templates.npz",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "clashai/__init__.py",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "backup_path": "snapshot/clashai/__init__.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "clashai/actions.py",
+      "bytes": 2357,
+      "sha256": "1c1779e12cd10c871d6ff15ea20dec8ea7da4968a8bc49bae92ea3285477b009",
+      "backup_path": "snapshot/clashai/actions.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "clashai/agent.py",
+      "bytes": 22286,
+      "sha256": "e4e010fac20bb09ac3744660dbfcea564736c170ea4081033d6d7d91e0538f43",
+      "backup_path": "snapshot/clashai/agent.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "clashai/battle.py",
+      "bytes": 3042,
+      "sha256": "2c8774ae2c570567825a5f6038e97033169bafad063b2a7432ab47fd089d4e10",
+      "backup_path": "snapshot/clashai/battle.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "clashai/brain.py",
+      "bytes": 91163,
+      "sha256": "3a623262bc6ff9acb7eea3c5c255baa379d6a5873d871287516c11d6dde8769f",
+      "backup_path": "snapshot/clashai/brain.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "clashai/card_info.py",
+      "bytes": 8555,
+      "sha256": "a1efba35b1997c15233248600004d0a2c3d23955eabb8abf44d348d99e190075",
+      "backup_path": "snapshot/clashai/card_info.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "clashai/cards.py",
+      "bytes": 3996,
+      "sha256": "73f0eaadc1eb911943fb43de06fa98029399347b336b5cbd9d5fbe64851954c8",
+      "backup_path": "snapshot/clashai/cards.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "clashai/detect.py",
+      "bytes": 871,
+      "sha256": "ef9795e3b60f347af718b5b547e68363a12a711791124ae30890f432eac1648c",
+      "backup_path": "snapshot/clashai/detect.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "clashai/detect_katacr.py",
+      "bytes": 8095,
+      "sha256": "919890ed8341b66236076824218b61ebf82652f28ec137ba8889e02b65bac9e0",
+      "backup_path": "snapshot/clashai/detect_katacr.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "clashai/detect_yolo.py",
+      "bytes": 13499,
+      "sha256": "86b9d9358554d7f093078b9a2e34da186bc8d155d5da09c5a1cbc79c86fa2abf",
+      "backup_path": "snapshot/clashai/detect_yolo.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "clashai/device.py",
+      "bytes": 10262,
+      "sha256": "bf5f11129c424e51221ac1cc736c1b7d5dbfa1bd323c15bcf31b6af72fb4011b",
+      "backup_path": "snapshot/clashai/device.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "clashai/hand.py",
+      "bytes": 2506,
+      "sha256": "4cad6e0a1a814391817f8871f0730038f4ef68fdbeab018bfcafc0ab8d7bf3fb",
+      "backup_path": "snapshot/clashai/hand.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "clashai/hand.py.bak",
+      "bytes": 2475,
+      "sha256": "45ecf3dd96ff1bb7c8e55e9c44e8e71d8f5dceab1efb47da54558ad20d580338",
+      "backup_path": "snapshot/clashai/hand.py.bak",
+      "publication": "Local recovery copy of a pre-edit source file"
+    },
+    {
+      "path": "clashai/identity.py",
+      "bytes": 2343,
+      "sha256": "02c38092b2985fa199e50e5ec3768027d3ce4823b907b97f20de6b185e80cf91",
+      "backup_path": "snapshot/clashai/identity.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "clashai/motion.py",
+      "bytes": 3666,
+      "sha256": "81b001ee4bc2910e221c76067dd779a4d2a5bfdca2f93cfc63d6fb2d45c0515b",
+      "backup_path": "snapshot/clashai/motion.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "clashai/opponent.py",
+      "bytes": 25938,
+      "sha256": "17512cb356301fa98e63cbb7064c0b1a596c5a5ef5696e6f69be9e239e309b62",
+      "backup_path": "snapshot/clashai/opponent.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "clashai/placement.py",
+      "bytes": 5147,
+      "sha256": "86c749ba7c5da0a6300e4eac08c7b242b35bff54ad6d54f48a1952fbb806b9fd",
+      "backup_path": "snapshot/clashai/placement.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "clashai/strategy.py",
+      "bytes": 13194,
+      "sha256": "c6597c5feed9b730dcca23772a167ff4c1295cc0d3579c5a8342738b5c0d4397",
+      "backup_path": "snapshot/clashai/strategy.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "clashai/tiles.py",
+      "bytes": 2146,
+      "sha256": "af2fb5f0bd9de1dee4b1a020746adacc7e8f87733aeaacd2b3fc6fecf51edb75",
+      "backup_path": "snapshot/clashai/tiles.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "clashai/towers.py",
+      "bytes": 8276,
+      "sha256": "92ae45a2bf80671498a01e58f69e06bae633c4436adf6026f8b87dc11534b7b2",
+      "backup_path": "snapshot/clashai/towers.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "clashai/viewer.py",
+      "bytes": 6183,
+      "sha256": "ad82e20008b6eaa3906618f7d8a94fee248e3be868bb51394b44f262f8072d23",
+      "backup_path": "snapshot/clashai/viewer.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "data/cards/cards_db.json",
+      "bytes": 256645,
+      "sha256": "efa16701129e4aeb114aeb4154fbbdfeea81a0474d1fcac23cdbcbfe773eb60a",
+      "backup_path": "snapshot/data/cards/cards_db.json",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "data/cards/manual.json",
+      "bytes": 255955,
+      "sha256": "f2092a9b7e68656e4f435f1efe9489f386e2aacc9f2b4948e5a43fc23b15c05d",
+      "backup_path": "snapshot/data/cards/manual.json",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "data/emotes.json",
+      "bytes": 318,
+      "sha256": "5ef582e1ecc56e3061d8a21f28eac1fb49b652f612b2f6b25cbbf034a1896502",
+      "backup_path": "snapshot/data/emotes.json",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "HANDOFF.md",
+      "bytes": 10360,
+      "sha256": "6dc8601e7cc25f503e5ba63539d059ead10268bd021b70307ccc0ad93d75aec0",
+      "backup_path": "snapshot/HANDOFF.md",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "katacr_patches.diff",
+      "bytes": 8503,
+      "sha256": "0ccd3475a439d03997352b34c0053c5c97a615d41ab3f99f8f89f9ff1b505e0f",
+      "backup_path": "snapshot/katacr_patches.diff",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "learning/games_logs.tgz",
+      "bytes": 67217,
+      "sha256": "fbe477b661f6b8fc3a2238296bd84f2f2d2d333bf447f1a53914889698747d97",
+      "backup_path": "snapshot/learning/games_logs.tgz",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "learning/journal.jsonl",
+      "bytes": 18453,
+      "sha256": "a602f8bec5984a64e77dc7501f76ba1b18dd5ef4b02924194879bfe05e08bb19",
+      "backup_path": "snapshot/learning/journal.jsonl",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "learning/strategy_ctx.json",
+      "bytes": 96797,
+      "sha256": "126cac8e49ddd6464a60123c95f24013455c5ae0e9caad23cff9428e8b5167ba",
+      "backup_path": "snapshot/learning/strategy_ctx.json",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "learning/strategy_stats.json",
+      "bytes": 12289,
+      "sha256": "0151edea26a8e3f345cc43916f34b7da7ff4c065acf8c74ce0f2c29e97eb80f8",
+      "backup_path": "snapshot/learning/strategy_stats.json",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 1095,
+      "sha256": "959965daa4cf0657d18e2147ee090911fa0e5a6807b9d6b06ab807a7d01a75fa",
+      "backup_path": "snapshot/LICENSE",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "models/placement/meta.json",
+      "bytes": 1087,
+      "sha256": "63c60ae05c9af2df6ca3289dc50722c9f7afe4b1233e18a26bdecdd0ea1f8a1b",
+      "backup_path": "snapshot/models/placement/meta.json",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "models/placement/model.pt",
+      "bytes": 1090582,
+      "sha256": "e6647067d43ffa6375721358536cd2c2538d82a5ac6689d23522f2356269b648",
+      "backup_path": "snapshot/models/placement/model.pt",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "models/yolo/clashai_yolo11s.json",
+      "bytes": 15,
+      "sha256": "e79b518d4001649591c1e6006b3ffb39e5e8ae93c70661c6a6b741405119e8c6",
+      "backup_path": "snapshot/models/yolo/clashai_yolo11s.json",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "models/yolo/clashai_yolo11s.pt",
+      "bytes": 19517722,
+      "sha256": "b0c2afc3c55fbcfbaf467956f03e4feada10f203a44f57003ccfc545d8fd5379",
+      "backup_path": "snapshot/models/yolo/clashai_yolo11s.pt",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6086,
+      "sha256": "cf6432ac5f4dcb35bf6d32072957487f407a6d5381614855e2a9b28793ebf453",
+      "backup_path": "snapshot/README.md",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "recordings/clean-battle.mp4",
+      "bytes": 122479352,
+      "sha256": "fc677051683ae0ae153d7cfc02328b8f4aef0eaa7f7d2279902e9542c6bbf2a5",
+      "backup_path": "snapshot/recordings/clean-battle.mp4",
+      "publication": "Local only pending gameplay imagery and player identifier review. Exceeds GitHub regular Git 100 MiB limit"
+    },
+    {
+      "path": "recordings/player-view.mp4",
+      "bytes": 66251834,
+      "sha256": "7198c617fdcba618714fb57c1bda8e698a6605360d8edd8bd284648610fc078f",
+      "backup_path": "snapshot/recordings/player-view.mp4",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "requirements-test.txt",
+      "bytes": 429,
+      "sha256": "e494c4bd9536c086ad8fccff9eaa9262a79c2e2d915e2abeb1a5866757806928",
+      "backup_path": "snapshot/requirements-test.txt",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "results/eval.jsonl",
+      "bytes": 8527,
+      "sha256": "ddb5b8421afd3f758f6037670d18021db1633c8cbfd34b83ad431ab643c8bdd1",
+      "backup_path": "snapshot/results/eval.jsonl",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "results/FINETUNE_REPORT.md",
+      "bytes": 511,
+      "sha256": "6e1496638445b49a16b59e7cbbb98302911a15865138ba6d20c4c0c0f47b40c9",
+      "backup_path": "snapshot/results/FINETUNE_REPORT.md",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "results/NIGHT_REPORT.md",
+      "bytes": 953,
+      "sha256": "7b2117d6b22ae09c1578fe5bc013785b694c67a9eff1dd08cd07ba0a469356ee",
+      "backup_path": "snapshot/results/NIGHT_REPORT.md",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "results/placement_report.txt",
+      "bytes": 2314,
+      "sha256": "16eb966b1619319b255ef7ccd2fee8a9255eb2b709cbd65c496394043b73610b",
+      "backup_path": "snapshot/results/placement_report.txt",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "results/V2_REPORT.md",
+      "bytes": 451,
+      "sha256": "a4a9e319fed18db33eb5109ec89398d8c45136be31fd30f9a09f8908ca0bd9c7",
+      "backup_path": "snapshot/results/V2_REPORT.md",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "runs/diagnostic/0000.0_REJECTED.png",
+      "bytes": 1977125,
+      "sha256": "6b8e9298bccee594038e01c82d6d2310c3d4c23065708cec3fc0f837ce1a6ba0",
+      "backup_path": "snapshot/runs/diagnostic/0000.0_REJECTED.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/diagnostic/0010.0_REJECTED.png",
+      "bytes": 3252333,
+      "sha256": "1ac9443807267d98a9acb1c223aee6d9016bdb53c13248ffd3eac189a496de3f",
+      "backup_path": "snapshot/runs/diagnostic/0010.0_REJECTED.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/diagnostic/0020.0_REJECTED.png",
+      "bytes": 3151308,
+      "sha256": "7f26ba5ed24318583f8c5722637a83176f3954272128f0aeb265013937f28bd2",
+      "backup_path": "snapshot/runs/diagnostic/0020.0_REJECTED.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/diagnostic/0030.0_REJECTED.png",
+      "bytes": 3115118,
+      "sha256": "e85363056999638e839aa8904dd8c6716fa20c49cb34b4df09ce05922a23c9c5",
+      "backup_path": "snapshot/runs/diagnostic/0030.0_REJECTED.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/diagnostic/0040.0_REJECTED.png",
+      "bytes": 3192551,
+      "sha256": "ee2585d1ac0f1ea232a03cf2aa82339e87b9ebbb09058ef91e88e4e8629fae1c",
+      "backup_path": "snapshot/runs/diagnostic/0040.0_REJECTED.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/diagnostic/0050.1_REJECTED.png",
+      "bytes": 3133540,
+      "sha256": "24182528e48c551ff2e487c9af672b36f80769abf3091dabf2a24be9c4c5ce86",
+      "backup_path": "snapshot/runs/diagnostic/0050.1_REJECTED.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/diagnostic/0060.1_REJECTED.png",
+      "bytes": 3129236,
+      "sha256": "940feeac6ee57bd3c41d038750a5bdc986b4b022610c09009974a729a825328a",
+      "backup_path": "snapshot/runs/diagnostic/0060.1_REJECTED.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/diagnostic/0070.1_REJECTED.png",
+      "bytes": 3141022,
+      "sha256": "16354e62e85a902c8fbdfe39a5aa4aa2db0229ce0951b7229b015851881739bd",
+      "backup_path": "snapshot/runs/diagnostic/0070.1_REJECTED.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/diagnostic/0080.1_REJECTED.png",
+      "bytes": 3135019,
+      "sha256": "d6d9caf60a9f47b8b46b951d14e6bac2bab8d8d69412fa41b43db5548da46741",
+      "backup_path": "snapshot/runs/diagnostic/0080.1_REJECTED.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/diagnostic/0090.1_REJECTED.png",
+      "bytes": 3130694,
+      "sha256": "13387dbdc4d0872bd4e4417d0e7a10ec971af6604517bb2547499508d2ac0cf3",
+      "backup_path": "snapshot/runs/diagnostic/0090.1_REJECTED.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/diagnostic/0100.1_REJECTED.png",
+      "bytes": 3140507,
+      "sha256": "5734390b067da3b36640593b8021136f9e5b37661730285fd747e7a8b2d233ca",
+      "backup_path": "snapshot/runs/diagnostic/0100.1_REJECTED.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/diagnostic/0110.1_REJECTED.png",
+      "bytes": 3122306,
+      "sha256": "df9fe8294007cb5d153463298413d1b33dbd4d7674a1ffa78230ddb9663b24d3",
+      "backup_path": "snapshot/runs/diagnostic/0110.1_REJECTED.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/diagnostic/0120.1_REJECTED.png",
+      "bytes": 2342141,
+      "sha256": "1d998cceda478be24e43333c32ed18c98f3aa533d19f85f3dd020a2d838ea701",
+      "backup_path": "snapshot/runs/diagnostic/0120.1_REJECTED.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/player-test/dry000.png",
+      "bytes": 3298229,
+      "sha256": "ff2b3f8d4b3594e95624e909e42ea35b487dffb0f9015b85dcd0fcbb3dce12be",
+      "backup_path": "snapshot/runs/player-test/dry000.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/player-test/dry001.png",
+      "bytes": 3112573,
+      "sha256": "70769e8e4ff8307604227bd3243af6803571a25c8f78be960f3c543107b7c0e4",
+      "backup_path": "snapshot/runs/player-test/dry001.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/player-test/dry002.png",
+      "bytes": 3356109,
+      "sha256": "ffe8ee38f4da3b4d3fb8eaec7bd5aeacde9c468020e8e44f1090a764f3cb5b25",
+      "backup_path": "snapshot/runs/player-test/dry002.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/player-test/dry003.png",
+      "bytes": 3349586,
+      "sha256": "001db042002265d0d9229a1fba8fc96d382378284af517ab3e3de2ba8aec439c",
+      "backup_path": "snapshot/runs/player-test/dry003.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/player-test/dry004.png",
+      "bytes": 3357903,
+      "sha256": "9acb8b1dfdebe6b04c5a80d8a8b291dfa8042f6b9a4097a22bb0a46855d05dd7",
+      "backup_path": "snapshot/runs/player-test/dry004.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/player-test/dry005.png",
+      "bytes": 3354876,
+      "sha256": "87a137d7fc0e285436281093cea36c30184b540ecccba4d4ff97046d79c12b3a",
+      "backup_path": "snapshot/runs/player-test/dry005.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry000.png",
+      "bytes": 4073453,
+      "sha256": "0cd05555a09584b0c766e6d7b05d0909fb22fd25925f33b1ef4f554a9d874a96",
+      "backup_path": "snapshot/runs/second-test/dry000.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry001.png",
+      "bytes": 3730899,
+      "sha256": "3fca31e4089eb9ad80b3566fe635e51d18809e1dbdf17d2dcb495559a6fa495b",
+      "backup_path": "snapshot/runs/second-test/dry001.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry002.png",
+      "bytes": 3767622,
+      "sha256": "0627a1a6a7a62ce8511d516762f7467117f8f9b4098ad6eedcc3662c8538ce79",
+      "backup_path": "snapshot/runs/second-test/dry002.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry003.png",
+      "bytes": 3749465,
+      "sha256": "67a8764195a020378e4cf735dd7a6eeb16cdbe2c6b79b07f802ec22d08499ab6",
+      "backup_path": "snapshot/runs/second-test/dry003.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry004.png",
+      "bytes": 3684998,
+      "sha256": "8a566c7c35e89188c83c1cbc1f1d99f76f716bc939c93ad14bba9b967cd605ca",
+      "backup_path": "snapshot/runs/second-test/dry004.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry005.png",
+      "bytes": 3826657,
+      "sha256": "7c3f0d29aa4c9b052196aa9e1d0bfda90a5e6469f28b69ac8b7c1f0e1e987505",
+      "backup_path": "snapshot/runs/second-test/dry005.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry006.png",
+      "bytes": 3787182,
+      "sha256": "bc3cbd2f6ba6050d6933d577e71bf7d1a473375500a35f29842e435fda9a69ac",
+      "backup_path": "snapshot/runs/second-test/dry006.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry007.png",
+      "bytes": 3760493,
+      "sha256": "d192ad6ea7752200e204d69ff5e602dbfbea2e52b20c8046c66dbb4e7c9547fa",
+      "backup_path": "snapshot/runs/second-test/dry007.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry008.png",
+      "bytes": 3829138,
+      "sha256": "6e21a72d5e13664f2716ad78f8254f0a3f0ba2a255854a045b5db3cdd9911f76",
+      "backup_path": "snapshot/runs/second-test/dry008.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry009.png",
+      "bytes": 3807610,
+      "sha256": "825a8156d699bceac7b09741a8f39f436da80d2eab2fe2ff6c04f4f46177bc50",
+      "backup_path": "snapshot/runs/second-test/dry009.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry010.png",
+      "bytes": 4021162,
+      "sha256": "b5c8648a7691728b8f9dd867156fa409b8322e821c205ff4150e02e6b2110365",
+      "backup_path": "snapshot/runs/second-test/dry010.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry011.png",
+      "bytes": 3848500,
+      "sha256": "2d207d01c5a536741030dc0a8f4c2161754b4233f6eca1f989dec693d04e712f",
+      "backup_path": "snapshot/runs/second-test/dry011.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry012.png",
+      "bytes": 3893296,
+      "sha256": "81d01f90e0b01e73c1991108a921416bf9dd4a361adf6a1bc59c7f1801c47a45",
+      "backup_path": "snapshot/runs/second-test/dry012.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry013.png",
+      "bytes": 3916781,
+      "sha256": "3b278cf5d0e91135883179b4c9ae55b535d8783d254499cab3e42ab41e7975cb",
+      "backup_path": "snapshot/runs/second-test/dry013.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry014.png",
+      "bytes": 4264834,
+      "sha256": "a637094447619465e8d82fc5f18a7bac3c1b7278c172f19fdaf48680c3f8a69e",
+      "backup_path": "snapshot/runs/second-test/dry014.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry015.png",
+      "bytes": 3975985,
+      "sha256": "3d1754f08f7ca1b3326079cb3eacd9dd0de79750275dc1c5f487b1a09ecf2875",
+      "backup_path": "snapshot/runs/second-test/dry015.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry016.png",
+      "bytes": 3984299,
+      "sha256": "ec3dd472c6b85b902eccbc101b273386d067312e37df9574be5980d8769c9586",
+      "backup_path": "snapshot/runs/second-test/dry016.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry017.png",
+      "bytes": 4007596,
+      "sha256": "b486817e03d8ebab9342296736c9292b5e4bb99dadd43fcee1f57ac45b31baad",
+      "backup_path": "snapshot/runs/second-test/dry017.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry018.png",
+      "bytes": 4003461,
+      "sha256": "1558b55e507057db3eefbb1340dd4beb62b37da0329d4db6596203f5de18622c",
+      "backup_path": "snapshot/runs/second-test/dry018.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry019.png",
+      "bytes": 3896958,
+      "sha256": "8ec7b212dde854c6f5a422aa38813923e90356a883b9e55eadda1524b083471c",
+      "backup_path": "snapshot/runs/second-test/dry019.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry020.png",
+      "bytes": 3852813,
+      "sha256": "82407d7371c0e646e321c8323e0d6848301ce37048be985ace3c20a5731bdfa8",
+      "backup_path": "snapshot/runs/second-test/dry020.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry021.png",
+      "bytes": 4052370,
+      "sha256": "d0a245bace4cae8993a25d4c721fab71e238a00a015439eac4ec85effa48455e",
+      "backup_path": "snapshot/runs/second-test/dry021.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry022.png",
+      "bytes": 3994970,
+      "sha256": "4032c8079c2db1d4ebaa40eea6f4c903977b3c375ed62a3f4183a81087a47db8",
+      "backup_path": "snapshot/runs/second-test/dry022.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "runs/second-test/dry023.png",
+      "bytes": 3978771,
+      "sha256": "913f009aeadd67a4cf52189ac17006dc5f44570846b46661761785b2fdfadd76",
+      "backup_path": "snapshot/runs/second-test/dry023.png",
+      "publication": "Local only pending gameplay imagery and player identifier review"
+    },
+    {
+      "path": "scripts/autoplay.py",
+      "bytes": 9412,
+      "sha256": "2be0cf27de41d7a9817e9f55976f4b7ce13f0fb1db9dc9a98045e6cbeee7b484",
+      "backup_path": "snapshot/scripts/autoplay.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/build_card_db.py",
+      "bytes": 6566,
+      "sha256": "6324fc0f0a6b650685ea3d14fe4e3eefcabc8a8dafdddd4bbd9b10772a5ad7a4",
+      "backup_path": "snapshot/scripts/build_card_db.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/claim.py",
+      "bytes": 2046,
+      "sha256": "25a322b7f2e4877b51ee5d3e6b4a114774d50ab97b40dc68b5afd128c9af187e",
+      "backup_path": "snapshot/scripts/claim.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/compare_placements.py",
+      "bytes": 5653,
+      "sha256": "8e17709d0e35737793fba07afadecb72a94e8a29667ed9e458c5d116a94198a8",
+      "backup_path": "snapshot/scripts/compare_placements.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/detect_review.py",
+      "bytes": 2494,
+      "sha256": "fd2589800da769779793c70a54569fb4dcd9a5413c467fc80e7f4a003a8fa8b8",
+      "backup_path": "snapshot/scripts/detect_review.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/double_check.py",
+      "bytes": 10793,
+      "sha256": "971d56346e93bd96985b3c1b8ae9728a87c1fd07ac261b6a0ceae841297d1de5",
+      "backup_path": "snapshot/scripts/double_check.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/eval_detector.py",
+      "bytes": 4633,
+      "sha256": "297db5d06e6ee7227b7ee511dde15cfb2019cf475570d5a68c7580a4cdd0298d",
+      "backup_path": "snapshot/scripts/eval_detector.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/eval_yolo.py",
+      "bytes": 4671,
+      "sha256": "bcf425864bc09d7e4a344e61db5aa0f62b84dac82e82f22d26bc969b4d9f9c7c",
+      "backup_path": "snapshot/scripts/eval_yolo.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/extract_videos.py",
+      "bytes": 13850,
+      "sha256": "a8a737157bd530e41a9bdc12d52c158cc98bd39f365f8924db32396afba610f3",
+      "backup_path": "snapshot/scripts/extract_videos.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/fankit_download.py",
+      "bytes": 2259,
+      "sha256": "135d63b8ea7ad8bdbb48ef00036f8a60c99519a9ffcf38471edd8bc6b7c322cc",
+      "backup_path": "snapshot/scripts/fankit_download.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/fankit_map.py",
+      "bytes": 4903,
+      "sha256": "02d9ebf53e99f0b8b0ea7e6441d6c65723f8efdf751e532274da1a0a0c218717",
+      "backup_path": "snapshot/scripts/fankit_map.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/fankit_synth.py",
+      "bytes": 8845,
+      "sha256": "318184bb64d359ed71b3cf806072320e14eb0586dcc1a64c6599e1d47dc5ffc9",
+      "backup_path": "snapshot/scripts/fankit_synth.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/finetune_detector.py",
+      "bytes": 4745,
+      "sha256": "c1f93dc7040429829921d9ef1c104b18c7a62acbc2bebe31a7b2032a8ccd30a6",
+      "backup_path": "snapshot/scripts/finetune_detector.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/gen_synthetic.py",
+      "bytes": 5518,
+      "sha256": "5f3e302ea5c8551064e053f97d39960a528b3498c588b13bbacc98892314d394",
+      "backup_path": "snapshot/scripts/gen_synthetic.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/label_captures.py",
+      "bytes": 2546,
+      "sha256": "64d5d53e5f47bebd28bdf0326f466d56983f4c6c82e1706b010837a0bcfbfb4e",
+      "backup_path": "snapshot/scripts/label_captures.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/label_tool.py",
+      "bytes": 9823,
+      "sha256": "df802c75edb5dff4e865e23da730809ce02fc991b0350eb1e00fe68aef46f49f",
+      "backup_path": "snapshot/scripts/label_tool.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/learn_hand_templates.py",
+      "bytes": 4615,
+      "sha256": "1839d1cf2181d7018408ee6042349ae4df78142bfceeddb76d24b2aa995d14cb",
+      "backup_path": "snapshot/scripts/learn_hand_templates.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/live_server.py",
+      "bytes": 11607,
+      "sha256": "8446daf530bc3d80e37c80317bd86bbc011b945cb3ebe30a29b11c1a1feee6fb",
+      "backup_path": "snapshot/scripts/live_server.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/match_report.py",
+      "bytes": 38994,
+      "sha256": "cdebeeb0503011607a277b63924103d5c75813618e6cba023de04f413dcc5aae",
+      "backup_path": "snapshot/scripts/match_report.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/new_cards.py",
+      "bytes": 5215,
+      "sha256": "9eb458d159f93bcb12d14da610088c663b4294afd7d9602eed8dd3063dc5503e",
+      "backup_path": "snapshot/scripts/new_cards.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/night.sh",
+      "bytes": 797,
+      "sha256": "6c7d6e5b2ddd3fd82445476d1b9491fd9c74352ef1b614987f053535259f46ba",
+      "backup_path": "snapshot/scripts/night.sh",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/night_detector.py",
+      "bytes": 6194,
+      "sha256": "1a489260dfd001d30480f841798612ef5d21054adfdebb0a1091ff25ec377873",
+      "backup_path": "snapshot/scripts/night_detector.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/night_matches.py",
+      "bytes": 4031,
+      "sha256": "875f290cafc96ba72bbcc1baee4e5ed2881e4238e2f4fb9eed0ed182c92eb986",
+      "backup_path": "snapshot/scripts/night_matches.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/night_videos.py",
+      "bytes": 8304,
+      "sha256": "f1935678916c58265870ace1590b77c402abe2e3d348a98082ec1ea2adf68160",
+      "backup_path": "snapshot/scripts/night_videos.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/own_labels.py",
+      "bytes": 4901,
+      "sha256": "1f3fd9049acd32a31ad87ee3973c0e8b9d2a5c0f5e3a0513ab49fc82076c8f8e",
+      "backup_path": "snapshot/scripts/own_labels.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/pack_samples.py",
+      "bytes": 7357,
+      "sha256": "231966cf6a4ff1365170e94ac7b316b5fbe911c3ad7195d09e4c59871c929000",
+      "backup_path": "snapshot/scripts/pack_samples.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/pause.py",
+      "bytes": 1841,
+      "sha256": "be3b70e5ae5b158c1868c094dc8fccc24cd4e06fc1c6da9e07a95f4a3f620253",
+      "backup_path": "snapshot/scripts/pause.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/pipeline.py",
+      "bytes": 6798,
+      "sha256": "82c50ae7feed456df38cbd9968ed32d9be6d0b83ffbb20ee9d13f1611d7ef801",
+      "backup_path": "snapshot/scripts/pipeline.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/play_and_learn.py",
+      "bytes": 12785,
+      "sha256": "b6baaea9acd60c8c47cc6bb5062c3a8d86db30811c39fc2834a436f5fb125727",
+      "backup_path": "snapshot/scripts/play_and_learn.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/play_smart.py",
+      "bytes": 4123,
+      "sha256": "7ab0722072a76b042f92e487205473693c7a460908993315da3cf679e0501ab0",
+      "backup_path": "snapshot/scripts/play_smart.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/play_smart.py.bak",
+      "bytes": 4115,
+      "sha256": "730a669ab1c2bd5efa6a832c9a2b16ad137ab439c76021a11c9e617658915fbe",
+      "backup_path": "snapshot/scripts/play_smart.py.bak",
+      "publication": "Local recovery copy of a pre-edit source file"
+    },
+    {
+      "path": "scripts/prelabel.py",
+      "bytes": 2261,
+      "sha256": "8aaddc9715d377f3993cd36af57726f40c11db26f52613ee31dee820ec0d838b",
+      "backup_path": "snapshot/scripts/prelabel.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/pseudo_label.py",
+      "bytes": 3196,
+      "sha256": "dff1783cd1c504b4868ce32c029add88632ea1170974ac969867a9484da66dfa",
+      "backup_path": "snapshot/scripts/pseudo_label.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/quick_finetune.py",
+      "bytes": 6143,
+      "sha256": "18ee79f0575dce09da52ff48fd2b83b3073ef6c1699501e81533ff3059a70825",
+      "backup_path": "snapshot/scripts/quick_finetune.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/replay_logs.py",
+      "bytes": 6311,
+      "sha256": "3ecc3b9820550a2186d6e5c95a7b96fd13c4fc7e0a13cce457943494109d693f",
+      "backup_path": "snapshot/scripts/replay_logs.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/review_game.py",
+      "bytes": 6437,
+      "sha256": "d58ea4c20d943485cc6fb5b675dcd642e50106d80b49921b34faea124f5db5a2",
+      "backup_path": "snapshot/scripts/review_game.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/test_phase1.py",
+      "bytes": 3717,
+      "sha256": "ed4567a2df93ded1d47becf2042c17a59d2b542925a0d53678f528ccbd631cc1",
+      "backup_path": "snapshot/scripts/test_phase1.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/train_cardchoice.py",
+      "bytes": 6828,
+      "sha256": "e91cb3dd7a59527dfd5c8a231b52a7a5dcee057fd76db6f2c86b1508f7af539b",
+      "backup_path": "snapshot/scripts/train_cardchoice.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/train_detector.py",
+      "bytes": 2837,
+      "sha256": "372023c3e7296a42a569c9624099ad558387d2af33a00f3cda8efb1e77e2d132",
+      "backup_path": "snapshot/scripts/train_detector.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/train_placement.py",
+      "bytes": 9200,
+      "sha256": "d0696d7ba01e74b9f084ae49017348827d74dfb8cbfec8dea3110ad1e557ee6a",
+      "backup_path": "snapshot/scripts/train_placement.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/train_v2.py",
+      "bytes": 9092,
+      "sha256": "eef054c840d0f55c94ab2a528b3b6989e5f351a169e5913ce7476aa094e048a5",
+      "backup_path": "snapshot/scripts/train_v2.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/train_yolo.py",
+      "bytes": 2380,
+      "sha256": "18516672a055176a4c2ba47c496332a6d67ecec48a650a396d9d8b489dc78416",
+      "backup_path": "snapshot/scripts/train_yolo.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/transcribe.py",
+      "bytes": 1438,
+      "sha256": "6de27ace4e43df01c97c60dd0f14713261617c33e0ec487c0851b68d91a7e65e",
+      "backup_path": "snapshot/scripts/transcribe.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/upgrade.py",
+      "bytes": 5281,
+      "sha256": "703edc51666fb8b025be16ba19e060780b9af5d5a3fb2e3727d69bfc9365004f",
+      "backup_path": "snapshot/scripts/upgrade.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "scripts/wiki_cards.py",
+      "bytes": 6304,
+      "sha256": "bff3992f875c0f497217c6822514ef737cd703d7ec6f90100aaca5fdb4a0689f",
+      "backup_path": "snapshot/scripts/wiki_cards.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "setup.sh",
+      "bytes": 1587,
+      "sha256": "e46d475bef02c1a764da56f3db9fcd7f8f98f47ffba96905d2cb4c688d552d97",
+      "backup_path": "snapshot/setup.sh",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "tests/conftest.py",
+      "bytes": 245,
+      "sha256": "b8eeb88907a1d0c31b777f502ef0557dd65cdea07dcbbf7e67573c5a4926b951",
+      "backup_path": "snapshot/tests/conftest.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "tests/test_brain.py",
+      "bytes": 38421,
+      "sha256": "edb1143da54988913cae0c7cd4aef9002cc243559b1094280cd6c23d5ac7c8f7",
+      "backup_path": "snapshot/tests/test_brain.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "tests/test_detect.py",
+      "bytes": 13647,
+      "sha256": "ee803daa0412a65e9c035f58e58f90ef5c1b689a881131906650c153e2f2a25b",
+      "backup_path": "snapshot/tests/test_detect.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "tests/test_identity.py",
+      "bytes": 1598,
+      "sha256": "c6961927444b1a355cfbbe500267dfa3092b7daa4ce0a5a02f4fd1168840d3bd",
+      "backup_path": "snapshot/tests/test_identity.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "tests/test_loop.py",
+      "bytes": 7665,
+      "sha256": "edc0acf9ec233e014669a9912d2095de91b2db90498510be378b10bc03b8bd89",
+      "backup_path": "snapshot/tests/test_loop.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "tests/test_opponent.py",
+      "bytes": 13613,
+      "sha256": "039436e699b857fd39b8f83eb98fe321f6f504ec61cc13cad036d73c0ee516a5",
+      "backup_path": "snapshot/tests/test_opponent.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "tests/test_report.py",
+      "bytes": 11780,
+      "sha256": "2dd0c2f75f747e13a0e7924d1717035c92c95f758282d55906cef2d9e4cc8c46",
+      "backup_path": "snapshot/tests/test_report.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    },
+    {
+      "path": "tests/test_strategy.py",
+      "bytes": 11573,
+      "sha256": "8acf6fe5a83ebce7e9ed595b2185b2639e5986498c7f44da3e1fd7dbbbc650c1",
+      "backup_path": "snapshot/tests/test_strategy.py",
+      "publication": "Already present in upstream history, subject to history publication review"
+    }
+  ]
+}

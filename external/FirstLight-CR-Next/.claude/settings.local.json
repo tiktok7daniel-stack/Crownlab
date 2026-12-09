@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git ls-tree *)",
+      "Bash(git submodule *)",
+      "Bash(ls -la \"C:/AI/FirstLight-CR-Next/\")"
+    ]
+  }
+}

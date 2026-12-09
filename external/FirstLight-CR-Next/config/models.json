@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "upstreams": {
+    "firstlight": {
+      "repository": "https://github.com/Jaasssoooonnnnn/FirstLight_CR",
+      "revision": "4c82496ad5af49a3c7ea2392f26ff7bac33d9707",
+      "license": "Apache-2.0"
+    },
+    "royalefish": {
+      "repository": "https://github.com/copiaOriginal/clash",
+      "revision": "385396be1b003fb7c3bb551eb5a1bc545adbac31",
+      "license": "Apache-2.0",
+      "scope": "offline-only",
+      "candidate_checkout": {
+        "repository": "https://github.com/tiktok7daniel-stack/RoyaleFish",
+        "revision": "cc887c53fba4e440b15c4af4fa81583c5b226137",
+        "status": "source-inventory-pending"
+      }
+    },
+    "katacr": {
+      "repository": "https://github.com/wty-yy/KataCR",
+      "revision": "36ceb9fcfbd117c2ce3d97eacee435c1898eb7b8",
+      "license": "MIT",
+      "scope": "recorded-video evaluation"
+    }
+  },
+  "models": [
+    {
+      "id": "general",
+      "source": "firstlight",
+      "path": "upstream/firstlight/checkpoints/General/checkpoint-step-00000460.pt",
+      "card_data": "15.535",
+      "runtime": "firstlight-original",
+      "status": "unverified"
+    },
+    {
+      "id": "il",
+      "source": "firstlight",
+      "path": "upstream/firstlight/checkpoints/IL/checkpoint-step-00029396.pt",
+      "card_data": "15.535",
+      "runtime": "firstlight-original",
+      "status": "unverified"
+    },
+    {
+      "id": "active-il",
+      "source": "firstlight",
+      "path": "upstream/firstlight/checkpoints/active IL/checkpoint-step-00000030.pt",
+      "card_data": "15.535",
+      "runtime": "firstlight-original",
+      "status": "unverified"
+    },
+    {
+      "id": "hog-specialist-1",
+      "source": "firstlight",
+      "path": "upstream/firstlight/checkpoints/2_6hog_expert/hog26-specialist1.pt",
+      "card_data": "15.535",
+      "runtime": "firstlight-original",
+      "status": "unverified"
+    },
+    {
+      "id": "hog-specialist-2",
+      "source": "firstlight",
+      "path": "upstream/firstlight/checkpoints/2_6hog_expert/hog26-specialist2.pt",
+      "card_data": "15.535",
+      "runtime": "firstlight-original",
+      "status": "unverified"
+    },
+    {
+      "id": "rf-general-v275",
+      "source": "royalefish",
+      "path": "upstream/royalefish/models/B-general-v275.pt",
+      "card_data": "16.635",
+      "runtime": "royalefish-16635",
+      "status": "unverified"
+    },
+    {
+      "id": "rf-hog-v1881",
+      "source": "royalefish",
+      "path": "upstream/royalefish/models/A-hog26-v1881.pt",
+      "card_data": "16.635",
+      "runtime": "royalefish-16635",
+      "status": "unverified"
+    }
+  ]
+}

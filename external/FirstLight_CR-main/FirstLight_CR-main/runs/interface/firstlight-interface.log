@@ -1,0 +1,16 @@
+2026-12-02 13:07:40,813 ERROR MainThread collected replay listing failed
+Traceback (most recent call last):
+  File "C:\FirstLight_CR-main\FirstLight_CR-main\native_runner\user_interface.py", line 1974, in refresh_collected_replays
+    entries = list_collected_replays(
+              ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\FirstLight_CR-main\FirstLight_CR-main\native_runner\royaleapi_replay.py", line 954, in list_collected_replays
+    raise FileNotFoundError(root)
+FileNotFoundError: C:\FirstLight_CR-main\FirstLight_CR-main\datasets\royaleapi
+2026-12-06 15:54:37,635 ERROR MainThread collected replay listing failed
+Traceback (most recent call last):
+  File "C:\FirstLight_CR-main\FirstLight_CR-main\native_runner\user_interface.py", line 1974, in refresh_collected_replays
+    entries = list_collected_replays(
+              ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\FirstLight_CR-main\FirstLight_CR-main\native_runner\royaleapi_replay.py", line 954, in list_collected_replays
+    raise FileNotFoundError(root)
+FileNotFoundError: C:\FirstLight_CR-main\FirstLight_CR-main\datasets\royaleapi

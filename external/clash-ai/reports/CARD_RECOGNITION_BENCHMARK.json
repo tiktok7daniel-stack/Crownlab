@@ -1,0 +1,4184 @@
+{
+  "status": "VERIFIED",
+  "source": "runs/live-phone-test",
+  "ground_truth": "reports\\handoff\\phone-card-labels.json",
+  "scope": "Visual labels from one 578\u00d71280 phone session. The calibration and evaluation filenames are disjoint. Rocket stays in slot 3 throughout. This does not establish accuracy on another match, phone or deck. Five calibration examples cover additional grey cost-wash states. The development holdout is from the same match and was inspected when identifying those states.",
+  "calibration_frames": 11,
+  "cases": {
+    "1280": {
+      "source": "historical capture",
+      "legacy": {
+        "frames": 23,
+        "slots": 92,
+        "correct_hands": 0,
+        "duplicate_hands": 8,
+        "correct": 8,
+        "visible": 89,
+        "visible_correct": 5,
+        "unknown_visible": 37,
+        "false_accept": 47,
+        "readiness_correct": 57,
+        "by_slot": [
+          {
+            "correct": 1,
+            "visible": 23,
+            "visible_correct": 1,
+            "unknown_visible": 4,
+            "false_accept": 18
+          },
+          {
+            "correct": 7,
+            "visible": 20,
+            "visible_correct": 4,
+            "unknown_visible": 9,
+            "false_accept": 7
+          },
+          {
+            "correct": 0,
+            "visible": 23,
+            "visible_correct": 0,
+            "unknown_visible": 22,
+            "false_accept": 1
+          },
+          {
+            "correct": 0,
+            "visible": 23,
+            "visible_correct": 0,
+            "unknown_visible": 2,
+            "false_accept": 21
+          }
+        ],
+        "elixir_within_one": 23,
+        "elixir_mean_abs_error_vs_displayed_integer": 0.439,
+        "hand_ms_p50": 12.095,
+        "hand_ms_p95": 12.928,
+        "misses": [
+          {
+            "frame": 11,
+            "slot": 1,
+            "expected": "skeleton-army",
+            "result": null,
+            "best": [
+              "minions",
+              0.17930779039260292
+            ],
+            "margin": 0.05233495315988712,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 11,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.43236095444502043
+            ],
+            "margin": 0.2033441136076035,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 11,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "musketeer",
+              0.2637316882494071
+            ],
+            "margin": 0.04608487870999578,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 11,
+            "slot": 4,
+            "expected": "valkyrie",
+            "result": null,
+            "best": [
+              "knight",
+              0.2901572658979153
+            ],
+            "margin": 0.005222225739772213,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 33,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.429988996346208
+            ],
+            "margin": 0.20542693360955683,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 33,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "musketeer",
+              0.26298148295018065
+            ],
+            "margin": 0.04565832211556825,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 33,
+            "slot": 4,
+            "expected": "valkyrie",
+            "result": null,
+            "best": [
+              "knight",
+              0.2908867835447075
+            ],
+            "margin": 0.004130747177591154,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 64,
+            "slot": 1,
+            "expected": "hog-rider",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.6424614435120731
+            ],
+            "margin": 0.021486103609579588,
+            "status": "recognized"
+          },
+          {
+            "frame": 64,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.4912864504160525
+            ],
+            "margin": 0.02365423030358066,
+            "status": "empty"
+          },
+          {
+            "frame": 64,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.39319151223191684
+            ],
+            "margin": 0.12425118992175,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 64,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.6241151234803832
+            ],
+            "margin": 0.007378479252758696,
+            "status": "recognized"
+          },
+          {
+            "frame": 76,
+            "slot": 1,
+            "expected": "hog-rider",
+            "result": "mini-pekka",
+            "best": [
+              "mini-pekka",
+              0.6595435584346632
+            ],
+            "margin": 0.020075673633824564,
+            "status": "recognized"
+          },
+          {
+            "frame": 76,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.429846245200499
+            ],
+            "margin": 0.20316736661252183,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 76,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.34986933561969646
+            ],
+            "margin": 0.1273822528524856,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 76,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6182446712359665
+            ],
+            "margin": 0.037074395646147784,
+            "status": "recognized"
+          },
+          {
+            "frame": 81,
+            "slot": 1,
+            "expected": "hog-rider",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6537196401751463
+            ],
+            "margin": 0.043891418877507915,
+            "status": "recognized"
+          },
+          {
+            "frame": 81,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.42863943264157517
+            ],
+            "margin": 0.2072398230226738,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 81,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.33894802697023346
+            ],
+            "margin": 0.0985842221207375,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 81,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6154631439455217
+            ],
+            "margin": 0.04483902969712339,
+            "status": "recognized"
+          },
+          {
+            "frame": 114,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.5718834839172762
+            ],
+            "margin": 0.025032344103681492,
+            "status": "recognized"
+          },
+          {
+            "frame": 114,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.43093085318684976
+            ],
+            "margin": 0.2057511208677018,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 114,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.361122466248753
+            ],
+            "margin": 0.13593773981732413,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 114,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6255292463505767
+            ],
+            "margin": 0.031441098373931387,
+            "status": "recognized"
+          },
+          {
+            "frame": 122,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.4853930173770874
+            ],
+            "margin": 0.03911412162124306,
+            "status": "recognized"
+          },
+          {
+            "frame": 122,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "witch",
+              0.2959403288949213
+            ],
+            "margin": 0.00561640571007016,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 122,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.5068389283839163
+            ],
+            "margin": 0.030244192622894073,
+            "status": "recognized"
+          },
+          {
+            "frame": 126,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.5986987485281948
+            ],
+            "margin": 0.015640949331176213,
+            "status": "recognized"
+          },
+          {
+            "frame": 126,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.3366573044149963
+            ],
+            "margin": 0.10099381253301326,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 126,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6156340216915753
+            ],
+            "margin": 0.0458695095884174,
+            "status": "recognized"
+          },
+          {
+            "frame": 130,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.5577644686026324
+            ],
+            "margin": 0.02856313544439648,
+            "status": "recognized"
+          },
+          {
+            "frame": 130,
+            "slot": 2,
+            "expected": "skeleton-army",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.5658852054890045
+            ],
+            "margin": 0.040793198095709804,
+            "status": "recognized"
+          },
+          {
+            "frame": 130,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.3744025459404773
+            ],
+            "margin": 0.13526059494409737,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 130,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.6257773738330383
+            ],
+            "margin": 0.0063988074845943155,
+            "status": "recognized"
+          },
+          {
+            "frame": 134,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.5953593440886535
+            ],
+            "margin": 0.024060831900429624,
+            "status": "recognized"
+          },
+          {
+            "frame": 134,
+            "slot": 2,
+            "expected": "skeleton-army",
+            "result": null,
+            "best": [
+              "mini-pekka",
+              0.4310547828710383
+            ],
+            "margin": 0.009230098087133543,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 134,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.3507234733748418
+            ],
+            "margin": 0.1354272166401197,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 134,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6188057314819382
+            ],
+            "margin": 0.03642902571719997,
+            "status": "recognized"
+          },
+          {
+            "frame": 147,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "witch",
+              0.41884299471145514
+            ],
+            "margin": 0.12856385185422886,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 147,
+            "slot": 2,
+            "expected": "valkyrie",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.6741788427965818
+            ],
+            "margin": 0.011670013639975996,
+            "status": "recognized"
+          },
+          {
+            "frame": 147,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "witch",
+              0.3145591108314136
+            ],
+            "margin": 0.09909113737474012,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 147,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.47822157761409495
+            ],
+            "margin": 0.10972033216685406,
+            "status": "recognized"
+          },
+          {
+            "frame": 160,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.5624445616159051
+            ],
+            "margin": 0.029280995481431926,
+            "status": "recognized"
+          },
+          {
+            "frame": 160,
+            "slot": 2,
+            "expected": "valkyrie",
+            "result": "fireball",
+            "best": [
+              "fireball",
+              0.6907108856261923
+            ],
+            "margin": 0.08528637409657547,
+            "status": "recognized"
+          },
+          {
+            "frame": 160,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.36797816060223254
+            ],
+            "margin": 0.13994133861333674,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 160,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6292906357140957
+            ],
+            "margin": 0.024280046804919353,
+            "status": "recognized"
+          },
+          {
+            "frame": 172,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "mini-pekka",
+            "best": [
+              "mini-pekka",
+              0.6010279622563188
+            ],
+            "margin": 0.012141591122777684,
+            "status": "recognized"
+          },
+          {
+            "frame": 172,
+            "slot": 2,
+            "expected": "valkyrie",
+            "result": "knight",
+            "best": [
+              "knight",
+              0.5289775292290234
+            ],
+            "margin": 0.025595454366769577,
+            "status": "recognized"
+          },
+          {
+            "frame": 172,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.33318744918569443
+            ],
+            "margin": 0.08662418827531285,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 172,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.614964439251781
+            ],
+            "margin": 0.050024145614804394,
+            "status": "recognized"
+          },
+          {
+            "frame": 184,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.483277179712829
+            ],
+            "margin": 0.34504198705951106,
+            "status": "recognized"
+          },
+          {
+            "frame": 184,
+            "slot": 2,
+            "expected": "witch",
+            "result": "fireball",
+            "best": [
+              "fireball",
+              0.4855003202238227
+            ],
+            "margin": 0.04362767924955324,
+            "status": "recognized"
+          },
+          {
+            "frame": 184,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "witch",
+              0.32871447751810884
+            ],
+            "margin": 0.14995018650329006,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 184,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.5721865781478894
+            ],
+            "margin": 0.33334258432167974,
+            "status": "recognized"
+          },
+          {
+            "frame": 197,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.5379013669700059
+            ],
+            "margin": 0.02357504962430046,
+            "status": "recognized"
+          },
+          {
+            "frame": 197,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.38501022580680355
+            ],
+            "margin": 0.13518806123471427,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 197,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.651992679393002
+            ],
+            "margin": 0.0013420580896138512,
+            "status": "recognized"
+          },
+          {
+            "frame": 209,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.6014915731912753
+            ],
+            "margin": 0.02940039544996842,
+            "status": "recognized"
+          },
+          {
+            "frame": 209,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.3450512937250095
+            ],
+            "margin": 0.11331828022598964,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 209,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.615908874323843
+            ],
+            "margin": 0.04370189029878013,
+            "status": "recognized"
+          },
+          {
+            "frame": 220,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "mini-pekka",
+            "best": [
+              "mini-pekka",
+              0.5182240248992812
+            ],
+            "margin": 0.013973788480729499,
+            "status": "recognized"
+          },
+          {
+            "frame": 220,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.4214425743526651
+            ],
+            "margin": 0.09985752298594103,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 220,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6114421464823306
+            ],
+            "margin": 0.08010074348653917,
+            "status": "recognized"
+          },
+          {
+            "frame": 224,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "minions",
+              0.39002068723506444
+            ],
+            "margin": 0.07089392701344671,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 224,
+            "slot": 3,
+            "expected": "rocket",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.450402293661602
+            ],
+            "margin": 0.07278705545180825,
+            "status": "recognized"
+          },
+          {
+            "frame": 224,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.5939050814975135
+            ],
+            "margin": 0.10521144150277328,
+            "status": "recognized"
+          },
+          {
+            "frame": 234,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "witch",
+              0.4231829631178763
+            ],
+            "margin": 0.1447277567499189,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 234,
+            "slot": 2,
+            "expected": "hog-rider",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.6634763646271183
+            ],
+            "margin": 0.01887109939296694,
+            "status": "recognized"
+          },
+          {
+            "frame": 234,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "witch",
+              0.3133718786432094
+            ],
+            "margin": 0.10218350712292842,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 234,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.48415266301426213
+            ],
+            "margin": 0.1162407662391246,
+            "status": "recognized"
+          },
+          {
+            "frame": 250,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.5977792491188567
+            ],
+            "margin": 0.02988597334387899,
+            "status": "recognized"
+          },
+          {
+            "frame": 250,
+            "slot": 2,
+            "expected": "hog-rider",
+            "result": "mini-pekka",
+            "best": [
+              "mini-pekka",
+              0.6680952279708945
+            ],
+            "margin": 0.0231037004445378,
+            "status": "recognized"
+          },
+          {
+            "frame": 250,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.3491748476612725
+            ],
+            "margin": 0.13381543514144578,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 250,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6179307423089471
+            ],
+            "margin": 0.036573048988263634,
+            "status": "recognized"
+          },
+          {
+            "frame": 262,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "mini-pekka",
+            "best": [
+              "mini-pekka",
+              0.5806903348555591
+            ],
+            "margin": 0.057026322923221184,
+            "status": "recognized"
+          },
+          {
+            "frame": 262,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.3706416675894886
+            ],
+            "margin": 0.07655342458042746,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 262,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.6004707087595899
+            ],
+            "margin": 0.002765605525896664,
+            "status": "recognized"
+          },
+          {
+            "frame": 278,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.53319643886662
+            ],
+            "margin": 0.02228805298417902,
+            "status": "recognized"
+          },
+          {
+            "frame": 278,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.5233603301754379
+            ],
+            "margin": 0.11403225088395186,
+            "status": "empty"
+          },
+          {
+            "frame": 278,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.38245668124860455
+            ],
+            "margin": 0.1303520766697407,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 278,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6463122079741324
+            ],
+            "margin": 0.0019910952287531813,
+            "status": "recognized"
+          },
+          {
+            "frame": 298,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "mini-pekka",
+            "best": [
+              "mini-pekka",
+              0.5651931587002682
+            ],
+            "margin": 0.010394441844862934,
+            "status": "recognized"
+          },
+          {
+            "frame": 298,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.42824273992031797
+            ],
+            "margin": 0.20553411608764155,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 298,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.3892260247203578
+            ],
+            "margin": 0.08795874294600597,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 298,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6137856224959869
+            ],
+            "margin": 0.07137172380421042,
+            "status": "recognized"
+          }
+        ]
+      },
+      "phone": {
+        "frames": 23,
+        "slots": 92,
+        "correct_hands": 18,
+        "duplicate_hands": 0,
+        "correct": 86,
+        "visible": 89,
+        "visible_correct": 83,
+        "unknown_visible": 6,
+        "false_accept": 0,
+        "readiness_correct": 92,
+        "by_slot": [
+          {
+            "correct": 19,
+            "visible": 23,
+            "visible_correct": 19,
+            "unknown_visible": 4,
+            "false_accept": 0
+          },
+          {
+            "correct": 21,
+            "visible": 20,
+            "visible_correct": 18,
+            "unknown_visible": 2,
+            "false_accept": 0
+          },
+          {
+            "correct": 23,
+            "visible": 23,
+            "visible_correct": 23,
+            "unknown_visible": 0,
+            "false_accept": 0
+          },
+          {
+            "correct": 23,
+            "visible": 23,
+            "visible_correct": 23,
+            "unknown_visible": 0,
+            "false_accept": 0
+          }
+        ],
+        "elixir_within_one": 23,
+        "elixir_mean_abs_error_vs_displayed_integer": 0.439,
+        "hand_ms_p50": 0.468,
+        "hand_ms_p95": 0.54,
+        "misses": [
+          {
+            "frame": 184,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.6147310462198677
+            ],
+            "margin": 0.05201467427811857,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 184,
+            "slot": 2,
+            "expected": "witch",
+            "result": null,
+            "best": [
+              "mega-knight",
+              0.5276952547974628
+            ],
+            "margin": 0.08626785450809504,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 220,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.6071823213032296
+            ],
+            "margin": 0.19462568250968593,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 224,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.4455076163279574
+            ],
+            "margin": 0.13621686138910688,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 234,
+            "slot": 2,
+            "expected": "hog-rider",
+            "result": null,
+            "best": [
+              "hog-rider",
+              0.754784889006574
+            ],
+            "margin": 0.052496581464944736,
+            "status": "ambiguous"
+          },
+          {
+            "frame": 262,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.6103823089894524
+            ],
+            "margin": 0.21294999665591618,
+            "status": "below_threshold"
+          }
+        ]
+      },
+      "phone_fixed_trim": {
+        "frames": 23,
+        "slots": 92,
+        "correct_hands": 18,
+        "duplicate_hands": 0,
+        "correct": 86,
+        "visible": 89,
+        "visible_correct": 83,
+        "unknown_visible": 6,
+        "false_accept": 0,
+        "readiness_correct": 92,
+        "by_slot": [
+          {
+            "correct": 19,
+            "visible": 23,
+            "visible_correct": 19,
+            "unknown_visible": 4,
+            "false_accept": 0
+          },
+          {
+            "correct": 21,
+            "visible": 20,
+            "visible_correct": 18,
+            "unknown_visible": 2,
+            "false_accept": 0
+          },
+          {
+            "correct": 23,
+            "visible": 23,
+            "visible_correct": 23,
+            "unknown_visible": 0,
+            "false_accept": 0
+          },
+          {
+            "correct": 23,
+            "visible": 23,
+            "visible_correct": 23,
+            "unknown_visible": 0,
+            "false_accept": 0
+          }
+        ],
+        "elixir_within_one": 23,
+        "elixir_mean_abs_error_vs_displayed_integer": 0.439,
+        "hand_ms_p50": 0.462,
+        "hand_ms_p95": 0.523,
+        "misses": [
+          {
+            "frame": 184,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.6147310462198677
+            ],
+            "margin": 0.05201467427811857,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 184,
+            "slot": 2,
+            "expected": "witch",
+            "result": null,
+            "best": [
+              "mega-knight",
+              0.5276952547974628
+            ],
+            "margin": 0.08626785450809504,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 220,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.6071823213032296
+            ],
+            "margin": 0.19462568250968593,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 224,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.4455076163279574
+            ],
+            "margin": 0.13621686138910688,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 234,
+            "slot": 2,
+            "expected": "hog-rider",
+            "result": null,
+            "best": [
+              "hog-rider",
+              0.754784889006574
+            ],
+            "margin": 0.052496581464944736,
+            "status": "ambiguous"
+          },
+          {
+            "frame": 262,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.6103823089894524
+            ],
+            "margin": 0.21294999665591618,
+            "status": "below_threshold"
+          }
+        ]
+      }
+    },
+    "1920": {
+      "source": "matched offline upscale",
+      "legacy": {
+        "frames": 23,
+        "slots": 92,
+        "correct_hands": 0,
+        "duplicate_hands": 4,
+        "correct": 8,
+        "visible": 89,
+        "visible_correct": 5,
+        "unknown_visible": 38,
+        "false_accept": 46,
+        "readiness_correct": 59,
+        "by_slot": [
+          {
+            "correct": 1,
+            "visible": 23,
+            "visible_correct": 1,
+            "unknown_visible": 4,
+            "false_accept": 18
+          },
+          {
+            "correct": 7,
+            "visible": 20,
+            "visible_correct": 4,
+            "unknown_visible": 9,
+            "false_accept": 7
+          },
+          {
+            "correct": 0,
+            "visible": 23,
+            "visible_correct": 0,
+            "unknown_visible": 23,
+            "false_accept": 0
+          },
+          {
+            "correct": 0,
+            "visible": 23,
+            "visible_correct": 0,
+            "unknown_visible": 2,
+            "false_accept": 21
+          }
+        ],
+        "elixir_within_one": 23,
+        "elixir_mean_abs_error_vs_displayed_integer": 0.413,
+        "hand_ms_p50": 13.927,
+        "hand_ms_p95": 14.787,
+        "misses": [
+          {
+            "frame": 11,
+            "slot": 1,
+            "expected": "skeleton-army",
+            "result": null,
+            "best": [
+              "minions",
+              0.18029743753225147
+            ],
+            "margin": 0.03607622944482616,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 11,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.4449845881891171
+            ],
+            "margin": 0.23121999011885444,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 11,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "musketeer",
+              0.2945974366641628
+            ],
+            "margin": 0.051082981708359676,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 11,
+            "slot": 4,
+            "expected": "valkyrie",
+            "result": null,
+            "best": [
+              "fireball",
+              0.32001357313060674
+            ],
+            "margin": 0.04098352332991079,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 33,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.44363334191902376
+            ],
+            "margin": 0.2343987319943594,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 33,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "musketeer",
+              0.2943973264826819
+            ],
+            "margin": 0.051033562053354714,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 33,
+            "slot": 4,
+            "expected": "valkyrie",
+            "result": null,
+            "best": [
+              "fireball",
+              0.3192711494100433
+            ],
+            "margin": 0.03848523777881274,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 64,
+            "slot": 1,
+            "expected": "hog-rider",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6190514756632733
+            ],
+            "margin": 0.01554565712712852,
+            "status": "recognized"
+          },
+          {
+            "frame": 64,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.4944390577489468
+            ],
+            "margin": 0.05411787483680219,
+            "status": "empty"
+          },
+          {
+            "frame": 64,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.384164216661633
+            ],
+            "margin": 0.12518621550946912,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 64,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.6413313844079085
+            ],
+            "margin": 0.01771629994455881,
+            "status": "recognized"
+          },
+          {
+            "frame": 76,
+            "slot": 1,
+            "expected": "hog-rider",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.6417348175534919
+            ],
+            "margin": 0.003120489440444074,
+            "status": "recognized"
+          },
+          {
+            "frame": 76,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.4423821606817079
+            ],
+            "margin": 0.23134648679242142,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 76,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.335775005760271
+            ],
+            "margin": 0.09247273239181181,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 76,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6246729177066799
+            ],
+            "margin": 0.023886591079061548,
+            "status": "recognized"
+          },
+          {
+            "frame": 81,
+            "slot": 1,
+            "expected": "hog-rider",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6570251081230731
+            ],
+            "margin": 0.0483245787210248,
+            "status": "recognized"
+          },
+          {
+            "frame": 81,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.441799497022067
+            ],
+            "margin": 0.23672498035444012,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 81,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.3254900543257986
+            ],
+            "margin": 0.06561209341702101,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 81,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6218586472752687
+            ],
+            "margin": 0.030576514158245693,
+            "status": "recognized"
+          },
+          {
+            "frame": 114,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.5986742790443813
+            ],
+            "margin": 0.024862923443484286,
+            "status": "recognized"
+          },
+          {
+            "frame": 114,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.4449194683885541
+            ],
+            "margin": 0.23430956699247935,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 114,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.35001105138017374
+            ],
+            "margin": 0.11866948970488264,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 114,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6321562296964025
+            ],
+            "margin": 0.01786843968794527,
+            "status": "recognized"
+          },
+          {
+            "frame": 122,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.4972518306815528
+            ],
+            "margin": 0.05762564606267545,
+            "status": "recognized"
+          },
+          {
+            "frame": 122,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "witch",
+              0.28444659005124434
+            ],
+            "margin": 6.657382294811276e-05,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 122,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.5175472258617084
+            ],
+            "margin": 0.042867042606794914,
+            "status": "recognized"
+          },
+          {
+            "frame": 126,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.6226428885176856
+            ],
+            "margin": 0.01549045470838295,
+            "status": "recognized"
+          },
+          {
+            "frame": 126,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.32417298894397206
+            ],
+            "margin": 0.07102436262092354,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 126,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6217142535572123
+            ],
+            "margin": 0.03194994089470016,
+            "status": "recognized"
+          },
+          {
+            "frame": 130,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.5861469064439643
+            ],
+            "margin": 0.029628141244100847,
+            "status": "recognized"
+          },
+          {
+            "frame": 130,
+            "slot": 2,
+            "expected": "skeleton-army",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.593613447286275
+            ],
+            "margin": 0.05414851980174751,
+            "status": "recognized"
+          },
+          {
+            "frame": 130,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.3652092803013006
+            ],
+            "margin": 0.13460465872967592,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 130,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.6426077614135718
+            ],
+            "margin": 0.013442614396541819,
+            "status": "recognized"
+          },
+          {
+            "frame": 134,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.6202947199517936
+            ],
+            "margin": 0.028580657883631178,
+            "status": "recognized"
+          },
+          {
+            "frame": 134,
+            "slot": 2,
+            "expected": "skeleton-army",
+            "result": null,
+            "best": [
+              "mini-pekka",
+              0.4417036582998522
+            ],
+            "margin": 0.0009054444685054341,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 134,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.33901386920504945
+            ],
+            "margin": 0.10189382559746074,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 134,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6247774478199833
+            ],
+            "margin": 0.02233970101151883,
+            "status": "recognized"
+          },
+          {
+            "frame": 147,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "witch",
+              0.41115408327176367
+            ],
+            "margin": 0.11974670131253823,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 147,
+            "slot": 2,
+            "expected": "valkyrie",
+            "result": "fireball",
+            "best": [
+              "fireball",
+              0.6808959949266633
+            ],
+            "margin": 0.0028092845819081003,
+            "status": "recognized"
+          },
+          {
+            "frame": 147,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "witch",
+              0.30127742532200097
+            ],
+            "margin": 0.07843017430582849,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 147,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.48277243135150905
+            ],
+            "margin": 0.12666062689369556,
+            "status": "recognized"
+          },
+          {
+            "frame": 160,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.5901140340950108
+            ],
+            "margin": 0.031017081454803308,
+            "status": "recognized"
+          },
+          {
+            "frame": 160,
+            "slot": 2,
+            "expected": "valkyrie",
+            "result": "fireball",
+            "best": [
+              "fireball",
+              0.7117373549638153
+            ],
+            "margin": 0.08810594604882871,
+            "status": "recognized"
+          },
+          {
+            "frame": 160,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.3589878905993167
+            ],
+            "margin": 0.13281952409640338,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 160,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6391265704649058
+            ],
+            "margin": 0.017804429053076665,
+            "status": "recognized"
+          },
+          {
+            "frame": 172,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "mini-pekka",
+            "best": [
+              "mini-pekka",
+              0.6229954411005582
+            ],
+            "margin": 0.011963657409744477,
+            "status": "recognized"
+          },
+          {
+            "frame": 172,
+            "slot": 2,
+            "expected": "valkyrie",
+            "result": "knight",
+            "best": [
+              "knight",
+              0.5298070090197191
+            ],
+            "margin": 0.011314274779810507,
+            "status": "recognized"
+          },
+          {
+            "frame": 172,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.3228740004764063
+            ],
+            "margin": 0.05703260586368247,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 172,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6215214346715764
+            ],
+            "margin": 0.03563994022215078,
+            "status": "recognized"
+          },
+          {
+            "frame": 184,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.47064126059684674
+            ],
+            "margin": 0.33539702648933045,
+            "status": "recognized"
+          },
+          {
+            "frame": 184,
+            "slot": 2,
+            "expected": "witch",
+            "result": "fireball",
+            "best": [
+              "fireball",
+              0.49614908188159895
+            ],
+            "margin": 0.0904975240018358,
+            "status": "recognized"
+          },
+          {
+            "frame": 184,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "witch",
+              0.3156475603095187
+            ],
+            "margin": 0.12553318465830043,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 184,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.572906969261199
+            ],
+            "margin": 0.3565439448218402,
+            "status": "recognized"
+          },
+          {
+            "frame": 197,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.567736861276444
+            ],
+            "margin": 0.02605762918648269,
+            "status": "recognized"
+          },
+          {
+            "frame": 197,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.37730498001693785
+            ],
+            "margin": 0.1346249592438614,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 197,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.6709267422378178
+            ],
+            "margin": 0.012090550979105608,
+            "status": "recognized"
+          },
+          {
+            "frame": 209,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.6237348046354649
+            ],
+            "margin": 0.027603337922032622,
+            "status": "recognized"
+          },
+          {
+            "frame": 209,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.3329162574852205
+            ],
+            "margin": 0.08166988341633175,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 209,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6229875426739979
+            ],
+            "margin": 0.02966648294539076,
+            "status": "recognized"
+          },
+          {
+            "frame": 220,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "mini-pekka",
+            "best": [
+              "mini-pekka",
+              0.5445983927038218
+            ],
+            "margin": 0.04966866963033478,
+            "status": "recognized"
+          },
+          {
+            "frame": 220,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.415370441347112
+            ],
+            "margin": 0.0807973037443892,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 220,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6186508470611376
+            ],
+            "margin": 0.06493856523382824,
+            "status": "recognized"
+          },
+          {
+            "frame": 224,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "minions",
+              0.3758784508471553
+            ],
+            "margin": 0.03370631327142615,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 224,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.4484037157981058
+            ],
+            "margin": 0.06301380358505215,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 224,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6006323807274971
+            ],
+            "margin": 0.09340136037747193,
+            "status": "recognized"
+          },
+          {
+            "frame": 234,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "witch",
+              0.41501886721939873
+            ],
+            "margin": 0.13565066212472354,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 234,
+            "slot": 2,
+            "expected": "hog-rider",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6519738072274519
+            ],
+            "margin": 0.02986613069491373,
+            "status": "recognized"
+          },
+          {
+            "frame": 234,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "witch",
+              0.3016809642952343
+            ],
+            "margin": 0.08414322584163947,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 234,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.48779146215080776
+            ],
+            "margin": 0.13214461390847743,
+            "status": "recognized"
+          },
+          {
+            "frame": 250,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.6231234531540795
+            ],
+            "margin": 0.03493164472688082,
+            "status": "recognized"
+          },
+          {
+            "frame": 250,
+            "slot": 2,
+            "expected": "hog-rider",
+            "result": "mini-pekka",
+            "best": [
+              "mini-pekka",
+              0.6509632935374936
+            ],
+            "margin": 0.0040298210504819965,
+            "status": "recognized"
+          },
+          {
+            "frame": 250,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.3359829140759846
+            ],
+            "margin": 0.09573263228891693,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 250,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6238902321221002
+            ],
+            "margin": 0.022606680816777414,
+            "status": "recognized"
+          },
+          {
+            "frame": 262,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "mini-pekka",
+            "best": [
+              "mini-pekka",
+              0.5995106323986099
+            ],
+            "margin": 0.051506015799017146,
+            "status": "recognized"
+          },
+          {
+            "frame": 262,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.3623024460095175
+            ],
+            "margin": 0.04845781989108244,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 262,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.593595319902843
+            ],
+            "margin": 0.0016124552757247335,
+            "status": "recognized"
+          },
+          {
+            "frame": 278,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.5627327074515229
+            ],
+            "margin": 0.024999127427294487,
+            "status": "recognized"
+          },
+          {
+            "frame": 278,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.5268616879866745
+            ],
+            "margin": 0.13038250453709122,
+            "status": "empty"
+          },
+          {
+            "frame": 278,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.37530369211384
+            ],
+            "margin": 0.13084148755191516,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 278,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.6628765617756397
+            ],
+            "margin": 0.008477371771662745,
+            "status": "recognized"
+          },
+          {
+            "frame": 298,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "mini-pekka",
+            "best": [
+              "mini-pekka",
+              0.5866865095054079
+            ],
+            "margin": 0.012801046269458327,
+            "status": "recognized"
+          },
+          {
+            "frame": 298,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.44161243508272513
+            ],
+            "margin": 0.23431299885345508,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 298,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.3842796814456578
+            ],
+            "margin": 0.06906952356924051,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 298,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6207983296489735
+            ],
+            "margin": 0.05606157407445489,
+            "status": "recognized"
+          }
+        ]
+      },
+      "phone": {
+        "frames": 23,
+        "slots": 92,
+        "correct_hands": 18,
+        "duplicate_hands": 0,
+        "correct": 86,
+        "visible": 89,
+        "visible_correct": 83,
+        "unknown_visible": 6,
+        "false_accept": 0,
+        "readiness_correct": 92,
+        "by_slot": [
+          {
+            "correct": 19,
+            "visible": 23,
+            "visible_correct": 19,
+            "unknown_visible": 4,
+            "false_accept": 0
+          },
+          {
+            "correct": 21,
+            "visible": 20,
+            "visible_correct": 18,
+            "unknown_visible": 2,
+            "false_accept": 0
+          },
+          {
+            "correct": 23,
+            "visible": 23,
+            "visible_correct": 23,
+            "unknown_visible": 0,
+            "false_accept": 0
+          },
+          {
+            "correct": 23,
+            "visible": 23,
+            "visible_correct": 23,
+            "unknown_visible": 0,
+            "false_accept": 0
+          }
+        ],
+        "elixir_within_one": 23,
+        "elixir_mean_abs_error_vs_displayed_integer": 0.413,
+        "hand_ms_p50": 0.508,
+        "hand_ms_p95": 0.648,
+        "misses": [
+          {
+            "frame": 184,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.5979281142486499
+            ],
+            "margin": 0.016189623980911505,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 184,
+            "slot": 2,
+            "expected": "witch",
+            "result": null,
+            "best": [
+              "mega-knight",
+              0.5483714125352098
+            ],
+            "margin": 0.08065560906618358,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 220,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.6043839902927834
+            ],
+            "margin": 0.18960441685812485,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 224,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.43945324230542415
+            ],
+            "margin": 0.13336861999451366,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 234,
+            "slot": 2,
+            "expected": "hog-rider",
+            "result": null,
+            "best": [
+              "hog-rider",
+              0.7564852649514157
+            ],
+            "margin": 0.04949796282347452,
+            "status": "ambiguous"
+          },
+          {
+            "frame": 262,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.6177122805808521
+            ],
+            "margin": 0.2193315327340849,
+            "status": "below_threshold"
+          }
+        ]
+      },
+      "phone_fixed_trim": {
+        "frames": 23,
+        "slots": 92,
+        "correct_hands": 17,
+        "duplicate_hands": 0,
+        "correct": 84,
+        "visible": 89,
+        "visible_correct": 81,
+        "unknown_visible": 8,
+        "false_accept": 0,
+        "readiness_correct": 92,
+        "by_slot": [
+          {
+            "correct": 19,
+            "visible": 23,
+            "visible_correct": 19,
+            "unknown_visible": 4,
+            "false_accept": 0
+          },
+          {
+            "correct": 19,
+            "visible": 20,
+            "visible_correct": 16,
+            "unknown_visible": 4,
+            "false_accept": 0
+          },
+          {
+            "correct": 23,
+            "visible": 23,
+            "visible_correct": 23,
+            "unknown_visible": 0,
+            "false_accept": 0
+          },
+          {
+            "correct": 23,
+            "visible": 23,
+            "visible_correct": 23,
+            "unknown_visible": 0,
+            "false_accept": 0
+          }
+        ],
+        "elixir_within_one": 23,
+        "elixir_mean_abs_error_vs_displayed_integer": 0.413,
+        "hand_ms_p50": 0.494,
+        "hand_ms_p95": 0.529,
+        "misses": [
+          {
+            "frame": 130,
+            "slot": 2,
+            "expected": "skeleton-army",
+            "result": null,
+            "best": [
+              "skeleton-army",
+              0.6142870362720686
+            ],
+            "margin": 0.08393557628656911,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 184,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "mega-knight",
+              0.5558307769710925
+            ],
+            "margin": 0.014236643661198478,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 184,
+            "slot": 2,
+            "expected": "witch",
+            "result": null,
+            "best": [
+              "mega-knight",
+              0.48207714478555713
+            ],
+            "margin": 0.07747596272819751,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 220,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.5439825723733259
+            ],
+            "margin": 0.12004478911139504,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 220,
+            "slot": 2,
+            "expected": "witch",
+            "result": null,
+            "best": [
+              "witch",
+              0.5980850608003108
+            ],
+            "margin": 0.2081770340196178,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 224,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.38398558110362674
+            ],
+            "margin": 0.04656395013361808,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 234,
+            "slot": 2,
+            "expected": "hog-rider",
+            "result": null,
+            "best": [
+              "hog-rider",
+              0.6999458052855877
+            ],
+            "margin": 0.0036759791652669627,
+            "status": "ambiguous"
+          },
+          {
+            "frame": 262,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.587315343102267
+            ],
+            "margin": 0.17904452803019272,
+            "status": "below_threshold"
+          }
+        ]
+      }
+    },
+    "2688": {
+      "source": "matched offline upscale",
+      "legacy": {
+        "frames": 23,
+        "slots": 92,
+        "correct_hands": 0,
+        "duplicate_hands": 5,
+        "correct": 8,
+        "visible": 89,
+        "visible_correct": 5,
+        "unknown_visible": 38,
+        "false_accept": 46,
+        "readiness_correct": 59,
+        "by_slot": [
+          {
+            "correct": 1,
+            "visible": 23,
+            "visible_correct": 1,
+            "unknown_visible": 4,
+            "false_accept": 18
+          },
+          {
+            "correct": 7,
+            "visible": 20,
+            "visible_correct": 4,
+            "unknown_visible": 9,
+            "false_accept": 7
+          },
+          {
+            "correct": 0,
+            "visible": 23,
+            "visible_correct": 0,
+            "unknown_visible": 23,
+            "false_accept": 0
+          },
+          {
+            "correct": 0,
+            "visible": 23,
+            "visible_correct": 0,
+            "unknown_visible": 2,
+            "false_accept": 21
+          }
+        ],
+        "elixir_within_one": 23,
+        "elixir_mean_abs_error_vs_displayed_integer": 0.426,
+        "hand_ms_p50": 19.42,
+        "hand_ms_p95": 21.065,
+        "misses": [
+          {
+            "frame": 11,
+            "slot": 1,
+            "expected": "skeleton-army",
+            "result": null,
+            "best": [
+              "minions",
+              0.17142029012402177
+            ],
+            "margin": 0.02205348394886872,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 11,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.4401178957647054
+            ],
+            "margin": 0.2354422752347777,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 11,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "musketeer",
+              0.2958070253501118
+            ],
+            "margin": 0.048794058985942496,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 11,
+            "slot": 4,
+            "expected": "valkyrie",
+            "result": null,
+            "best": [
+              "fireball",
+              0.3270814270460668
+            ],
+            "margin": 0.03984404030642186,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 33,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.4392550118019015
+            ],
+            "margin": 0.23835524701452476,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 33,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "musketeer",
+              0.29587622197851593
+            ],
+            "margin": 0.04914483519893384,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 33,
+            "slot": 4,
+            "expected": "valkyrie",
+            "result": null,
+            "best": [
+              "fireball",
+              0.32564298361290756
+            ],
+            "margin": 0.037017325091188935,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 64,
+            "slot": 1,
+            "expected": "hog-rider",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6117780932995875
+            ],
+            "margin": 0.0245757047170323,
+            "status": "recognized"
+          },
+          {
+            "frame": 64,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.49027005619051933
+            ],
+            "margin": 0.06437535668234146,
+            "status": "empty"
+          },
+          {
+            "frame": 64,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.3718008289005854
+            ],
+            "margin": 0.11503268187521182,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 64,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.6521088380062151
+            ],
+            "margin": 0.0395719970310916,
+            "status": "recognized"
+          },
+          {
+            "frame": 76,
+            "slot": 1,
+            "expected": "hog-rider",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6330395704226837
+            ],
+            "margin": 0.006851938883019382,
+            "status": "recognized"
+          },
+          {
+            "frame": 76,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.4374427715573561
+            ],
+            "margin": 0.23541589411621047,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 76,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.3170046543132624
+            ],
+            "margin": 0.0712227889936713,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 76,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.618834333469993
+            ],
+            "margin": 0.0006340045625862212,
+            "status": "recognized"
+          },
+          {
+            "frame": 81,
+            "slot": 1,
+            "expected": "hog-rider",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6496023857157762
+            ],
+            "margin": 0.05862909692970564,
+            "status": "recognized"
+          },
+          {
+            "frame": 81,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.4372716572144877
+            ],
+            "margin": 0.24068801180611998,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 81,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.30782256456106366
+            ],
+            "margin": 0.050096281700686585,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 81,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6160641041640049
+            ],
+            "margin": 0.007119642549641592,
+            "status": "recognized"
+          },
+          {
+            "frame": 114,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.6050994252658095
+            ],
+            "margin": 0.017751915063689228,
+            "status": "recognized"
+          },
+          {
+            "frame": 114,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.4402939369303913
+            ],
+            "margin": 0.2386183780352853,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 114,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.33446424249765955
+            ],
+            "margin": 0.09932181183119698,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 114,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.6319366137905428
+            ],
+            "margin": 0.005319451302691625,
+            "status": "recognized"
+          },
+          {
+            "frame": 122,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.4865944631739566
+            ],
+            "margin": 0.051478961696944325,
+            "status": "recognized"
+          },
+          {
+            "frame": 122,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "witch",
+              0.29198267756085905
+            ],
+            "margin": 0.025764455162487487,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 122,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.5196588245801863
+            ],
+            "margin": 0.06325431943637327,
+            "status": "recognized"
+          },
+          {
+            "frame": 126,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.627624995861751
+            ],
+            "margin": 0.0061574740088575775,
+            "status": "recognized"
+          },
+          {
+            "frame": 126,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.30525268590200144
+            ],
+            "margin": 0.05355070433226322,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 126,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6161605686412507
+            ],
+            "margin": 0.008368480352182517,
+            "status": "recognized"
+          },
+          {
+            "frame": 130,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.5924575868350386
+            ],
+            "margin": 0.023218707443417808,
+            "status": "recognized"
+          },
+          {
+            "frame": 130,
+            "slot": 2,
+            "expected": "skeleton-army",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.5964314446922376
+            ],
+            "margin": 0.055030216269200016,
+            "status": "recognized"
+          },
+          {
+            "frame": 130,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.35291280830283656
+            ],
+            "margin": 0.1196953006864373,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 130,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.6605019181328
+            ],
+            "margin": 0.03500527136124365,
+            "status": "recognized"
+          },
+          {
+            "frame": 134,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.627355254718696
+            ],
+            "margin": 0.022877602649880036,
+            "status": "recognized"
+          },
+          {
+            "frame": 134,
+            "slot": 2,
+            "expected": "skeleton-army",
+            "result": null,
+            "best": [
+              "giant",
+              0.43822177597141154
+            ],
+            "margin": 0.0050586546289922985,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 134,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.3211531679736794
+            ],
+            "margin": 0.08254562946280936,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 134,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.6201550543461044
+            ],
+            "margin": 0.0019379734776807656,
+            "status": "recognized"
+          },
+          {
+            "frame": 147,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "witch",
+              0.40939168537899895
+            ],
+            "margin": 0.1333797372620391,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 147,
+            "slot": 2,
+            "expected": "valkyrie",
+            "result": "fireball",
+            "best": [
+              "fireball",
+              0.6755948147519601
+            ],
+            "margin": 0.005534364050972962,
+            "status": "recognized"
+          },
+          {
+            "frame": 147,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "witch",
+              0.3085660508724106
+            ],
+            "margin": 0.09758115662127648,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 147,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.4940466844259549
+            ],
+            "margin": 0.16139201089114946,
+            "status": "recognized"
+          },
+          {
+            "frame": 160,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.596684219276661
+            ],
+            "margin": 0.023402489278463112,
+            "status": "recognized"
+          },
+          {
+            "frame": 160,
+            "slot": 2,
+            "expected": "valkyrie",
+            "result": "fireball",
+            "best": [
+              "fireball",
+              0.710171560670328
+            ],
+            "margin": 0.0863463558776667,
+            "status": "recognized"
+          },
+          {
+            "frame": 160,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.34423371663349855
+            ],
+            "margin": 0.11051450717113226,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 160,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.6389979079669273
+            ],
+            "margin": 0.005326078394466971,
+            "status": "recognized"
+          },
+          {
+            "frame": 172,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "mini-pekka",
+            "best": [
+              "mini-pekka",
+              0.6352682885655777
+            ],
+            "margin": 0.021742966322416124,
+            "status": "recognized"
+          },
+          {
+            "frame": 172,
+            "slot": 2,
+            "expected": "valkyrie",
+            "result": "knight",
+            "best": [
+              "knight",
+              0.5347232482422166
+            ],
+            "margin": 0.01769825430359928,
+            "status": "recognized"
+          },
+          {
+            "frame": 172,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.30446658249579067
+            ],
+            "margin": 0.04091119875076232,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 172,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6155225778864308
+            ],
+            "margin": 0.012304419592842342,
+            "status": "recognized"
+          },
+          {
+            "frame": 184,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.46437585165279666
+            ],
+            "margin": 0.31947666831770416,
+            "status": "recognized"
+          },
+          {
+            "frame": 184,
+            "slot": 2,
+            "expected": "witch",
+            "result": "fireball",
+            "best": [
+              "fireball",
+              0.49300880815161274
+            ],
+            "margin": 0.11978410958651142,
+            "status": "recognized"
+          },
+          {
+            "frame": 184,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "witch",
+              0.3238327445827644
+            ],
+            "margin": 0.1448732900573816,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 184,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.5814903399276672
+            ],
+            "margin": 0.3680353819606443,
+            "status": "recognized"
+          },
+          {
+            "frame": 197,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.5739762367222676
+            ],
+            "margin": 0.019115671552472402,
+            "status": "recognized"
+          },
+          {
+            "frame": 197,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.36389133067879764
+            ],
+            "margin": 0.12296902441337726,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 197,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.6853234967933601
+            ],
+            "margin": 0.031734260575862594,
+            "status": "recognized"
+          },
+          {
+            "frame": 209,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.6284136726286051
+            ],
+            "margin": 0.017569028794994335,
+            "status": "recognized"
+          },
+          {
+            "frame": 209,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.313091327821329
+            ],
+            "margin": 0.06116261636895304,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 209,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6173564846604508
+            ],
+            "margin": 0.006378852480752872,
+            "status": "recognized"
+          },
+          {
+            "frame": 220,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "mini-pekka",
+            "best": [
+              "mini-pekka",
+              0.5582702454393464
+            ],
+            "margin": 0.06368243682613955,
+            "status": "recognized"
+          },
+          {
+            "frame": 220,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.39954647379865205
+            ],
+            "margin": 0.0701971550979919,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 220,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6132996713620207
+            ],
+            "margin": 0.04061611784743824,
+            "status": "recognized"
+          },
+          {
+            "frame": 224,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "minions",
+              0.3578844122471422
+            ],
+            "margin": 0.011773673365818582,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 224,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.43440223677119233
+            ],
+            "margin": 0.05298162594482625,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 224,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.5948662384040808
+            ],
+            "margin": 0.06853720179384093,
+            "status": "recognized"
+          },
+          {
+            "frame": 234,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "witch",
+              0.4131034222182076
+            ],
+            "margin": 0.14876482828574172,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 234,
+            "slot": 2,
+            "expected": "hog-rider",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.6405411764469695
+            ],
+            "margin": 0.045269844636689704,
+            "status": "recognized"
+          },
+          {
+            "frame": 234,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "witch",
+              0.310138434302047
+            ],
+            "margin": 0.10239731610950809,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 234,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.49868555252127444
+            ],
+            "margin": 0.16646335597759826,
+            "status": "recognized"
+          },
+          {
+            "frame": 250,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.6299604384067605
+            ],
+            "margin": 0.0279235521318556,
+            "status": "recognized"
+          },
+          {
+            "frame": 250,
+            "slot": 2,
+            "expected": "hog-rider",
+            "result": "mini-pekka",
+            "best": [
+              "mini-pekka",
+              0.6422574052431733
+            ],
+            "margin": 0.005219209355447507,
+            "status": "recognized"
+          },
+          {
+            "frame": 250,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.3169688744901925
+            ],
+            "margin": 0.07368534213653635,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 250,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.6184386983088795
+            ],
+            "margin": 0.0004303984742169975,
+            "status": "recognized"
+          },
+          {
+            "frame": 262,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "mini-pekka",
+            "best": [
+              "mini-pekka",
+              0.6125741034831043
+            ],
+            "margin": 0.0564162769305665,
+            "status": "recognized"
+          },
+          {
+            "frame": 262,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.34026563607912574
+            ],
+            "margin": 0.02250842706257944,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 262,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.6007023421667801
+            ],
+            "margin": 0.018406138920904036,
+            "status": "recognized"
+          },
+          {
+            "frame": 278,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "giant",
+            "best": [
+              "giant",
+              0.5682330063910088
+            ],
+            "margin": 0.01807735101581387,
+            "status": "recognized"
+          },
+          {
+            "frame": 278,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.5208470082116199
+            ],
+            "margin": 0.13824700739307866,
+            "status": "empty"
+          },
+          {
+            "frame": 278,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.362529727848358
+            ],
+            "margin": 0.11625054750541788,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 278,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "witch",
+            "best": [
+              "witch",
+              0.6765444713468517
+            ],
+            "margin": 0.030843292876125417,
+            "status": "recognized"
+          },
+          {
+            "frame": 298,
+            "slot": 1,
+            "expected": "wizard",
+            "result": "mini-pekka",
+            "best": [
+              "mini-pekka",
+              0.5991241170378175
+            ],
+            "margin": 0.02314545658385636,
+            "status": "recognized"
+          },
+          {
+            "frame": 298,
+            "slot": 2,
+            "expected": "the-log",
+            "result": null,
+            "best": [
+              "empty",
+              0.43712947925602724
+            ],
+            "margin": 0.2383433147792871,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 298,
+            "slot": 3,
+            "expected": "rocket",
+            "result": null,
+            "best": [
+              "cannon",
+              0.3696336081614772
+            ],
+            "margin": 0.052102832607884675,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 298,
+            "slot": 4,
+            "expected": "mega-knight",
+            "result": "cannon",
+            "best": [
+              "cannon",
+              0.615511556706386
+            ],
+            "margin": 0.03200121841325865,
+            "status": "recognized"
+          }
+        ]
+      },
+      "phone": {
+        "frames": 23,
+        "slots": 92,
+        "correct_hands": 18,
+        "duplicate_hands": 0,
+        "correct": 86,
+        "visible": 89,
+        "visible_correct": 83,
+        "unknown_visible": 6,
+        "false_accept": 0,
+        "readiness_correct": 92,
+        "by_slot": [
+          {
+            "correct": 19,
+            "visible": 23,
+            "visible_correct": 19,
+            "unknown_visible": 4,
+            "false_accept": 0
+          },
+          {
+            "correct": 21,
+            "visible": 20,
+            "visible_correct": 18,
+            "unknown_visible": 2,
+            "false_accept": 0
+          },
+          {
+            "correct": 23,
+            "visible": 23,
+            "visible_correct": 23,
+            "unknown_visible": 0,
+            "false_accept": 0
+          },
+          {
+            "correct": 23,
+            "visible": 23,
+            "visible_correct": 23,
+            "unknown_visible": 0,
+            "false_accept": 0
+          }
+        ],
+        "elixir_within_one": 23,
+        "elixir_mean_abs_error_vs_displayed_integer": 0.426,
+        "hand_ms_p50": 0.538,
+        "hand_ms_p95": 0.705,
+        "misses": [
+          {
+            "frame": 184,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "mega-knight",
+              0.5843145990870904
+            ],
+            "margin": 0.0096750561956781,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 184,
+            "slot": 2,
+            "expected": "witch",
+            "result": null,
+            "best": [
+              "mega-knight",
+              0.5401162891697615
+            ],
+            "margin": 0.082422600172386,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 220,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.5913356630296087
+            ],
+            "margin": 0.18583061821716096,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 224,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.4294635013271993
+            ],
+            "margin": 0.12338919256410219,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 234,
+            "slot": 2,
+            "expected": "hog-rider",
+            "result": null,
+            "best": [
+              "hog-rider",
+              0.7512672905461701
+            ],
+            "margin": 0.04724561455108289,
+            "status": "ambiguous"
+          },
+          {
+            "frame": 262,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.5893271464968696
+            ],
+            "margin": 0.19108049286997902,
+            "status": "below_threshold"
+          }
+        ]
+      },
+      "phone_fixed_trim": {
+        "frames": 23,
+        "slots": 92,
+        "correct_hands": 14,
+        "duplicate_hands": 0,
+        "correct": 79,
+        "visible": 89,
+        "visible_correct": 76,
+        "unknown_visible": 13,
+        "false_accept": 0,
+        "readiness_correct": 92,
+        "by_slot": [
+          {
+            "correct": 15,
+            "visible": 23,
+            "visible_correct": 15,
+            "unknown_visible": 8,
+            "false_accept": 0
+          },
+          {
+            "correct": 18,
+            "visible": 20,
+            "visible_correct": 15,
+            "unknown_visible": 5,
+            "false_accept": 0
+          },
+          {
+            "correct": 23,
+            "visible": 23,
+            "visible_correct": 23,
+            "unknown_visible": 0,
+            "false_accept": 0
+          },
+          {
+            "correct": 23,
+            "visible": 23,
+            "visible_correct": 23,
+            "unknown_visible": 0,
+            "false_accept": 0
+          }
+        ],
+        "elixir_within_one": 23,
+        "elixir_mean_abs_error_vs_displayed_integer": 0.426,
+        "hand_ms_p50": 0.542,
+        "hand_ms_p95": 0.686,
+        "misses": [
+          {
+            "frame": 81,
+            "slot": 1,
+            "expected": "hog-rider",
+            "result": null,
+            "best": [
+              "hog-rider",
+              0.6025854802710459
+            ],
+            "margin": 0.215764746622699,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 130,
+            "slot": 2,
+            "expected": "skeleton-army",
+            "result": null,
+            "best": [
+              "skeleton-army",
+              0.58163886477377
+            ],
+            "margin": 0.05258612842606014,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 147,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.6016110685956417
+            ],
+            "margin": 0.13826954002619318,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 184,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "mega-knight",
+              0.5406521976110259
+            ],
+            "margin": 0.043757786318420644,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 184,
+            "slot": 2,
+            "expected": "witch",
+            "result": null,
+            "best": [
+              "mega-knight",
+              0.45344795815565925
+            ],
+            "margin": 0.08129444825064763,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 220,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.4970677444492666
+            ],
+            "margin": 0.07455001650248605,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 220,
+            "slot": 2,
+            "expected": "witch",
+            "result": null,
+            "best": [
+              "witch",
+              0.5433416519995995
+            ],
+            "margin": 0.17804922084004104,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 224,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.34141707044932124
+            ],
+            "margin": 0.00046901795122400447,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 224,
+            "slot": 2,
+            "expected": "witch",
+            "result": null,
+            "best": [
+              "witch",
+              0.575816514803819
+            ],
+            "margin": 0.3763501076158867,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 234,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.5913676580060798
+            ],
+            "margin": 0.1243539106513677,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 234,
+            "slot": 2,
+            "expected": "hog-rider",
+            "result": null,
+            "best": [
+              "mega-knight",
+              0.681983288676959
+            ],
+            "margin": 0.015247180882334566,
+            "status": "ambiguous"
+          },
+          {
+            "frame": 262,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.5432814060605793
+            ],
+            "margin": 0.12826254720356728,
+            "status": "below_threshold"
+          },
+          {
+            "frame": 298,
+            "slot": 1,
+            "expected": "wizard",
+            "result": null,
+            "best": [
+              "wizard",
+              0.5944243277113663
+            ],
+            "margin": 0.18139933153739546,
+            "status": "below_threshold"
+          }
+        ]
+      }
+    }
+  },
+  "evidence_sha256": {
+    "frame_00001.png": "8134c504e9b3210d16d4c4c168abd93b30c8a07615938a1c308cc0487531eba2",
+    "frame_00011.png": "7bd160160a5c27b2b28cc3739827a16c8b13e5850e314fd9bf671f75323a56c0",
+    "frame_00020.png": "c7cd2273db0f29d8e2bb5fd84ee0de0d12a195ec099afde9595ad790acca5f9a",
+    "frame_00029.png": "87bec3c4e1f840da8ac0fd7125c34a2abbc8aa9a9df3b4f371e66510b5c3960e",
+    "frame_00033.png": "49997921a28c1d9efa52709151f9027c0d28e2d8ca53da132d031903c6c1d0e7",
+    "frame_00046.png": "4579162066a659e038042a977972e6998e3de6cedd16af0f6743cbfc5275a1b4",
+    "frame_00051.png": "7b647f56e96760a0c34b351d070a7fefb5ce9e6be06f6b868dfda4bba9c35d04",
+    "frame_00056.png": "26055b30b302e9fdb30ddf7007c297d4ceb7fd3b4ba3510da31dff8fbf5601c0",
+    "frame_00064.png": "e67c6a567a107ad3cd7051aedcdbb891dc04f3f882087734e6d79d97d4a81eed",
+    "frame_00068.png": "41a901c69ad0a58763b2532e28bc7ab05b49a11d308bd8d95a802f92c8eac341",
+    "frame_00076.png": "735d7cc7fb59c3ae3aa7e7c85564804f7b2c8636166308e55a1746d0612f6f2e",
+    "frame_00081.png": "a18e1d643a43d6ad0d5cb17c399a32e4e95801d2276c54c823ab7894d12e830d",
+    "frame_00091.png": "7f4525aae67b05ab342f13b73455a7aa98992b9958461ed47a9e4aef0573bd17",
+    "frame_00096.png": "ffb80dc1bd7b91559f2904bbdbe07a6ab8bcf9fa1ea25aa5619d698e365f5dbe",
+    "frame_00106.png": "37693c654cd15fe1f5581188e3ec38e6f88c77778ccade27832a9697d7a3b0df",
+    "frame_00110.png": "a83dbe444e6b9586cce52253a7ebf244d520d880bf118e7223f8695c4078945a",
+    "frame_00114.png": "82483f64b9571f0be790bdcd1d1f2c34230225ce82d36ba1c466f59280d3aa7e",
+    "frame_00118.png": "2abdc59e4ad7f5f2977e54b654712a90cf5adca71963a6052b7354870941510d",
+    "frame_00122.png": "6f8f1c549c11ecf18629198d9839999e0c6804a464b1c2700042307aa3cdcd84",
+    "frame_00126.png": "908db1952dc9b0bb01a1a53aa0415775ef507e34336318da301e63fc16b190f1",
+    "frame_00130.png": "2dda48018ba3d25cce90b4d9edcfc1df74ba5757b4531def731bd34c8dc4c0e7",
+    "frame_00134.png": "4c940dd1e8d8476df7419201b147e834c25252ec2d79ae5e1f337c7d2ec62044",
+    "frame_00147.png": "771e48ba942faae1feb138de5b53dde457ce66844319e41d121e3a3024ea4cb3",
+    "frame_00151.png": "39525e6548ea7836aba9cbaaa1f5554516178abfbf600d1f4dd6a307d6dbf2ba",
+    "frame_00160.png": "d965323f026d04629133e9b311d242e312c058f819f72a0b7d228b7be12ed0fa",
+    "frame_00172.png": "318d10cfadf9dcb8becda1edb9368f45ca1bef85fd147327c2222c47ee6fdd5a",
+    "frame_00184.png": "9012cd23994427c72aa230b99f48ce6838ffc8a82e0703295b6fc3490d5f19ea",
+    "frame_00193.png": "f6fca98c1abaf47fabba359742f167ac53a1a84a4ec17f658e376f65e4b535b1",
+    "frame_00197.png": "71a2f5bcd06f483a95da9497d092ce399297c6ba1822d47caf3bb8c0e0e0b0b3",
+    "frame_00209.png": "7cca9d25d101e202dd81e84f8f1870df19347b19354dfff335f68af8bf3464cc",
+    "frame_00213.png": "2d1616c1bbb7f048c2fca49b76e2c5f5e7a0be29d1af918fb31cc11e1e78ecb4",
+    "frame_00220.png": "64ac2fc7726abd72b40da4bf9901856a1b4ba9c980c0840c44dbed5302ca1938",
+    "frame_00224.png": "9d084495c3d6cca6b549ca53a39058a7020110b69a3525e5740224ad0944e8c0",
+    "frame_00234.png": "b4c2a3e1b66392d4cae5220e652c6f853489f9e1219c6664e7e7abc43037d48e",
+    "frame_00246.png": "9a534a303a5a80fbec245bd7f6d9a9f4ed7351fa7b10052cefb4e07a729910cf",
+    "frame_00250.png": "83b5bfd2d90b3eba56002229f3d1c6564dca784fd5309a471da834ea3493f5f0",
+    "frame_00254.png": "bbcf6a23c6a948329672308a4390c8b6b94bbf7490f393713e8f32ce56277d06",
+    "frame_00262.png": "25b34ec825bd2dc78d8bb957e7e55239bebde7b5fa3006e0e3ba89768e830e8b",
+    "frame_00278.png": "4aaa8d0fd8325b238d7f2a20780519542329e82b17855fdfe3faedb6b379cc87",
+    "frame_00298.png": "98e272e9b99d8d4af6585b7710562ead6ebf93066e060b2edf9422d94279179f"
+  },
+  "transitions": [
+    {
+      "frame": 20,
+      "expected": [
+        "skeleton-army",
+        "the-log",
+        "rocket",
+        "valkyrie"
+      ],
+      "cards": [
+        null,
+        "the-log",
+        "rocket",
+        "valkyrie"
+      ],
+      "states": [
+        "below_threshold",
+        "recognized",
+        "recognized",
+        "recognized"
+      ]
+    },
+    {
+      "frame": 46,
+      "expected": [
+        "witch",
+        "the-log",
+        "rocket",
+        "valkyrie"
+      ],
+      "cards": [
+        "witch",
+        "the-log",
+        "rocket",
+        null
+      ],
+      "states": [
+        "recognized",
+        "recognized",
+        "recognized",
+        "below_threshold"
+      ]
+    },
+    {
+      "frame": 51,
+      "expected": [
+        "witch",
+        "the-log",
+        "rocket",
+        null
+      ],
+      "cards": [
+        null,
+        "the-log",
+        "rocket",
+        null
+      ],
+      "states": [
+        "below_threshold",
+        "recognized",
+        "recognized",
+        "empty"
+      ]
+    },
+    {
+      "frame": 96,
+      "expected": [
+        "hog-rider",
+        "the-log",
+        "rocket",
+        "mega-knight"
+      ],
+      "cards": [
+        null,
+        "the-log",
+        "rocket",
+        "mega-knight"
+      ],
+      "states": [
+        "below_threshold",
+        "recognized",
+        "recognized",
+        "recognized"
+      ]
+    },
+    {
+      "frame": 118,
+      "expected": [
+        "wizard",
+        "the-log",
+        "rocket",
+        "mega-knight"
+      ],
+      "cards": [
+        "wizard",
+        null,
+        "rocket",
+        "mega-knight"
+      ],
+      "states": [
+        "recognized",
+        "below_threshold",
+        "recognized",
+        "recognized"
+      ]
+    },
+    {
+      "frame": 254,
+      "expected": [
+        "wizard",
+        "hog-rider",
+        "rocket",
+        "mega-knight"
+      ],
+      "cards": [
+        "wizard",
+        null,
+        "rocket",
+        "mega-knight"
+      ],
+      "states": [
+        "recognized",
+        "below_threshold",
+        "recognized",
+        "recognized"
+      ]
+    }
+  ]
+}

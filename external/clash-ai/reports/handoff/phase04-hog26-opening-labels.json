@@ -1,0 +1,411 @@
+{
+  "source_sha256": "4d04bee4d9dd434baf400fbbf861614aa6358ed82424f93acff6ccb5d3725aed",
+  "source_name": "1796208112682485700_gameplay.mp4",
+  "base_deck": [
+    "hog-rider",
+    "cannon",
+    "musketeer",
+    "skeletons",
+    "ice-golem",
+    "ice-spirit",
+    "fireball",
+    "log"
+  ],
+  "notes": "Visible Training Camp HUD. Base art observed across the eight identities (equipped inactive forms cannot be verified from the HUD). Opening frames were reviewed from match intro through before the first deployment; active combat frames identify the first visible enemy Night Witch only. Later public deployment histories and unit HP were not established. Dormant King HP is null. No calibration on this recording.",
+  "frames": {
+    "533": {
+      "hand": [
+        "skeletons",
+        "ice-spirit",
+        "fireball",
+        "ice-golem"
+      ],
+      "ready": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "elixir_display": 8,
+      "next_card": "hog-rider",
+      "phase": "regulation",
+      "tower_hp": [
+        4424,
+        null,
+        4424,
+        4424,
+        null,
+        4424
+      ],
+      "king_active": [
+        false,
+        false
+      ],
+      "enemy_history_reviewed": true,
+      "enemy_plays": [],
+      "time_left": 174
+    },
+    "553": {
+      "hand": [
+        "skeletons",
+        "ice-spirit",
+        "fireball",
+        "ice-golem"
+      ],
+      "ready": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "elixir_display": 8,
+      "next_card": "hog-rider",
+      "phase": "regulation",
+      "tower_hp": [
+        4424,
+        null,
+        4424,
+        4424,
+        null,
+        4424
+      ],
+      "king_active": [
+        false,
+        false
+      ],
+      "enemy_history_reviewed": true,
+      "enemy_plays": [],
+      "time_left": 174
+    },
+    "585": {
+      "hand": [
+        "skeletons",
+        "ice-spirit",
+        "fireball",
+        "ice-golem"
+      ],
+      "ready": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "elixir_display": 8,
+      "next_card": "hog-rider",
+      "phase": "regulation",
+      "tower_hp": [
+        4424,
+        null,
+        4424,
+        4424,
+        null,
+        4424
+      ],
+      "king_active": [
+        false,
+        false
+      ],
+      "enemy_history_reviewed": true,
+      "enemy_plays": [],
+      "time_left": 174
+    },
+    "612": {
+      "hand": [
+        "skeletons",
+        "ice-spirit",
+        "fireball",
+        "ice-golem"
+      ],
+      "ready": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "elixir_display": 8,
+      "next_card": "hog-rider",
+      "phase": "regulation",
+      "tower_hp": [
+        4424,
+        null,
+        4424,
+        4424,
+        null,
+        4424
+      ],
+      "king_active": [
+        false,
+        false
+      ],
+      "enemy_history_reviewed": true,
+      "enemy_plays": [],
+      "time_left": 173
+    },
+    "636": {
+      "hand": [
+        "skeletons",
+        "ice-spirit",
+        "fireball",
+        "ice-golem"
+      ],
+      "ready": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "elixir_display": 8,
+      "next_card": "hog-rider",
+      "phase": "regulation",
+      "tower_hp": [
+        4424,
+        null,
+        4424,
+        4424,
+        null,
+        4424
+      ],
+      "king_active": [
+        false,
+        false
+      ],
+      "enemy_history_reviewed": true,
+      "enemy_plays": [],
+      "time_left": 173
+    },
+    "660": {
+      "hand": [
+        "skeletons",
+        "ice-spirit",
+        "fireball",
+        "ice-golem"
+      ],
+      "ready": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "elixir_display": 8,
+      "next_card": "hog-rider",
+      "phase": "regulation",
+      "tower_hp": [
+        4424,
+        null,
+        4424,
+        4424,
+        null,
+        4424
+      ],
+      "king_active": [
+        false,
+        false
+      ],
+      "enemy_history_reviewed": true,
+      "enemy_plays": [],
+      "time_left": 173
+    },
+    "682": {
+      "hand": [
+        "skeletons",
+        "ice-spirit",
+        "fireball",
+        "ice-golem"
+      ],
+      "ready": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "elixir_display": 8,
+      "next_card": "hog-rider",
+      "phase": "regulation",
+      "tower_hp": [
+        4424,
+        null,
+        4424,
+        4424,
+        null,
+        4424
+      ],
+      "king_active": [
+        false,
+        false
+      ],
+      "enemy_history_reviewed": true,
+      "enemy_plays": [],
+      "time_left": 173
+    },
+    "712": {
+      "hand": [
+        "skeletons",
+        "ice-spirit",
+        "fireball",
+        "ice-golem"
+      ],
+      "ready": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "elixir_display": 8,
+      "next_card": "hog-rider",
+      "phase": "regulation",
+      "tower_hp": [
+        4424,
+        null,
+        4424,
+        4424,
+        null,
+        4424
+      ],
+      "king_active": [
+        false,
+        false
+      ],
+      "enemy_history_reviewed": true,
+      "enemy_plays": [],
+      "time_left": 172
+    },
+    "1034": {
+      "hand": [
+        "hog-rider",
+        "ice-spirit",
+        "fireball",
+        "ice-golem"
+      ],
+      "ready": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "elixir_display": 8,
+      "next_card": "musketeer",
+      "phase": "regulation",
+      "tower_hp": [
+        4424,
+        null,
+        4424,
+        4424,
+        null,
+        4424
+      ],
+      "king_active": [
+        false,
+        false
+      ],
+      "enemy_history_reviewed": true,
+      "enemy_plays": [
+        [
+          171,
+          "night-witch"
+        ]
+      ],
+      "time_left": 170
+    },
+    "1164": {
+      "hand": [
+        "hog-rider",
+        "ice-spirit",
+        "fireball",
+        "ice-golem"
+      ],
+      "ready": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "elixir_display": 9,
+      "next_card": "musketeer",
+      "phase": "regulation",
+      "tower_hp": [
+        4424,
+        null,
+        4424,
+        4424,
+        null,
+        4424
+      ],
+      "king_active": [
+        false,
+        false
+      ],
+      "enemy_history_reviewed": true,
+      "enemy_plays": [
+        [
+          171,
+          "night-witch"
+        ]
+      ],
+      "time_left": 169
+    },
+    "1901": {
+      "hand": [
+        "musketeer",
+        "cannon",
+        "fireball",
+        "ice-golem"
+      ],
+      "ready": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "elixir_display": 6,
+      "next_card": "log",
+      "phase": "regulation",
+      "tower_hp": [
+        4424,
+        null,
+        4424,
+        4424,
+        null,
+        4424
+      ],
+      "king_active": [
+        false,
+        false
+      ],
+      "enemy_history_reviewed": false,
+      "enemy_plays": [],
+      "time_left": 163
+    },
+    "2260": {
+      "hand": [
+        "musketeer",
+        "cannon",
+        "fireball",
+        "ice-golem"
+      ],
+      "ready": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "elixir_display": 7,
+      "next_card": "log",
+      "phase": "regulation",
+      "tower_hp": [
+        4424,
+        null,
+        4424,
+        4076,
+        null,
+        4424
+      ],
+      "king_active": [
+        false,
+        false
+      ],
+      "enemy_history_reviewed": false,
+      "enemy_plays": [],
+      "time_left": 160
+    }
+  }
+}

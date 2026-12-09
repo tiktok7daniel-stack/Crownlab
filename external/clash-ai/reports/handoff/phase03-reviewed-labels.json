@@ -1,0 +1,592 @@
+{
+  "live": {
+    "source": "runs/phase03/live-native-first",
+    "review": "Training Camp opening only. Four unique stable cards, repeated frames from one session. Manual crop audit before inspecting the model outputs.",
+    "frames": {
+      "1896": {
+        "hand": [
+          "giant",
+          "mini-pekka",
+          null,
+          null
+        ],
+        "ready": [
+          true,
+          true,
+          false,
+          false
+        ],
+        "elixir": 8,
+        "transition": true
+      },
+      "1992": {
+        "hand": [
+          "giant",
+          "mini-pekka",
+          "witch",
+          "cannon"
+        ],
+        "ready": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "elixir": 8
+      },
+      "2088": {
+        "hand": [
+          "giant",
+          "mini-pekka",
+          "witch",
+          "cannon"
+        ],
+        "ready": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "elixir": 9
+      },
+      "2185": {
+        "hand": [
+          "giant",
+          "mini-pekka",
+          "witch",
+          "cannon"
+        ],
+        "ready": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "elixir": 9
+      },
+      "2332": {
+        "hand": [
+          "giant",
+          "mini-pekka",
+          "witch",
+          "cannon"
+        ],
+        "ready": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "elixir": 10
+      },
+      "2439": {
+        "hand": [
+          "giant",
+          "mini-pekka",
+          "witch",
+          "cannon"
+        ],
+        "ready": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "elixir": 10
+      },
+      "2533": {
+        "hand": [
+          "giant",
+          "mini-pekka",
+          "witch",
+          "cannon"
+        ],
+        "ready": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "elixir": 10
+      },
+      "2630": {
+        "hand": [
+          "giant",
+          "mini-pekka",
+          "witch",
+          "cannon"
+        ],
+        "ready": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "elixir": 10
+      },
+      "2725": {
+        "hand": [
+          "giant",
+          "mini-pekka",
+          "witch",
+          "cannon"
+        ],
+        "ready": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "elixir": 10
+      },
+      "2817": {
+        "hand": [
+          "giant",
+          "mini-pekka",
+          "witch",
+          "cannon"
+        ],
+        "ready": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "elixir": 10
+      },
+      "2915": {
+        "hand": [
+          "giant",
+          "mini-pekka",
+          "witch",
+          "cannon"
+        ],
+        "ready": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "elixir": 10
+      },
+      "3010": {
+        "hand": [
+          "giant",
+          "mini-pekka",
+          "witch",
+          "cannon"
+        ],
+        "ready": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "elixir": 10
+      },
+      "3105": {
+        "hand": [
+          "giant",
+          "mini-pekka",
+          "witch",
+          "cannon"
+        ],
+        "ready": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "elixir": 10
+      },
+      "3208": {
+        "hand": [
+          "giant",
+          "mini-pekka",
+          "witch",
+          "cannon"
+        ],
+        "ready": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "elixir": 10
+      }
+    }
+  },
+  "historical": {
+    "source": "recordings/player-view.mp4",
+    "review": "Separate archived match. Fixed wall times chosen before labelling. Contains out-of-native Archer and Arrows HUD cards. 3 and 8 seconds are non-battle. One selected/raised card at 32 seconds excluded from stable slot scoring.",
+    "frames": {
+      "14": {
+        "hand": [
+          "giant",
+          "fireball",
+          "mini-pekka",
+          "archers"
+        ],
+        "ready": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "elixir": 8,
+        "exclude_slots": []
+      },
+      "20": {
+        "hand": [
+          "musketeer",
+          "fireball",
+          null,
+          "archers"
+        ],
+        "ready": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "elixir": null,
+        "exclude_slots": []
+      },
+      "26": {
+        "hand": [
+          "musketeer",
+          "fireball",
+          "arrows",
+          null
+        ],
+        "ready": [
+          true,
+          true,
+          true,
+          false
+        ],
+        "elixir": 4,
+        "exclude_slots": []
+      },
+      "32": {
+        "hand": [
+          "musketeer",
+          "fireball",
+          "arrows",
+          "knight"
+        ],
+        "ready": [
+          false,
+          false,
+          true,
+          true
+        ],
+        "elixir": 3,
+        "exclude_slots": [
+          3
+        ]
+      },
+      "38": {
+        "hand": [
+          "musketeer",
+          "fireball",
+          "arrows",
+          "minions"
+        ],
+        "ready": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "elixir": 2,
+        "exclude_slots": []
+      },
+      "44": {
+        "hand": [
+          "musketeer",
+          "fireball",
+          "arrows",
+          "giant"
+        ],
+        "ready": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "elixir": 1,
+        "exclude_slots": []
+      },
+      "50": {
+        "hand": [
+          "musketeer",
+          "fireball",
+          "arrows",
+          "giant"
+        ],
+        "ready": [
+          false,
+          false,
+          true,
+          false
+        ],
+        "elixir": 3,
+        "exclude_slots": []
+      },
+      "56": {
+        "hand": [
+          "musketeer",
+          "fireball",
+          "mini-pekka",
+          "giant"
+        ],
+        "ready": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "elixir": 2,
+        "exclude_slots": []
+      },
+      "62": {
+        "hand": [
+          null,
+          "fireball",
+          "mini-pekka",
+          "giant"
+        ],
+        "ready": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "elixir": 0,
+        "exclude_slots": []
+      },
+      "66": {
+        "hand": [
+          "archers",
+          "fireball",
+          "mini-pekka",
+          "giant"
+        ],
+        "ready": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "elixir": 2,
+        "exclude_slots": []
+      }
+    }
+  },
+  "arena": {
+    "review": "Centres manually estimated on screen pixels for clearly visible entities. Crown towers matched as king or side tower. Troops and towers matched by class group and distance, independently of predicted side. Near-overlapping or fading entities omitted; unmatched detections are not a precision estimate.",
+    "screenshots": {
+      "1992": [
+        [
+          "queen-tower",
+          true,
+          118,
+          260
+        ],
+        [
+          "king-tower",
+          true,
+          291,
+          190
+        ],
+        [
+          "queen-tower",
+          true,
+          457,
+          260
+        ],
+        [
+          "queen-tower",
+          false,
+          119,
+          745
+        ],
+        [
+          "king-tower",
+          false,
+          289,
+          839
+        ],
+        [
+          "queen-tower",
+          false,
+          458,
+          745
+        ]
+      ],
+      "2439": [
+        [
+          "queen-tower",
+          true,
+          118,
+          260
+        ],
+        [
+          "king-tower",
+          true,
+          291,
+          190
+        ],
+        [
+          "queen-tower",
+          true,
+          457,
+          260
+        ],
+        [
+          "queen-tower",
+          false,
+          119,
+          745
+        ],
+        [
+          "king-tower",
+          false,
+          289,
+          839
+        ],
+        [
+          "queen-tower",
+          false,
+          458,
+          745
+        ],
+        [
+          "night-witch",
+          true,
+          222,
+          172
+        ],
+        [
+          "bat",
+          true,
+          203,
+          191
+        ]
+      ],
+      "2817": [
+        [
+          "queen-tower",
+          true,
+          118,
+          260
+        ],
+        [
+          "king-tower",
+          true,
+          291,
+          190
+        ],
+        [
+          "queen-tower",
+          true,
+          457,
+          260
+        ],
+        [
+          "queen-tower",
+          false,
+          119,
+          745
+        ],
+        [
+          "king-tower",
+          false,
+          289,
+          839
+        ],
+        [
+          "queen-tower",
+          false,
+          458,
+          745
+        ],
+        [
+          "night-witch",
+          true,
+          149,
+          346
+        ],
+        [
+          "bat",
+          true,
+          131,
+          404
+        ],
+        [
+          "bat",
+          true,
+          190,
+          434
+        ],
+        [
+          "bat",
+          true,
+          159,
+          578
+        ]
+      ],
+      "3208": [
+        [
+          "queen-tower",
+          true,
+          118,
+          260
+        ],
+        [
+          "king-tower",
+          true,
+          291,
+          190
+        ],
+        [
+          "queen-tower",
+          true,
+          457,
+          260
+        ],
+        [
+          "queen-tower",
+          false,
+          119,
+          745
+        ],
+        [
+          "king-tower",
+          false,
+          289,
+          839
+        ],
+        [
+          "queen-tower",
+          false,
+          458,
+          745
+        ],
+        [
+          "balloon",
+          true,
+          76,
+          504
+        ],
+        [
+          "night-witch",
+          true,
+          128,
+          536
+        ]
+      ]
+    }
+  }
+}

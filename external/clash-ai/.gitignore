@@ -1,0 +1,12 @@
+.venv/
+/.venv-yolo/
+/.pytest_cache/
+/recordings/
+*.bak
+runs/
+py-clash-bot/
+__pycache__/
+*.pt
+third_party/
+data/
+models/

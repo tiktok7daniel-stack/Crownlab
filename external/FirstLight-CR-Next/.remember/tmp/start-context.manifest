@@ -1,0 +1,11 @@
+VERSION=2
+SRC=C:/Users/tikto/.claude/plugins/cache/claude-plugins-official/remember/0.43.1/identity.md
+SRC=C:\AI\FirstLight-CR-Next/.remember/core-memories.md
+SRC=C:\AI\FirstLight-CR-Next/.remember/today-2026-12-03.md
+SRC=C:\AI\FirstLight-CR-Next/.remember/now.md
+SRC=C:\AI\FirstLight-CR-Next/.remember/recent.md
+SRC=C:\AI\FirstLight-CR-Next/.remember/archive.md
+SRC=C:\AI\FirstLight-CR-Next/.remember
+SRC=C:/Users/tikto/.claude/plugins/cache/claude-plugins-official/remember/0.43.1/config.json
+SRC=/c/Users/tikto/.remember/config.json
+SRC=C:\AI\FirstLight-CR-Next/.remember/config.json

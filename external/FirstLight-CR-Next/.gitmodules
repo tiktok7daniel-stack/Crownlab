@@ -1,0 +1,3 @@
+[submodule "upstream/firstlight"]
+	path = upstream/firstlight
+	url = https://github.com/Jaasssoooonnnnn/FirstLight_CR.git

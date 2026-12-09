@@ -1,0 +1,1007 @@
+{
+  "revision": "4c82496ad5af49a3c7ea2392f26ff7bac33d9707",
+  "path": "native_runner/user_interface.py",
+  "blob": "b7c3aecf04c9f09694a2bef9a9960de0054cf003",
+  "changes": [
+    {
+      "line": 50,
+      "before": "FORM_BASE = \"基础\"",
+      "after": "FORM_BASE = \"Base\""
+    },
+    {
+      "line": 51,
+      "before": "FORM_EVOLUTION = \"觉醒\"",
+      "after": "FORM_EVOLUTION = \"Evolution\""
+    },
+    {
+      "line": 52,
+      "before": "FORM_HERO = \"精英（英雄）\"",
+      "after": "FORM_HERO = \"Elite (Hero)\""
+    },
+    {
+      "line": 56,
+      "before": "    (\"公主塔 / Tower Princess\", 159_000_000),",
+      "after": "    (\"Tower Princess\", 159_000_000),"
+    },
+    {
+      "line": 57,
+      "before": "    (\"加农炮手 / Cannoneer\", 159_000_001),",
+      "after": "    (\"Cannoneer\", 159_000_001),"
+    },
+    {
+      "line": 58,
+      "before": "    (\"飞刀女爵 / Dagger Duchess\", 159_000_002),",
+      "after": "    (\"Dagger Duchess\", 159_000_002),"
+    },
+    {
+      "line": 59,
+      "before": "    (\"皇家大厨 / Royal Chef\", 159_000_004),",
+      "after": "    (\"Royal Chef\", 159_000_004),"
+    },
+    {
+      "line": 69,
+      "before": "        raise ValueError(\"模型牌组的 8 个形态设置无效\")",
+      "after": "        raise ValueError(\"The model deck must have 8 valid form settings.\")"
+    },
+    {
+      "line": 74,
+      "before": "            f\"模型牌组当前有 {evolution_count} 张觉醒、{hero_count} 张英雄形态；\"",
+      "after": "            f\"The model deck has {evolution_count} evolutions and {hero_count} heroes; \""
+    },
+    {
+      "line": 75,
+      "before": "            \"V4 模型最多支持 2 张觉醒、2 张英雄，且两类合计不超过 3 张。\"",
+      "after": "            \"V4 supports at most 2 evolutions and 2 heroes, with at most 3 combined. \""
+    },
+    {
+      "line": 76,
+      "before": "            \"请把多余的形态改为“基础”后再开始。\"",
+      "after": "            \"Change excess forms to Base before starting.\""
+    },
+    {
+      "line": 139,
+      "before": "        raise RuntimeError(detail or \"PowerShell 状态查询失败\")",
+      "after": "        raise RuntimeError(detail or \"PowerShell status query failed\")"
+    },
+    {
+      "line": 153,
+      "before": "    raise ValueError(\"状态命令返回了无效 JSON\")",
+      "after": "    raise ValueError(\"The status command returned invalid JSON\")"
+    },
+    {
+      "line": 210,
+      "before": "            detail=f\"未找到 MuMuManager：{MUMU_MANAGER}\",",
+      "after": "            detail=f\"MuMuManager not found: {MUMU_MANAGER}\","
+    },
+    {
+      "line": 219,
+      "before": "        return VmStatus(False, False, False, None, None, f\"MuMu 状态不是有效 JSON：{error}\")",
+      "after": "        return VmStatus(False, False, False, None, None, f\"MuMu status is not valid JSON: {error}\")"
+    },
+    {
+      "line": 229,
+      "before": "        detail = f\"MuMu #{vm_index} 不是预期的 {vm_name}\"",
+      "after": "        detail = f\"MuMu #{vm_index} is not the expected {vm_name}\""
+    },
+    {
+      "line": 231,
+      "before": "        detail = f\"{vm_name} 已就绪\"",
+      "after": "        detail = f\"{vm_name} is ready\""
+    },
+    {
+      "line": 233,
+      "before": "        detail = f\"{vm_name} 正在启动\"",
+      "after": "        detail = f\"{vm_name} is starting\""
+    },
+    {
+      "line": 235,
+      "before": "        detail = f\"{vm_name} 未启动\"",
+      "after": "        detail = f\"{vm_name} is not started\""
+    },
+    {
+      "line": 257,
+      "before": "        raise OSError(\"无法读取 Windows 内存状态\")",
+      "after": "        raise OSError(\"Unable to read Windows memory status\")"
+    },
+    {
+      "line": 281,
+      "before": "            return GpuStatus(False, None, (), None, None, None, f\"GPU 状态不可用：{error}\")",
+      "after": "            return GpuStatus(False, None, (), None, None, None, f\"GPU status unavailable: {error}\")"
+    },
+    {
+      "line": 284,
+      "before": "            return GpuStatus(False, None, (), None, None, None, f\"GPU 状态不可用：{detail}\")",
+      "after": "            return GpuStatus(False, None, (), None, None, None, f\"GPU status unavailable: {detail}\")"
+    },
+    {
+      "line": 292,
+      "before": "            return GpuStatus(False, None, (), None, None, None, f\"无法解析 nvidia-smi：{error}\")",
+      "after": "            return GpuStatus(False, None, (), None, None, None, f\"Unable to parse nvidia-smi: {error}\")"
+    },
+    {
+      "line": 303,
+      "before": "        \"GPU 状态正常\",",
+      "after": "        \"GPU status normal\","
+    },
+    {
+      "line": 334,
+      "before": "        warnings.append(f\"物理内存压力较高：已用 {memory.used_percent:.1f}%，可用 {memory.available_gib:.2f} GiB。\")",
+      "after": "        warnings.append(f\"High physical memory pressure: {memory.used_percent:.1f}% used, {memory.available_gib:.2f} GiB available.\")"
+    },
+    {
+      "line": 336,
+      "before": "        warnings.append(f\"GPU 利用率达到 {max(gpu.utilization_samples):.0f}%（提醒阈值 80%）。\")",
+      "after": "        warnings.append(f\"GPU utilization reached {max(gpu.utilization_samples):.0f}% (warning threshold 80%).\")"
+    },
+    {
+      "line": 339,
+      "before": "            \"显存占用较高：\"",
+      "after": "            \"High VRAM usage: \""
+    },
+    {
+      "line": 341,
+      "before": "            f\"（{gpu.memory_used_percent:.1f}%）。\"",
+      "after": "            f\"({gpu.memory_used_percent:.1f}%).\""
+    },
+    {
+      "line": 345,
+      "before": "            \"检测到训练程序：\"",
+      "after": "            \"Training processes detected: \""
+    },
+    {
+      "line": 347,
+      "before": "            + \"。继续只会进入界面，不会停止训练。\"",
+      "after": "            + \". Continuing opens the interface without stopping training.\""
+    },
+    {
+      "line": 353,
+      "before": "    vm = query_vm_status() if check_vm else VmStatus(False, False, False, None, None, \"离线 VM 将在实际操作时检测\")",
+      "after": "    vm = query_vm_status() if check_vm else VmStatus(False, False, False, None, None, \"The offline VM will be checked when needed\")"
+    },
+    {
+      "line": 425,
+      "before": "        conflicts.append(f\"无法确认 native 端口占用：{error}\")",
+      "after": "        conflicts.append(f\"Unable to confirm native port usage: {error}\")"
+    },
+    {
+      "line": 429,
+      "before": "        conflicts.append(\"native 引擎存在其他客户端连接：\" + \", \".join(f\"PID {value}\" for value in pids) + \"。\")",
+      "after": "        conflicts.append(\"Other clients are connected to the native engine: \" + \", \".join(f\"PID {value}\" for value in pids) + \".\")"
+    },
+    {
+      "line": 433,
+      "before": "        conflicts.append(f\"native 引擎仍持有 {int(multi.get('occupied', 0))} 个 resident 对局。\")",
+      "after": "        conflicts.append(f\"The native engine still holds {int(multi.get('occupied', 0))} resident matches.\")"
+    },
+    {
+      "line": 440,
+      "before": "        conflicts.append(\"检测到一个不属于本界面的 native-render 会话，为避免覆盖已阻断。\")",
+      "after": "        conflicts.append(\"An unrelated native-render session was detected; operation blocked to prevent overwriting it.\")"
+    },
+    {
+      "line": 461,
+      "before": "        progress(\"离线 native runner 已冷就绪，直接复用。\")",
+      "after": "        progress(\"The offline native runner is cold-ready; reusing it.\")"
+    },
+    {
+      "line": 465,
+      "before": "    progress(\"正在强制重启专用 MuMu native runner…\" if force_restart else \"正在启动专用 MuMu 与离线 native runner…\")",
+      "after": "    progress(\"Force-restarting the dedicated MuMu native runner...\" if force_restart else \"Starting dedicated MuMu and offline native runner...\")"
+    },
+    {
+      "line": 489,
+      "before": "        raise RuntimeError(detail or \"start_offline.ps1 启动失败\")",
+      "after": "        raise RuntimeError(detail or \"start_offline.ps1 failed\")"
+    },
+    {
+      "line": 490,
+      "before": "    progress(\"离线 native runner 已就绪。\")",
+      "after": "    progress(\"Offline native runner ready.\")"
+    },
+    {
+      "line": 569,
+      "before": "        label = f\"{chinese} / {english}\"",
+      "after": "        label = english"
+    },
+    {
+      "line": 640,
+      "before": "            raise ValueError(\"文件格式不正确\")",
+      "after": "            raise ValueError(\"Invalid file format\")"
+    },
+    {
+      "line": 644,
+      "before": "                raise ValueError(\"牌组条目不正确\")",
+      "after": "                raise ValueError(\"Invalid deck entry\")"
+    },
+    {
+      "line": 647,
+      "before": "                raise ValueError(\"牌组名称不正确或重复\")",
+      "after": "                raise ValueError(\"Invalid or duplicate deck name\")"
+    },
+    {
+      "line": 654,
+      "before": "                raise ValueError(f\"牌组“{name}”的卡牌或形态不正确\")",
+      "after": "                raise ValueError(f\"Deck '{name}' has invalid cards or forms\")"
+    },
+    {
+      "line": 657,
+      "before": "                raise ValueError(f\"牌组“{name}”的塔楼兵种不正确\")",
+      "after": "                raise ValueError(f\"Deck '{name}' has an invalid tower troop\")"
+    },
+    {
+      "line": 661,
+      "before": "        raise ValueError(f\"无法读取自定义牌组 {path}：{error}\") from error",
+      "after": "        raise ValueError(f\"Unable to read custom decks {path}: {error}\") from error"
+    },
+    {
+      "line": 692,
+      "before": "        \"骑士速弩内战（精英骑士 + 觉醒弓箭手/电塔）\",",
+      "after": "        \"Knight X-Bow mirror (Elite Knight + evolved Archers/Tesla)\","
+    },
+    {
+      "line": 698,
+      "before": "    MatchPreset(\"基础速弩内战（全部基础形态）\", SPEED_XBOW_DECK, SPEED_XBOW_DECK, (0,) * 8, (0,) * 8),",
+      "after": "    MatchPreset(\"Base X-Bow mirror (all base forms)\", SPEED_XBOW_DECK, SPEED_XBOW_DECK, (0,) * 8, (0,) * 8),"
+    },
+    {
+      "line": 726,
+      "before": "        (WORKSPACE_ROOT / \"training_replays\", \"正式训练\"),",
+      "after": "        (WORKSPACE_ROOT / \"training_replays\", \"Main training\"),"
+    },
+    {
+      "line": 727,
+      "before": "        (PACKAGE_ROOT / \"training_replays\", \"初始化/旧训练\"),",
+      "after": "        (PACKAGE_ROOT / \"training_replays\", \"Initial/legacy training\"),"
+    },
+    {
+      "line": 731,
+      "before": "        candidates.append((run / \"replays\", f\"正式训练 · {run.name}\"))",
+      "after": "        candidates.append((run / \"replays\", f\"Main training · {run.name}\"))"
+    },
+    {
+      "line": 732,
+      "before": "        candidates.extend((child / \"replays\", f\"正式训练 · {run.name} / {child.name}\") for child in directories(run))",
+      "after": "        candidates.extend((child / \"replays\", f\"Main training · {run.name} / {child.name}\") for child in directories(run))"
+    },
+    {
+      "line": 756,
+      "before": "        result = \"上方 P0 胜\" if winner == 0 else \"下方 P1 胜\" if winner == 1 else \"平局\"",
+      "after": "        result = \"Top P0 wins\" if winner == 0 else \"Bottom P1 wins\" if winner == 1 else \"Draw\""
+    },
+    {
+      "line": 785,
+      "before": "        ttk.Label(saved, text=\"自定义牌组\").pack(side=\"left\", padx=(0, 6))",
+      "after": "        ttk.Label(saved, text=\"Custom Decks\").pack(side=\"left\", padx=(0, 6))"
+    },
+    {
+      "line": 789,
+      "before": "        for label, command in ((\"载入\", on_load), (\"保存\", on_save), (\"删除\", on_delete)):",
+      "after": "        for label, command in ((\"Load\", on_load), (\"Save\", on_save), (\"Delete\", on_delete)):"
+    },
+    {
+      "line": 793,
+      "before": "        ttk.Label(tower, text=\"塔楼兵种\").pack(side=\"left\", padx=(0, 8))",
+      "after": "        ttk.Label(tower, text=\"Tower Troop\").pack(side=\"left\", padx=(0, 8))"
+    },
+    {
+      "line": 800,
+      "before": "        for column, label in enumerate((\"槽位\", \"卡牌\", \"形态\")):",
+      "after": "        for column, label in enumerate((\"Slot\", \"Card\", \"Form\")):"
+    },
+    {
+      "line": 867,
+      "before": "            raise ValueError(\"牌组和形态必须各有八项\")",
+      "after": "            raise ValueError(\"Deck and forms must each contain eight entries\")"
+    },
+    {
+      "line": 869,
+      "before": "            raise ValueError(f\"不支持塔楼兵种 {tower_troop_id}\")",
+      "after": "            raise ValueError(f\"Unsupported tower troop {tower_troop_id}\")"
+    },
+    {
+      "line": 873,
+      "before": "                raise ValueError(f\"卡牌 {card_id} 不在可见目录中\")",
+      "after": "                raise ValueError(f\"Card {card_id} is not in the visible catalog\")"
+    },
+    {
+      "line": 878,
+      "before": "                raise ValueError(f\"{option.name} 不支持形态掩码 {mask}\")",
+      "after": "                raise ValueError(f\"{option.name} does not support form mask {mask}\")"
+    },
+    {
+      "line": 887,
+      "before": "            raise ValueError(\"请选择塔楼兵种\") from error",
+      "after": "            raise ValueError(\"Select a tower troop\") from error"
+    },
+    {
+      "line": 895,
+      "before": "                raise ValueError(f\"第 {slot} 个槽位尚未选择卡牌\")",
+      "after": "                raise ValueError(f\"No card selected in slot {slot}\")"
+    },
+    {
+      "line": 898,
+      "before": "                raise ValueError(f\"{option.name} 不支持“{form}”形态\")",
+      "after": "                raise ValueError(f\"{option.name} does not support the '{form}' form\")"
+    },
+    {
+      "line": 903,
+      "before": "            raise ValueError(\"同一方牌组不能包含重复卡牌\")",
+      "after": "            raise ValueError(\"A deck cannot contain duplicate cards\")"
+    },
+    {
+      "line": 946,
+      "before": "        root.title(\"FirstLight CR 控制台\")",
+      "after": "        root.title(\"FirstLight CR Control Panel\")"
+    },
+    {
+      "line": 987,
+      "before": "        notebook.add(self.match_tab, text=\"3  手动 native 对局\")",
+      "after": "        notebook.add(self.match_tab, text=\"3  Manual Native Battle\")"
+    },
+    {
+      "line": 988,
+      "before": "        notebook.add(self.replay_tab, text=\"4  训练回放\")",
+      "after": "        notebook.add(self.replay_tab, text=\"4  Training Replays\")"
+    },
+    {
+      "line": 989,
+      "before": "        notebook.add(self.collected_replay_tab, text=\"5  采集回放\")",
+      "after": "        notebook.add(self.collected_replay_tab, text=\"5  Collected Replays\")"
+    },
+    {
+      "line": 1069,
+      "before": "        ttk.Label(title, text=\"FirstLight CR 控制台\", style=\"HeaderTitle.TLabel\").pack(anchor=\"w\")",
+      "after": "        ttk.Label(title, text=\"FirstLight CR Control Panel\", style=\"HeaderTitle.TLabel\").pack(anchor=\"w\")"
+    },
+    {
+      "line": 1074,
+      "before": "        settings = self._row(self.model_tab, \"离线模型对局\")",
+      "after": "        settings = self._row(self.model_tab, \"Offline Model Battle\")"
+    },
+    {
+      "line": 1081,
+      "before": "                (None, \"选择文件…\", self.choose_model_checkpoint, \"\"),",
+      "after": "                (None, \"Browse...\", self.choose_model_checkpoint, \"\"),"
+    },
+    {
+      "line": 1087,
+      "before": "        for owner, title in enumerate((\"模型卡组\", \"你的卡组\")):",
+      "after": "        for owner, title in enumerate((\"Model Deck\", \"Your Deck\")):"
+    },
+    {
+      "line": 1102,
+      "before": "                (\"start_model_button\", \"开始模型对局\", self.start_model_match, \"primary\"),",
+      "after": "                (\"start_model_button\", \"Start Model Battle\", self.start_model_match, \"primary\"),"
+    },
+    {
+      "line": 1103,
+      "before": "                (\"stop_model_button\", \"停止对局\", self.stop_model_match, \"stop\"),",
+      "after": "                (\"stop_model_button\", \"Stop Battle\", self.stop_model_match, \"stop\"),"
+    },
+    {
+      "line": 1104,
+      "before": "                (None, \"Reset 离线 VM 进程\", self.reset_vm3, \"right\"),",
+      "after": "                (None, \"Reset Offline VM\", self.reset_vm3, \"right\"),"
+    },
+    {
+      "line": 1108,
+      "before": "            self.model_tab, \"model_status\", \"选择模型与双方牌组，然后开始离线对局。\", fill=\"x\", pady=(8, 0), align=\"w\"",
+      "after": "            self.model_tab, \"model_status\", \"Select a model and both decks, then start the offline battle.\", fill=\"x\", pady=(8, 0), align=\"w\""
+    },
+    {
+      "line": 1115,
+      "before": "        checkpoints = self._row(self.duel_tab, \"双方模型\")",
+      "after": "        checkpoints = self._row(self.duel_tab, \"AI Models\")"
+    },
+    {
+      "line": 1116,
+      "before": "        for owner, label in enumerate((\"上方 AI Checkpoint\", \"下方 AI Checkpoint\")):",
+      "after": "        for owner, label in enumerate((\"Top AI Checkpoint\", \"Bottom AI Checkpoint\")):"
+    },
+    {
+      "line": 1122,
+      "before": "            self._buttons(row, ((None, \"选择文件…\", lambda side=owner: self.choose_duel_checkpoint(side), \"\"),))",
+      "after": "            self._buttons(row, ((None, \"Browse...\", lambda side=owner: self.choose_duel_checkpoint(side), \"\"),))"
+    },
+    {
+      "line": 1126,
+      "before": "        for owner, title in enumerate((\"上方 AI 卡组\", \"下方 AI 卡组\")):",
+      "after": "        for owner, title in enumerate((\"Top AI Deck\", \"Bottom AI Deck\")):"
+    },
+    {
+      "line": 1139,
+      "before": "            (\"start_duel_button\", \"开始 AI 对局\", self.start_ai_duel, \"primary\"),",
+      "after": "            (\"start_duel_button\", \"Start AI Battle\", self.start_ai_duel, \"primary\"),"
+    },
+    {
+      "line": 1140,
+      "before": "            (\"stop_duel_button\", \"停止对局\", self.stop_model_match, \"stop\"),",
+      "after": "            (\"stop_duel_button\", \"Stop Battle\", self.stop_model_match, \"stop\"),"
+    },
+    {
+      "line": 1141,
+      "before": "            (\"force_duel_0_button\", \"强制上方下牌\", lambda: self.force_ai_play(0), \"stop\"),",
+      "after": "            (\"force_duel_0_button\", \"Force Top AI Play\", lambda: self.force_ai_play(0), \"stop\"),"
+    },
+    {
+      "line": 1142,
+      "before": "            (\"force_duel_1_button\", \"强制下方下牌\", lambda: self.force_ai_play(1), \"stop\"),",
+      "after": "            (\"force_duel_1_button\", \"Force Bottom AI Play\", lambda: self.force_ai_play(1), \"stop\"),"
+    },
+    {
+      "line": 1143,
+      "before": "            (None, \"Reset 离线 VM 进程\", self.reset_vm3, \"right\"),",
+      "after": "            (None, \"Reset Offline VM\", self.reset_vm3, \"right\"),"
+    },
+    {
+      "line": 1145,
+      "before": "        self._status(self.duel_tab, \"duel_status\", \"选择双方模型和卡组，然后开始对局。\", fill=\"x\", pady=(8, 0), align=\"w\")",
+      "after": "        self._status(self.duel_tab, \"duel_status\", \"Select both models and decks, then start the battle.\", fill=\"x\", pady=(8, 0), align=\"w\")"
+    },
+    {
+      "line": 1161,
+      "before": "            parent=self.root, title=f\"选择{'上方' if owner == 0 else '下方'} AI Checkpoint\",",
+      "after": "            parent=self.root, title=f\"Select {'Top' if owner == 0 else 'Bottom'} AI Checkpoint\","
+    },
+    {
+      "line": 1163,
+      "before": "            filetypes=((\"PyTorch checkpoint\", \"*.pt\"), (\"所有文件\", \"*.*\")),",
+      "after": "            filetypes=((\"PyTorch checkpoint\", \"*.pt\"), (\"All files\", \"*.*\")),"
+    },
+    {
+      "line": 1176,
+      "before": "        for owner, title in enumerate((\"上方 · 红方（owner 0）\", \"下方 · 蓝方（owner 1）\")):",
+      "after": "        for owner, title in enumerate((\"Top · Red (owner 0)\", \"Bottom · Blue (owner 1)\")):"
+    },
+    {
+      "line": 1188,
+      "before": "                (\"start_match_button\", \"启动 native 对局并打开鼠标覆盖层\", self.start_match, \"primary\"),",
+      "after": "                (\"start_match_button\", \"Start native battle and open mouse overlay\", self.start_match, \"primary\"),"
+    },
+    {
+      "line": 1189,
+      "before": "                (None, \"Reset VM3 进程\", self.reset_vm3, \"\"),",
+      "after": "                (None, \"Reset VM3\", self.reset_vm3, \"\"),"
+    },
+    {
+      "line": 1220,
+      "before": "                \"Native 播放选中 Replay\" if collected else \"播放选中回放\",",
+      "after": "                \"Play Selected Native Replay\" if collected else \"Play Selected Replay\","
+    },
+    {
+      "line": 1224,
+      "before": "            (f\"pause_{prefix}_button\", \"暂停\", self.toggle_replay_pause, \"stop\"),",
+      "after": "            (f\"pause_{prefix}_button\", \"Pause\", self.toggle_replay_pause, \"stop\"),"
+    },
+    {
+      "line": 1227,
+      "before": "            specs.append((\"rewind_collected_replay_button\", \"后退 5 秒\", self.rewind_collected_replay, \"stop\"))",
+      "after": "            specs.append((\"rewind_collected_replay_button\", \"Rewind 5 Seconds\", self.rewind_collected_replay, \"stop\"))"
+    },
+    {
+      "line": 1229,
+      "before": "            ((f\"stop_{prefix}_button\", \"停止\", self.stop_replay, \"stop\"), (None, \"Reset VM3 进程\", self.reset_vm3, \"\"))",
+      "after": "            ((f\"stop_{prefix}_button\", \"Stop\", self.stop_replay, \"stop\"), (None, \"Reset VM3\", self.reset_vm3, \"\"))"
+    },
+    {
+      "line": 1232,
+      "before": "        ttk.Label(controls, text=\"倍速\").pack(side=\"left\", padx=(14, 6))",
+      "after": "        ttk.Label(controls, text=\"Speed\").pack(side=\"left\", padx=(14, 6))"
+    },
+    {
+      "line": 1241,
+      "before": "        self._status(controls, prefix + \"_status\", \"尚未播放\", side=\"right\", fill=\"x\", expand=True)",
+      "after": "        self._status(controls, prefix + \"_status\", \"Not Playing\", side=\"right\", fill=\"x\", expand=True)"
+    },
+    {
+      "line": 1246,
+      "before": "        top = self._row(self.replay_tab, \"训练与回放\")",
+      "after": "        top = self._row(self.replay_tab, \"Training and Replays\")"
+    },
+    {
+      "line": 1247,
+      "before": "        ttk.Label(top, text=\"训练目录\").pack(side=\"left\")",
+      "after": "        ttk.Label(top, text=\"Training Directory\").pack(side=\"left\")"
+    },
+    {
+      "line": 1250,
+      "before": "        self._buttons(top, ((None, \"刷新回放\", self.refresh_replay_runs, \"\"),))",
+      "after": "        self._buttons(top, ((None, \"Refresh Replays\", self.refresh_replay_runs, \"\"),))"
+    },
+    {
+      "line": 1254,
+      "before": "                \"match\": (\"完成序号\", 100),",
+      "after": "                \"match\": (\"Match Number\", 100),"
+    },
+    {
+      "line": 1256,
+      "before": "                \"result\": (\"结果\", 100),",
+      "after": "                \"result\": (\"Result\", 100),"
+    },
+    {
+      "line": 1257,
+      "before": "                \"duration\": (\"记录时长\", 100),",
+      "after": "                \"duration\": (\"Duration\", 100),"
+    },
+    {
+      "line": 1258,
+      "before": "                \"created\": (\"保存时间\", 145),",
+      "after": "                \"created\": (\"Saved At\", 145),"
+    },
+    {
+      "line": 1259,
+      "before": "                \"file\": (\"文件\", 440),",
+      "after": "                \"file\": (\"File\", 440),"
+    },
+    {
+      "line": 1270,
+      "before": "        top = self._row(self.collected_replay_tab, \"RoyaleAPI 采集数据集（只读）\")",
+      "after": "        top = self._row(self.collected_replay_tab, \"RoyaleAPI Collected Dataset (Read-only)\")"
+    },
+    {
+      "line": 1272,
+      "before": "        ttk.Label(dataset_row, text=\"数据目录\").pack(side=\"left\")",
+      "after": "        ttk.Label(dataset_row, text=\"Data Directory\").pack(side=\"left\")"
+    },
+    {
+      "line": 1279,
+      "before": "                (None, \"选择目录…\", self.choose_collected_replay_directory, \"\"),",
+      "after": "                (None, \"Browse Directory...\", self.choose_collected_replay_directory, \"\"),"
+    },
+    {
+      "line": 1280,
+      "before": "                (None, \"恢复默认\", self.reset_collected_replay_directory, \"\"),",
+      "after": "                (None, \"Restore Default\", self.reset_collected_replay_directory, \"\"),"
+    },
+    {
+      "line": 1284,
+      "before": "        ttk.Label(filter_row, text=\"Replay / 玩家 Tag\").pack(side=\"left\")",
+      "after": "        ttk.Label(filter_row, text=\"Replay / Player Tag\").pack(side=\"left\")"
+    },
+    {
+      "line": 1288,
+      "before": "        ttk.Label(filter_row, text=\"显示\").pack(side=\"left\")",
+      "after": "        ttk.Label(filter_row, text=\"Show\").pack(side=\"left\")"
+    },
+    {
+      "line": 1292,
+      "before": "        self._buttons(filter_row, ((None, \"刷新列表\", self.refresh_collected_replays, \"\"),))",
+      "after": "        self._buttons(filter_row, ((None, \"Refresh List\", self.refresh_collected_replays, \"\"),))"
+    },
+    {
+      "line": 1296,
+      "before": "                \"played\": (\"对战时间（上海）\", 185),",
+      "after": "                \"played\": (\"Battle Time (Shanghai)\", 185),"
+    },
+    {
+      "line": 1297,
+      "before": "                \"player\": (\"采集源玩家\", 155),",
+      "after": "                \"player\": (\"Source Player\", 155),"
+    },
+    {
+      "line": 1299,
+      "before": "                \"storage\": (\"只读存储位置\", 210),",
+      "after": "                \"storage\": (\"Read-only Storage\", 210),"
+    },
+    {
+      "line": 1310,
+      "before": "        self._note(footer, f\"日志：{self.log_path}\", side=\"right\")",
+      "after": "        self._note(footer, f\"Log: {self.log_path}\", side=\"right\")"
+    },
+    {
+      "line": 1373,
+      "before": "            self.model_status_var.set(\"没有找到 V4 checkpoint。\")",
+      "after": "            self.model_status_var.set(\"No V4 checkpoint found.\")"
+    },
+    {
+      "line": 1380,
+      "before": "            title=\"选择 V4 checkpoint\",",
+      "after": "            title=\"Select V4 checkpoint\","
+    },
+    {
+      "line": 1382,
+      "before": "            filetypes=((\"PyTorch checkpoint\", \"*.pt\"), (\"所有文件\", \"*.*\")),",
+      "after": "            filetypes=((\"PyTorch checkpoint\", \"*.pt\"), (\"All files\", \"*.*\")),"
+    },
+    {
+      "line": 1438,
+      "before": "        if not self._confirm_replace_owned_session(\"AI 对局\") or not self._check_operation_conflicts():",
+      "after": "        if not self._confirm_replace_owned_session(\"AI Battle\") or not self._check_operation_conflicts():"
+    },
+    {
+      "line": 1445,
+      "before": "        self.duel_status_var.set(\"正在准备离线 VM 和双方模型…\")",
+      "after": "        self.duel_status_var.set(\"Preparing offline VM and both models...\")"
+    },
+    {
+      "line": 1475,
+      "before": "            self.duel_status_var.set(f\"AI 对局失败：{error}\")",
+      "after": "            self.duel_status_var.set(f\"AI battle failed: {error}\")"
+    },
+    {
+      "line": 1513,
+      "before": "        if not self._confirm_replace_owned_session(\"模型对局\") or not self._check_operation_conflicts():",
+      "after": "        if not self._confirm_replace_owned_session(\"Model Battle\") or not self._check_operation_conflicts():"
+    },
+    {
+      "line": 1520,
+      "before": "        self.model_status_var.set(\"正在准备离线 VM 和模型…\")",
+      "after": "        self.model_status_var.set(\"Preparing offline VM and model...\")"
+    },
+    {
+      "line": 1556,
+      "before": "            self.model_status_var.set(f\"模型对局失败：{error}\")",
+      "after": "            self.model_status_var.set(f\"Model battle failed: {error}\")"
+    },
+    {
+      "line": 1572,
+      "before": "            self.duel_status_var.set(\"双方 AI 正在对局。\")",
+      "after": "            self.duel_status_var.set(\"AI battle in progress.\")"
+    },
+    {
+      "line": 1575,
+      "before": "        self.model_status_var.set(f\"模型控制{'上方' if owner == 0 else '下方'}；你控制另一方。\")",
+      "after": "        self.model_status_var.set(f\"The model controls {'top' if owner == 0 else 'bottom'}; you control the other side.\")"
+    },
+    {
+      "line": 1590,
+      "before": "            label = \"对局结束\" if result.get(\"terminated\") else \"对局已停止\"",
+      "after": "            label = \"Battle Finished\" if result.get(\"terminated\") else \"Battle Stopped\""
+    },
+    {
+      "line": 1592,
+      "before": "            status.set(f\"{label} · 模型决策 {sum(decisions) if isinstance(decisions, list) else decisions} 次\")",
+      "after": "            status.set(f\"{label} · Model decisions: {sum(decisions) if isinstance(decisions, list) else decisions}\")"
+    },
+    {
+      "line": 1595,
+      "before": "                f\"模型进程已退出（exit={exit_code}），日志：{self.model_artifact_dir / 'console.log'}\"",
+      "after": "                f\"Model process exited (exit={exit_code}); log: {self.model_artifact_dir / 'console.log'}\""
+    },
+    {
+      "line": 1610,
+      "before": "            \"正在停止离线模型对局…\"",
+      "after": "            \"Stopping offline model battle...\""
+    },
+    {
+      "line": 1652,
+      "before": "            \"保存自定义牌组\", \"给当前牌组起个名字：\", initialvalue=editor.saved_deck_var.get(), parent=self.root",
+      "after": "            \"Save Custom Deck\", \"Name the current deck:\", initialvalue=editor.saved_deck_var.get(), parent=self.root"
+    },
+    {
+      "line": 1658,
+      "before": "            self._show_error(ValueError(\"牌组名称需要 1–50 个字符，且不能包含换行或控制字符\"))",
+      "after": "            self._show_error(ValueError(\"Deck names must contain 1–50 characters and no newlines or control characters\"))"
+    },
+    {
+      "line": 1661,
+      "before": "            \"覆盖自定义牌组\", f\"“{name}”已存在，是否用当前牌组覆盖？\", parent=self.root",
+      "after": "            \"Replace Custom Deck\", f\"'{name}' already exists. Replace it with the current deck?\", parent=self.root"
+    },
+    {
+      "line": 1673,
+      "before": "        self._append_log(f\"已保存自定义牌组：{name}\")",
+      "after": "        self._append_log(f\"Saved custom deck: {name}\")"
+    },
+    {
+      "line": 1681,
+      "before": "            self._show_error(ValueError(\"请先选择要载入的自定义牌组\"))",
+      "after": "            self._show_error(ValueError(\"Select a custom deck to load\"))"
+    },
+    {
+      "line": 1688,
+      "before": "        self._append_log(f\"已载入自定义牌组：{name}\")",
+      "after": "        self._append_log(f\"Loaded custom deck: {name}\")"
+    },
+    {
+      "line": 1697,
+      "before": "            self._show_error(ValueError(\"请先选择要删除的自定义牌组\"))",
+      "after": "            self._show_error(ValueError(\"Select a custom deck to delete\"))"
+    },
+    {
+      "line": 1699,
+      "before": "        if not messagebox.askyesno(\"删除自定义牌组\", f\"确定删除“{name}”？\", parent=self.root):",
+      "after": "        if not messagebox.askyesno(\"Delete Custom Deck\", f\"Delete '{name}'?\", parent=self.root):"
+    },
+    {
+      "line": 1709,
+      "before": "        self._append_log(f\"已删除自定义牌组：{name}\")",
+      "after": "        self._append_log(f\"Deleted custom deck: {name}\")"
+    },
+    {
+      "line": 1746,
+      "before": "            \"引擎正在被占用\",",
+      "after": "            \"Engine is busy\","
+    },
+    {
+      "line": 1747,
+      "before": "            \"\\n\\n\".join(conflicts) + f\"\\n\\n不会覆盖 {VM_NAME} 上的其他会话；训练实例不在本操作范围内。\",",
+      "after": "            \"\\n\\n\".join(conflicts) + f\"\\n\\nOther sessions on {VM_NAME} will not be overwritten; training instances are not affected.\","
+    },
+    {
+      "line": 1758,
+      "before": "            \"替换当前 native 会话\",",
+      "after": "            \"Replace current native session\","
+    },
+    {
+      "line": 1759,
+      "before": "            f\"当前界面已经启动了一个 native 会话。\\n\\n是否用新的{operation}替换它？\",",
+      "after": "            f\"This interface already started a native session.\\n\\nReplace it with a new {operation}?\","
+    },
+    {
+      "line": 1783,
+      "before": "        pause.configure(state=\"normal\" if active else \"disabled\", text=\"暂停\")",
+      "after": "        pause.configure(state=\"normal\" if active else \"disabled\", text=\"Pause\")"
+    },
+    {
+      "line": 1808,
+      "before": "        self._append_log(\"Reset VM3：强制重启交互式 native 进程…\")",
+      "after": "        self._append_log(\"Reset VM3: force-restarting interactive native process...\")"
+    },
+    {
+      "line": 1823,
+      "before": "        self._append_log(\"Reset VM3 完成；可重新开始对局或回放。\")",
+      "after": "        self._append_log(\"Reset VM3 complete; a battle or replay can now be started.\")"
+    },
+    {
+      "line": 1833,
+      "before": "        if not self._confirm_replace_owned_session(\"手动对局\"):",
+      "after": "        if not self._confirm_replace_owned_session(\"Manual Battle\"):"
+    },
+    {
+      "line": 1840,
+      "before": "        self._append_log(\"准备创建 native-render 对局…\")",
+      "after": "        self._append_log(\"Preparing native-render battle...\")"
+    },
+    {
+      "line": 1849,
+      "before": "            self._progress(\"正在载入双方牌组和 11 级 native 场景…\")",
+      "after": "            self._progress(\"Loading both decks and level 11 native scene...\")"
+    },
+    {
+      "line": 1898,
+      "before": "        self._append_log(\"对局已启动；请切到 MuMu，点击上方或下方手牌后再点击场地。\")",
+      "after": "        self._append_log(\"Battle started; switch to MuMu, select a top or bottom card, then click the arena.\")"
+    },
+    {
+      "line": 1912,
+      "before": "            self.replay_status_var.set(\"没有找到训练回放\")",
+      "after": "            self.replay_status_var.set(\"No training replays found\")"
+    },
+    {
+      "line": 1929,
+      "before": "                    f\"{entry.ticks / 20.0:.1f} 秒\",",
+      "after": "                    f\"{entry.ticks / 20.0:.1f} seconds\","
+    },
+    {
+      "line": 1938,
+      "before": "        self.replay_status_var.set(f\"{len(entries)} 个已校验回放 · {run.directory}\")",
+      "after": "        self.replay_status_var.set(f\"{len(entries)} verified replays · {run.directory}\")"
+    },
+    {
+      "line": 1950,
+      "before": "            title=\"选择 RoyaleAPI 回放数据目录\",",
+      "after": "            title=\"Select RoyaleAPI replay data directory\","
+    },
+    {
+      "line": 1981,
+      "before": "            self.collected_replay_status_var.set(f\"读取列表失败：{error}\")",
+      "after": "            self.collected_replay_status_var.set(f\"Failed to read list: {error}\")"
+    },
+    {
+      "line": 1992,
+      "before": "        suffix = f\" · 筛选 {self.collected_query_var.get().strip()}\" if self.collected_query_var.get().strip() else \"\"",
+      "after": "        suffix = f\" · Filter {self.collected_query_var.get().strip()}\" if self.collected_query_var.get().strip() else \"\""
+    },
+    {
+      "line": 1993,
+      "before": "        scope = \"默认目录 + 个人数据集\" if using_default else f\"仅目录 {dataset_root.name}\"",
+      "after": "        scope = \"Default directory + personal datasets\" if using_default else f\"Directory only: {dataset_root.name}\""
+    },
+    {
+      "line": 1994,
+      "before": "        self.collected_replay_status_var.set(f\"显示 {len(entries)} 条采集回放{suffix} · {scope}\")",
+      "after": "        self.collected_replay_status_var.set(f\"Showing {len(entries)} collected replays{suffix} · {scope}\")"
+    },
+    {
+      "line": 2016,
+      "before": "                \"选择 Replay\" if collected else \"选择回放\",",
+      "after": "                \"Select Replay\" if collected else \"Select Replay\","
+    },
+    {
+      "line": 2017,
+      "before": "                \"请先选择一条 RoyaleAPI 采集回放。\" if collected else \"请先选择一局训练回放。\",",
+      "after": "                \"Select a collected RoyaleAPI replay first.\" if collected else \"Select a training replay first.\","
+    },
+    {
+      "line": 2021,
+      "before": "        if not self._confirm_replace_owned_session(\"采集回放\" if collected else \"回放\"):",
+      "after": "        if not self._confirm_replace_owned_session(\"Collected Replays\" if collected else \"Replay\"):"
+    },
+    {
+      "line": 2033,
+      "before": "        status.set(\"正在读取只读存储并推断双方初始牌序…\" if collected else \"正在准备 native renderer…\")",
+      "after": "        status.set(\"Reading read-only storage and inferring initial card orders...\" if collected else \"Preparing native renderer...\")"
+    },
+    {
+      "line": 2034,
+      "before": "        label = f\"RoyaleAPI replay {entry.replay_tag}\" if collected else f\"训练回放 #{entry.completed_match_index}\"",
+      "after": "        label = f\"RoyaleAPI replay {entry.replay_tag}\" if collected else f\"Training Replays #{entry.completed_match_index}\""
+    },
+    {
+      "line": 2035,
+      "before": "        self._append_log(f\"准备播放 {label}…\")",
+      "after": "        self._append_log(f\"Preparing playback of {label}...\")"
+    },
+    {
+      "line": 2040,
+      "before": "            self._post(status.set, \"native renderer 已就绪，正在回放。\")",
+      "after": "            self._post(status.set, \"Native renderer ready; playing replay.\")"
+    },
+    {
+      "line": 2045,
+      "before": "                limited = \"（已到最早可用快照）\" if value.phase == \"rewound-limit\" else \"\"",
+      "after": "                limited = \" (earliest available snapshot reached)\" if value.phase == \"rewound-limit\" else \"\""
+    },
+    {
+      "line": 2046,
+      "before": "                message = f\"已后退至 {value.native_tick / 20.0:.1f} 秒{limited} · tick {value.native_tick}\"",
+      "after": "                message = f\"Rewound to {value.native_tick / 20.0:.1f} seconds{limited} · tick {value.native_tick}\""
+    },
+    {
+      "line": 2048,
+      "before": "                noun = \"动作\" if collected else \"操作\"",
+      "after": "                noun = \"actions\" if collected else \"operations\""
+    },
+    {
+      "line": 2051,
+      "before": "                    f\"tick {value.native_tick} · 漂移 {value.tick_drift:+d}\"",
+      "after": "                    f\"tick {value.native_tick} · drift {value.tick_drift:+d}\""
+    },
+    {
+      "line": 2092,
+      "before": "        self._progress(f\"已载入 {prepared.event_count} 个事件；已为双方各随机选取一组合法牌序。\")",
+      "after": "        self._progress(f\"Loaded {prepared.event_count} events; selected a random legal card order for each side.\")"
+    },
+    {
+      "line": 2094,
+      "before": "            self._progress(f\"采集回放说明：{warning}\")",
+      "after": "            self._progress(f\"Collected replay note: {warning}\")"
+    },
+    {
+      "line": 2111,
+      "before": "            self._progress(f\"采集回放说明：{warning}\")",
+      "after": "            self._progress(f\"Collected replay note: {warning}\")"
+    },
+    {
+      "line": 2121,
+      "before": "            pause.configure(text=\"暂停\")",
+      "after": "            pause.configure(text=\"Pause\")"
+    },
+    {
+      "line": 2122,
+      "before": "            status.set(\"将在下一个操作边界继续。\")",
+      "after": "            status.set(\"Resuming at the next operation boundary.\")"
+    },
+    {
+      "line": 2125,
+      "before": "            pause.configure(text=\"继续\")",
+      "after": "            pause.configure(text=\"Resume\")"
+    },
+    {
+      "line": 2126,
+      "before": "            status.set(\"将在下一个操作边界暂停。\")",
+      "after": "            status.set(\"Pausing at the next operation boundary.\")"
+    },
+    {
+      "line": 2133,
+      "before": "            message = \"正在后退 5 秒…\"",
+      "after": "            message = \"Rewinding 5 seconds...\""
+    },
+    {
+      "line": 2161,
+      "before": "            message = f\"回放已停止并暂停在 tick {result.final_native_tick}。\"",
+      "after": "            message = f\"Replay stopped and paused at tick {result.final_native_tick}.\""
+    },
+    {
+      "line": 2168,
+      "before": "            stop_tick = f\"源回放结束 tick {source_end_tick}\"",
+      "after": "            stop_tick = f\"Source replay end tick {source_end_tick}\""
+    },
+    {
+      "line": 2170,
+      "before": "                stop_tick += f\"（native 实际暂停 tick {result.final_native_tick}）\"",
+      "after": "                stop_tick += f\" (native paused at tick {result.final_native_tick})\""
+    },
+    {
+      "line": 2172,
+      "before": "                \"采集动作重建播放完成：\"",
+      "after": "                \"Collected-action reconstruction complete: \""
+    },
+    {
+      "line": 2173,
+      "before": "                f\"{result.queued_action_count}/{result.action_count} 个动作，\"",
+      "after": "                f\"{result.queued_action_count}/{result.action_count} actions, \""
+    },
+    {
+      "line": 2174,
+      "before": "                f\"英雄技能 {result.queued_ability_count}/\"",
+      "after": "                f\"Hero abilities {result.queued_ability_count}/\""
+    },
+    {
+      "line": 2175,
+      "before": "                f\"{result.ability_count}；已播放到{stop_tick}，最大 tick 漂移 \"",
+      "after": "                f\"{result.ability_count}; played to {stop_tick}, maximum tick drift \""
+    },
+    {
+      "line": 2176,
+      "before": "                f\"{result.max_absolute_tick_drift}。\"",
+      "after": "                f\"{result.max_absolute_tick_drift}.\""
+    },
+    {
+      "line": 2179,
+      "before": "            fidelity = \"结果一致\" if result.expected_winner == result.actual_winner else \"结果不一致\"",
+      "after": "            fidelity = \"Result matches\" if result.expected_winner == result.actual_winner else \"Result differs\""
+    },
+    {
+      "line": 2180,
+      "before": "            message = f\"回放完成：{fidelity}，最大 tick 漂移 {result.max_absolute_tick_drift}。\"",
+      "after": "            message = f\"Replay completed: {fidelity}, maximum tick drift {result.max_absolute_tick_drift}.\""
+    },
+    {
+      "line": 2183,
+      "before": "                    f\"{message[:-1]}；动作 \"",
+      "after": "                    f\"{message[:-1]}; actions \""
+    },
+    {
+      "line": 2185,
+      "before": "                    f\"英雄技能 {result.queued_ability_count}/\"",
+      "after": "                    f\"Hero abilities {result.queued_ability_count}/\""
+    },
+    {
+      "line": 2186,
+      "before": "                    f\"{result.ability_count}。\"",
+      "after": "                    f\"{result.ability_count}.\""
+    },
+    {
+      "line": 2202,
+      "before": "            status.set(f\"失败：{error}\")",
+      "after": "            status.set(f\"Failed: {error}\")"
+    },
+    {
+      "line": 2212,
+      "before": "        self._append_log(f\"失败：{error}\")",
+      "after": "        self._append_log(f\"Failed: {error}\")"
+    },
+    {
+      "line": 2231,
+      "before": "        if self.busy and not messagebox.askyesno(\"退出\", \"退出会停止当前对局或回放，是否继续？\", parent=self.root):",
+      "after": "        if self.busy and not messagebox.askyesno(\"Exit\", \"Exiting stops the current match or replay. Continue?\", parent=self.root):"
+    },
+    {
+      "line": 2304,
+      "before": "            warnings=(f\"启动检查失败：{error}\",),",
+      "after": "            warnings=(f\"Startup check failed: {error}\",),"
+    },
+    {
+      "line": 2320,
+      "before": "        messagebox.showinfo(\"FirstLight CR\", \"FirstLight CR 控制台已经打开。\")",
+      "after": "        messagebox.showinfo(\"FirstLight CR\", \"FirstLight CR Control Panel is already open.\")"
+    },
+    {
+      "line": 2330,
+      "before": "                    \"系统资源提醒\",",
+      "after": "                    \"System resource warning\","
+    },
+    {
+      "line": 2331,
+      "before": "                    \"\\n\\n\".join(report.warnings) + \"\\n\\n是否仍然进入界面？\\n\"",
+      "after": "                    \"\\n\\n\".join(report.warnings) + \"\\n\\nOpen the interface anyway?\\n\""
+    },
+    {
+      "line": 2332,
+      "before": "                    \"继续不会停止训练；离线 VM 只在具体操作时检测。\",",
+      "after": "                    \"Continuing does not stop training; the offline VM is checked only when needed.\","
+    }
+  ]
+}

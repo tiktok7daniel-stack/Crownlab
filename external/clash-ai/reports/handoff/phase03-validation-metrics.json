@@ -1,0 +1,470 @@
+{
+  "status": "VERIFIED",
+  "files": {
+    "live-native-first": {
+      "sha256": "001f4ccce18a38146248d07182e52c47d4fefa5b07f46e638903c105ea88e687",
+      "summary": {
+        "event": "summary",
+        "status": "complete",
+        "counts": {
+          "outside_battle": 204,
+          "no_recognized_cards": 3,
+          "brain_returned_none": 35,
+          "proposal": 102
+        },
+        "processed": 344,
+        "actions_executed": 0
+      },
+      "battle_frames": 140,
+      "battle_s": [
+        32.47093970000424,
+        55.70871530000295
+      ],
+      "processing_ms": {
+        "p50": 65.296,
+        "p95": 97.349,
+        "max": 247.211
+      },
+      "decoded_frame_age_ms": {
+        "p50": 66.022,
+        "p95": 100.24,
+        "max": 247.52
+      },
+      "decoded_to_log_ms": {
+        "p50": 118.386,
+        "p95": 168.943,
+        "max": 296.403
+      },
+      "detector_ms": {
+        "p50": 36.917,
+        "p95": 66.88,
+        "max": 232.049
+      },
+      "proposal_cards": {
+        "giant": 75,
+        "witch": 27
+      },
+      "proposal_tiles": {
+        "giant": [
+          [
+            4,
+            19
+          ],
+          [
+            4,
+            20
+          ],
+          [
+            4,
+            21
+          ],
+          [
+            4,
+            22
+          ],
+          [
+            11,
+            29
+          ],
+          [
+            13,
+            20
+          ],
+          [
+            14,
+            19
+          ]
+        ],
+        "witch": [
+          [
+            1,
+            24
+          ],
+          [
+            1,
+            25
+          ],
+          [
+            1,
+            26
+          ],
+          [
+            1,
+            27
+          ],
+          [
+            3,
+            28
+          ],
+          [
+            4,
+            28
+          ],
+          [
+            5,
+            24
+          ],
+          [
+            5,
+            25
+          ],
+          [
+            6,
+            27
+          ]
+        ]
+      },
+      "proposals_valid_for_logged_hand_and_grid": 102
+    },
+    "live-native-second": {
+      "sha256": "dd7c9f6ff25140af9679c7865eca47f68701857402c9ac64bfeab7b3b81e8317",
+      "summary": {
+        "event": "summary",
+        "status": "error",
+        "counts": {
+          "outside_battle": 201
+        },
+        "processed": 201,
+        "actions_executed": 0
+      },
+      "battle_frames": 0
+    }
+  },
+  "reviewed_hud": {
+    "live": {
+      "readiness_slots": 56,
+      "readiness_correct": 54,
+      "incorrect_accepted": 0,
+      "visible_stable": 52,
+      "correct_visible_stable": 52,
+      "visible_stable_abstentions": 0,
+      "full_hands": 13,
+      "full_hands_correct": 13,
+      "elixir_samples": 14,
+      "elixir_within_one": 14,
+      "elixir_mae_vs_integer": 0.779,
+      "stable_slot_errors": []
+    },
+    "historical": {
+      "readiness_slots": 39,
+      "readiness_correct": 36,
+      "visible_stable": 36,
+      "correct_visible_stable": 26,
+      "visible_stable_abstentions": 10,
+      "incorrect_accepted": 0,
+      "full_hands": 9,
+      "full_hands_correct": 1,
+      "elixir_samples": 9,
+      "elixir_within_one": 9,
+      "elixir_mae_vs_integer": 0.311,
+      "stable_slot_errors": [
+        [
+          "14",
+          4,
+          "archers",
+          null
+        ],
+        [
+          "20",
+          4,
+          "archers",
+          null
+        ],
+        [
+          "26",
+          3,
+          "arrows",
+          null
+        ],
+        [
+          "32",
+          3,
+          "arrows",
+          null
+        ],
+        [
+          "38",
+          3,
+          "arrows",
+          null
+        ],
+        [
+          "44",
+          3,
+          "arrows",
+          null
+        ],
+        [
+          "50",
+          3,
+          "arrows",
+          null
+        ],
+        [
+          "62",
+          3,
+          "mini-pekka",
+          null
+        ],
+        [
+          "62",
+          4,
+          "giant",
+          null
+        ],
+        [
+          "66",
+          1,
+          "archers",
+          null
+        ]
+      ]
+    }
+  },
+  "historical_battle_gate": {
+    "14": true,
+    "20": false,
+    "26": true,
+    "32": true,
+    "38": true,
+    "44": true,
+    "50": true,
+    "56": true,
+    "62": false,
+    "66": true
+  },
+  "arena_selected_targets": {
+    "reviewed_targets": 32,
+    "matched_class_and_position_within_25px": 32,
+    "matched_side_correct": 32,
+    "position_error_px": {
+      "p50": 5.511,
+      "p95": 8.951,
+      "max": 10.308
+    },
+    "details": [
+      {
+        "frame": 1992,
+        "unmatched_detections": [
+          {
+            "name": "dark-prince",
+            "enemy": true,
+            "coasted": false,
+            "box": [
+              287,
+              199,
+              346,
+              278
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 2439,
+        "unmatched_detections": [
+          {
+            "name": "dark-prince",
+            "enemy": true,
+            "coasted": true,
+            "box": [
+              282,
+              201,
+              339,
+              278
+            ]
+          },
+          {
+            "name": "goblin-cage",
+            "enemy": true,
+            "coasted": true,
+            "box": [
+              258,
+              198,
+              325,
+              282
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 2817,
+        "unmatched_detections": [
+          {
+            "name": "dark-prince",
+            "enemy": true,
+            "coasted": false,
+            "box": [
+              287,
+              200,
+              346,
+              279
+            ]
+          },
+          {
+            "name": "bat",
+            "enemy": true,
+            "coasted": true,
+            "box": [
+              390,
+              593,
+              429,
+              619
+            ]
+          },
+          {
+            "name": "bat",
+            "enemy": true,
+            "coasted": true,
+            "box": [
+              115,
+              349,
+              145,
+              375
+            ]
+          },
+          {
+            "name": "bat",
+            "enemy": true,
+            "coasted": true,
+            "box": [
+              113,
+              370,
+              147,
+              395
+            ]
+          }
+        ]
+      },
+      {
+        "frame": 3208,
+        "unmatched_detections": [
+          {
+            "name": "dark-prince",
+            "enemy": true,
+            "coasted": false,
+            "box": [
+              288,
+              199,
+              347,
+              280
+            ]
+          },
+          {
+            "name": "skeleton",
+            "enemy": false,
+            "coasted": false,
+            "box": [
+              425,
+              741,
+              450,
+              776
+            ]
+          },
+          {
+            "name": "bat",
+            "enemy": true,
+            "coasted": true,
+            "box": [
+              130,
+              640,
+              173,
+              668
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "replay_pts_comparison": {
+    "runs": 2,
+    "decision_lines_equal": true,
+    "decision_count": 5
+  },
+  "local_recovery_evidence": [
+    {
+      "path": "runs/phase03/live-native-first/frame_001896.png",
+      "bytes": 1021767,
+      "sha256": "c1867846590fc56a46e0366363ee0e55638cac42e98d1904b15e2015e044bc37"
+    },
+    {
+      "path": "runs/phase03/live-native-first/frame_001992.png",
+      "bytes": 1062415,
+      "sha256": "c38291159cbcee77895eb9bce9f90aa30ea4fbef9669ad43bcb975f507abbb8b"
+    },
+    {
+      "path": "runs/phase03/live-native-first/frame_002088.png",
+      "bytes": 1065686,
+      "sha256": "c89a2e93b6b3373d624a336f6aeb05c7184da5f9914bd7c15882a9a970f4ef68"
+    },
+    {
+      "path": "runs/phase03/live-native-first/frame_002185.png",
+      "bytes": 1068401,
+      "sha256": "3bdc9cb006b248a4184b2bc1f637c8c1f37fb41440e867d6e489886c33a88920"
+    },
+    {
+      "path": "runs/phase03/live-native-first/frame_002332.png",
+      "bytes": 1081658,
+      "sha256": "6dad6fbb0d48ef3fea1c04197378976d3c754795e689d8911bcd72b70fa2cd82"
+    },
+    {
+      "path": "runs/phase03/live-native-first/frame_002439.png",
+      "bytes": 1044912,
+      "sha256": "1f6cffaf95d35d2f011a833ead35cdcc6bd9f043a7d7e45827dcc4888de6ac7f"
+    },
+    {
+      "path": "runs/phase03/live-native-first/frame_002533.png",
+      "bytes": 1049319,
+      "sha256": "4847717a8f7d73094fcbcc8a3640ce4bc01c9cec2418628eb02578e8024154bd"
+    },
+    {
+      "path": "runs/phase03/live-native-first/frame_002630.png",
+      "bytes": 1069302,
+      "sha256": "a6b99930dbeb21ee69ff007e79e73bb792fc05d4a768a489368fc647cbf79fe6"
+    },
+    {
+      "path": "runs/phase03/live-native-first/frame_002725.png",
+      "bytes": 1070659,
+      "sha256": "11113b1744d61fbfa727faa83c94186f23f00193d5d03cf33b20cd9ebbf2ec5a"
+    },
+    {
+      "path": "runs/phase03/live-native-first/frame_002817.png",
+      "bytes": 1078060,
+      "sha256": "f7f147390b19b04759877192a781fa340366f67be93991ad757d7cd146253ebc"
+    },
+    {
+      "path": "runs/phase03/live-native-first/frame_002915.png",
+      "bytes": 1085034,
+      "sha256": "d2aff3ba286ca8690be543ab062a38eeb86a48dbe84c58d604c8314b9dd1bb3f"
+    },
+    {
+      "path": "runs/phase03/live-native-first/frame_003010.png",
+      "bytes": 1063481,
+      "sha256": "8a2dd64d98ecdcbc82c737ddbcce2452ac745ddb56e8fcdfbcf86e34b7e69fa3"
+    },
+    {
+      "path": "runs/phase03/live-native-first/frame_003105.png",
+      "bytes": 1064474,
+      "sha256": "22d37f4a023fc17ffac587dfafec4e853705a5db22ff496a1cd7fccbfe05fe81"
+    },
+    {
+      "path": "runs/phase03/live-native-first/frame_003208.png",
+      "bytes": 1065591,
+      "sha256": "e2a76e9f549ce5cfef20a849a028e3c4b9d8aef04b0d30699784b14d30de04e2"
+    },
+    {
+      "path": "recordings/player-view.mp4",
+      "bytes": 66251834,
+      "sha256": "7198c617fdcba618714fb57c1bda8e698a6605360d8edd8bd284648610fc078f"
+    },
+    {
+      "path": "runs/phase03/replay-pts-A.txt",
+      "bytes": 501,
+      "sha256": "7a7e9c02b4b93159493a16b8af6a071ba8f74dcca976fc105a2613bddef89569"
+    },
+    {
+      "path": "runs/phase03/replay-pts-B.txt",
+      "bytes": 501,
+      "sha256": "7a7e9c02b4b93159493a16b8af6a071ba8f74dcca976fc105a2613bddef89569"
+    }
+  ]
+}

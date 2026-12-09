@@ -1,0 +1,457 @@
+{
+  "evidence": "runs/live-phone-test",
+  "notes": "Visual labels from one 578×1280 phone session. The calibration and evaluation filenames are disjoint. Rocket stays in slot 3 throughout. This does not establish accuracy on another match, phone or deck. Five calibration examples cover additional grey cost-wash states. The development holdout is from the same match and was inspected when identifying those states.",
+  "calibration": {
+    "1": [
+      "skeleton-army",
+      "the-log",
+      "rocket",
+      "valkyrie"
+    ],
+    "29": [
+      "witch",
+      "the-log",
+      "rocket",
+      "valkyrie"
+    ],
+    "56": [
+      null,
+      "the-log",
+      "rocket",
+      "mega-knight"
+    ],
+    "68": [
+      "hog-rider",
+      "the-log",
+      "rocket",
+      "mega-knight"
+    ],
+    "91": [
+      "hog-rider",
+      "the-log",
+      "rocket",
+      "mega-knight"
+    ],
+    "106": [
+      "wizard",
+      "the-log",
+      "rocket",
+      "mega-knight"
+    ],
+    "110": [
+      "wizard",
+      "the-log",
+      "rocket",
+      "mega-knight"
+    ],
+    "151": [
+      "wizard",
+      "valkyrie",
+      "rocket",
+      "mega-knight"
+    ],
+    "193": [
+      "wizard",
+      "witch",
+      "rocket",
+      "mega-knight"
+    ],
+    "213": [
+      "wizard",
+      "witch",
+      "rocket",
+      "mega-knight"
+    ],
+    "246": [
+      "wizard",
+      "hog-rider",
+      "rocket",
+      "mega-knight"
+    ]
+  },
+  "evaluation": {
+    "11": {
+      "hand": [
+        "skeleton-army",
+        "the-log",
+        "rocket",
+        "valkyrie"
+      ],
+      "ready": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "elixir": 10
+    },
+    "33": {
+      "hand": [
+        "witch",
+        "the-log",
+        "rocket",
+        "valkyrie"
+      ],
+      "ready": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "elixir": 7
+    },
+    "64": {
+      "hand": [
+        "hog-rider",
+        "the-log",
+        "rocket",
+        "mega-knight"
+      ],
+      "ready": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "elixir": 1
+    },
+    "76": {
+      "hand": [
+        "hog-rider",
+        "the-log",
+        "rocket",
+        "mega-knight"
+      ],
+      "ready": [
+        false,
+        true,
+        false,
+        false
+      ],
+      "elixir": 2
+    },
+    "81": {
+      "hand": [
+        "hog-rider",
+        "the-log",
+        "rocket",
+        "mega-knight"
+      ],
+      "ready": [
+        false,
+        true,
+        false,
+        false
+      ],
+      "elixir": 3
+    },
+    "114": {
+      "hand": [
+        "wizard",
+        "the-log",
+        "rocket",
+        "mega-knight"
+      ],
+      "ready": [
+        false,
+        true,
+        false,
+        false
+      ],
+      "elixir": 2
+    },
+    "122": {
+      "hand": [
+        "wizard",
+        null,
+        "rocket",
+        "mega-knight"
+      ],
+      "ready": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "elixir": 1
+    },
+    "126": {
+      "hand": [
+        "wizard",
+        null,
+        "rocket",
+        "mega-knight"
+      ],
+      "ready": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "elixir": 3
+    },
+    "130": {
+      "hand": [
+        "wizard",
+        "skeleton-army",
+        "rocket",
+        "mega-knight"
+      ],
+      "ready": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "elixir": 1
+    },
+    "134": {
+      "hand": [
+        "wizard",
+        "skeleton-army",
+        "rocket",
+        "mega-knight"
+      ],
+      "ready": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "elixir": 2
+    },
+    "147": {
+      "hand": [
+        "wizard",
+        "valkyrie",
+        "rocket",
+        "mega-knight"
+      ],
+      "ready": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "elixir": 0
+    },
+    "160": {
+      "hand": [
+        "wizard",
+        "valkyrie",
+        "rocket",
+        "mega-knight"
+      ],
+      "ready": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "elixir": 1
+    },
+    "172": {
+      "hand": [
+        "wizard",
+        "valkyrie",
+        "rocket",
+        "mega-knight"
+      ],
+      "ready": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "elixir": 3
+    },
+    "184": {
+      "hand": [
+        "wizard",
+        "witch",
+        "rocket",
+        "mega-knight"
+      ],
+      "ready": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "elixir": 0
+    },
+    "197": {
+      "hand": [
+        "wizard",
+        "witch",
+        "rocket",
+        "mega-knight"
+      ],
+      "ready": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "elixir": 1
+    },
+    "209": {
+      "hand": [
+        "wizard",
+        "witch",
+        "rocket",
+        "mega-knight"
+      ],
+      "ready": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "elixir": 2
+    },
+    "220": {
+      "hand": [
+        "wizard",
+        "witch",
+        "rocket",
+        "mega-knight"
+      ],
+      "ready": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "elixir": 4
+    },
+    "224": {
+      "hand": [
+        "wizard",
+        "witch",
+        "rocket",
+        "mega-knight"
+      ],
+      "ready": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "elixir": 4
+    },
+    "234": {
+      "hand": [
+        "wizard",
+        "hog-rider",
+        "rocket",
+        "mega-knight"
+      ],
+      "ready": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "elixir": 0
+    },
+    "250": {
+      "hand": [
+        "wizard",
+        "hog-rider",
+        "rocket",
+        "mega-knight"
+      ],
+      "ready": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "elixir": 2
+    },
+    "262": {
+      "hand": [
+        "wizard",
+        null,
+        "rocket",
+        "mega-knight"
+      ],
+      "ready": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "elixir": 3
+    },
+    "278": {
+      "hand": [
+        "wizard",
+        "the-log",
+        "rocket",
+        "mega-knight"
+      ],
+      "ready": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "elixir": 1
+    },
+    "298": {
+      "hand": [
+        "wizard",
+        "the-log",
+        "rocket",
+        "mega-knight"
+      ],
+      "ready": [
+        false,
+        true,
+        false,
+        false
+      ],
+      "elixir": 3
+    }
+  },
+  "transitions": {
+    "20": [
+      "skeleton-army",
+      "the-log",
+      "rocket",
+      "valkyrie"
+    ],
+    "46": [
+      "witch",
+      "the-log",
+      "rocket",
+      "valkyrie"
+    ],
+    "51": [
+      "witch",
+      "the-log",
+      "rocket",
+      null
+    ],
+    "96": [
+      "hog-rider",
+      "the-log",
+      "rocket",
+      "mega-knight"
+    ],
+    "118": [
+      "wizard",
+      "the-log",
+      "rocket",
+      "mega-knight"
+    ],
+    "254": [
+      "wizard",
+      "hog-rider",
+      "rocket",
+      "mega-knight"
+    ]
+  }
+}

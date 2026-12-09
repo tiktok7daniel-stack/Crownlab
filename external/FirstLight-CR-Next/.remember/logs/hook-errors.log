@@ -1,0 +1,9 @@
+11:26:39 [haiku] ERROR: call-haiku error: claude exited 1: Not logged in · Please run /login
+C:/Users/tikto/.claude/plugins/cache/claude-plugins-official/remember/0.43.1/scripts/save-session.sh: line 79: /lib-lock.sh: No such file or directory
+11:28:39 [session-end] WARNING: save-session.sh --force exited 127 at session end -- this session's unsaved tail may be lost. See C:\AI\FirstLight-CR-Next/.remember/logs/autonomous/session-end-112838-791.log for what save-session.sh itself logged.
+11:42:31 [extract] FAILED: the extract step produced no EXTRACT_FILE. Every variable it prints crosses into this script through assign_kv, so an absent one means the bridge lost it, not that there was nothing to extract. Stopping here rather than calling build-prompt with an empty path (#695).
+11:42:31 [session-end] WARNING: save-session.sh --force exited 1 at session end -- this session's unsaved tail may be lost. See C:\AI\FirstLight-CR-Next/.remember/logs/autonomous/session-end-114229-711.log for what save-session.sh itself logged.
+12:04:43 [haiku] ERROR: call-haiku error: claude exited 1: Failed to authenticate: OAuth session expired and could not be refreshed
+12:18:38 [haiku] ERROR: call-haiku error: claude exited 1: Failed to authenticate: OAuth session expired and could not be refreshed
+12:18:38 [session-end] WARNING: save-session.sh --force exited 1 at session end -- this session's unsaved tail may be lost. See C:\AI\FirstLight-CR-Next/.remember/logs/autonomous/session-end-121825-1568.log for what save-session.sh itself logged.
+15:02:24 [haiku] ERROR: call-haiku error: claude exited 1: Not logged in · Please run /login

@@ -1,0 +1,312 @@
+{
+  "revision": "4c82496ad5af49a3c7ea2392f26ff7bac33d9707",
+  "path": "native_runner/native_overlay.py",
+  "blob": "d531529f254710b62559f44f39f2dc58ab79308f",
+  "changes": [
+    {
+      "line": 374,
+      "before": "    return {card_id: f\"{chinese} / {english}\" for card_id, (chinese, english) in CARD_NAMES.items()}",
+      "after": "    return {card_id: english for card_id, (chinese, english) in CARD_NAMES.items()}"
+    },
+    {
+      "line": 559,
+      "before": "    side = \"上方\" if owner == 0 else \"下方\"",
+      "after": "    side = \"Top\" if owner == 0 else \"Bottom\""
+    },
+    {
+      "line": 561,
+      "before": "        return AbilityControl(owner, f\"{side}技能：遥测不可用\")",
+      "after": "        return AbilityControl(owner, f\"{side} ability: telemetry unavailable\")"
+    },
+    {
+      "line": 565,
+      "before": "        return AbilityControl(owner, f\"{side}技能：遥测不可用\")",
+      "after": "        return AbilityControl(owner, f\"{side} ability: telemetry unavailable\")"
+    },
+    {
+      "line": 567,
+      "before": "        return AbilityControl(owner, f\"{side}技能：未上场\")",
+      "after": "        return AbilityControl(owner, f\"{side} ability: not deployed\")"
+    },
+    {
+      "line": 587,
+      "before": "        name = str(item.get(\"actionDataName\") or \"主动技能\")",
+      "after": "        name = str(item.get(\"actionDataName\") or \"Active ability\")"
+    },
+    {
+      "line": 588,
+      "before": "        return AbilityControl(owner, f\"{side}技能：可用\", name, key)",
+      "after": "        return AbilityControl(owner, f\"{side} ability: ready\", name, key)"
+    },
+    {
+      "line": 590,
+      "before": "        return AbilityControl(owner, f\"{side}技能：来源不唯一\")",
+      "after": "        return AbilityControl(owner, f\"{side} ability: ambiguous source\")"
+    },
+    {
+      "line": 593,
+      "before": "    name = str(item.get(\"actionDataName\") or \"主动技能\")",
+      "after": "    name = str(item.get(\"actionDataName\") or \"Active ability\")"
+    },
+    {
+      "line": 596,
+      "before": "        return AbilityControl(owner, f\"{side}技能：未上场\", name)",
+      "after": "        return AbilityControl(owner, f\"{side} ability: not deployed\", name)"
+    },
+    {
+      "line": 599,
+      "before": "        return AbilityControl(owner, f\"{side}技能：冷却 {cooldown / 1000:.1f}s\", name)",
+      "after": "        return AbilityControl(owner, f\"{side} ability: cooldown {cooldown / 1000:.1f}s\", name)"
+    },
+    {
+      "line": 600,
+      "before": "    state = str(item.get(\"buttonStateLabel\") or \"不可用\")",
+      "after": "    state = str(item.get(\"buttonStateLabel\") or \"Unavailable\")"
+    },
+    {
+      "line": 601,
+      "before": "    return AbilityControl(owner, f\"{side}技能：{state}\", name)",
+      "after": "    return AbilityControl(owner, f\"{side} ability: {state}\", name)"
+    },
+    {
+      "line": 655,
+      "before": "        self.status_var = tk.StringVar(value=f\"正在定位 {window_title}…\")",
+      "after": "        self.status_var = tk.StringVar(value=f\"Locating {window_title}...\")"
+    },
+    {
+      "line": 656,
+      "before": "        self.selection_var = tk.StringVar(value=\"先点上方或下方的一张牌\")",
+      "after": "        self.selection_var = tk.StringVar(value=\"Select a top or bottom card first\")"
+    },
+    {
+      "line": 677,
+      "before": "            \"暂停\",",
+      "after": "            \"Pause\","
+    },
+    {
+      "line": 687,
+      "before": "        for owner, side in enumerate((\"上方\", \"下方\")):",
+      "after": "        for owner, side in enumerate((\"Top\", \"Bottom\")):"
+    },
+    {
+      "line": 689,
+      "before": "                f\"{side}技能：未上场\",",
+      "after": "                f\"{side} ability: not deployed\","
+    },
+    {
+      "line": 704,
+      "before": "                text=\"遮住模型手牌和圣水\",",
+      "after": "                text=\"Hide model hand and elixir\","
+    },
+    {
+      "line": 810,
+      "before": "                raise OverlayError(f\"等待 {self.locator.window_title} 窗口\")",
+      "after": "                raise OverlayError(f\"Waiting for {self.locator.window_title} window\")"
+    },
+    {
+      "line": 879,
+      "before": "            self.status_var.set(f\"native runner 未连接：{error}\")",
+      "after": "            self.status_var.set(f\"Native runner disconnected: {error}\")"
+    },
+    {
+      "line": 897,
+      "before": "            self._set_message(\"对局已结束或 native-render 会话已丢失，连续下牌已取消\", error=True)",
+      "after": "            self._set_message(\"Battle ended or native-render session lost; queued plays canceled\", error=True)"
+    },
+    {
+      "line": 902,
+      "before": "        self._set_message(f\"提交 {selection.name} · O{selection.owner} · ({world_x}, {world_y})\")",
+      "after": "        self._set_message(f\"Submitting {selection.name} · O{selection.owner} · ({world_x}, {world_y})\")"
+    },
+    {
+      "line": 910,
+      "before": "            self._set_message(f\"已缓冲 {selection.name} · 等前一张牌完成后自动下牌\")",
+      "after": "            self._set_message(f\"Buffered {selection.name} · will play after the preceding card completes\")"
+    },
+    {
+      "line": 912,
+      "before": "        self._set_message(f\"提交 {selection.name} · O{selection.owner} · ({world_x}, {world_y})\")",
+      "after": "        self._set_message(f\"Submitting {selection.name} · O{selection.owner} · ({world_x}, {world_y})\")"
+    },
+    {
+      "line": 926,
+      "before": "            suffix = \"native-render 会话已丢失\"",
+      "after": "            suffix = \"native-render session lost\""
+    },
+    {
+      "line": 928,
+      "before": "            suffix = \"暂停\"",
+      "after": "            suffix = \"Pause\""
+    },
+    {
+      "line": 930,
+      "before": "            suffix = \"倍速状态未知\"",
+      "after": "            suffix = \"Playback speed unknown\""
+    },
+    {
+      "line": 934,
+      "before": "            suffix += \" · 渲染关闭\"",
+      "after": "            suffix += \" · Rendering disabled\""
+    },
+    {
+      "line": 936,
+      "before": "            suffix += \" · 已结束\"",
+      "after": "            suffix += \" · Ended\""
+    },
+    {
+      "line": 948,
+      "before": "            text=\"继续\" if paused else \"暂停\",",
+      "after": "            text=\"Resume\" if paused else \"Pause\","
+    },
+    {
+      "line": 956,
+      "before": "                text=f\"{'上方' if owner == 0 else '下方'}技能：已隐藏\" if hidden else control.text,",
+      "after": "                text=f\"{'Top' if owner == 0 else 'Bottom'} ability: hidden\" if hidden else control.text,"
+    },
+    {
+      "line": 970,
+      "before": "            self._set_message(\"手牌已轮换，请重新选择\")",
+      "after": "            self._set_message(\"Hand changed; select again\")"
+    },
+    {
+      "line": 978,
+      "before": "            self._set_message(\"native runner 尚未就绪\", error=True)",
+      "after": "            self._set_message(\"Native runner is not ready\", error=True)"
+    },
+    {
+      "line": 981,
+      "before": "            self._set_message(\"当前不是 native-render 模式\", error=True)",
+      "after": "            self._set_message(\"Current mode is not native-render\", error=True)"
+    },
+    {
+      "line": 993,
+      "before": "            self._set_message(\"请先点一张上方或下方手牌\", error=True)",
+      "after": "            self._set_message(\"Select a top or bottom card first\", error=True)"
+    },
+    {
+      "line": 1023,
+      "before": "            self._set_message(\"这一方由模型控制\", error=True)",
+      "after": "            self._set_message(\"This side is controlled by the model\", error=True)"
+    },
+    {
+      "line": 1026,
+      "before": "            self._set_message(\"还没有原生手牌状态\", error=True)",
+      "after": "            self._set_message(\"Native hand state not yet available\", error=True)"
+    },
+    {
+      "line": 1029,
+      "before": "            self._set_message(\"对局已结束\", error=True)",
+      "after": "            self._set_message(\"Battle ended\", error=True)"
+    },
+    {
+      "line": 1040,
+      "before": "        name = self.card_names.get(card_id, f\"卡牌 {card_id}\")",
+      "after": "        name = self.card_names.get(card_id, f\"Card {card_id}\")"
+    },
+    {
+      "line": 1050,
+      "before": "        side = \"上方\" if hit.owner == 0 else \"下方\"",
+      "after": "        side = \"Top\" if hit.owner == 0 else \"Bottom\""
+    },
+    {
+      "line": 1051,
+      "before": "        hint = \"再点竞技场\"",
+      "after": "        hint = \"Click the arena next\""
+    },
+    {
+      "line": 1053,
+      "before": "            hint = \"已预选；圣水足够后再点竞技场\"",
+      "after": "            hint = \"Preselected; click the arena when enough elixir is available\""
+    },
+    {
+      "line": 1054,
+      "before": "        self._set_message(f\"已选 {side} O{hit.owner} · {name} · {cost_text}费；{hint}\")",
+      "after": "        self._set_message(f\"Selected {side} O{hit.owner} · {name} · {cost_text} elixir; {hint}\")"
+    },
+    {
+      "line": 1059,
+      "before": "            raise RunnerError(\"这一方由模型控制\")",
+      "after": "            raise RunnerError(\"This side is controlled by the model\")"
+    },
+    {
+      "line": 1064,
+      "before": "            raise RunnerError(\"原生手牌已经变化，请重新选择\")",
+      "after": "            raise RunnerError(\"Native hand changed; select again\")"
+    },
+    {
+      "line": 1066,
+      "before": "            raise RunnerError(\"当前圣水不足\")",
+      "after": "            raise RunnerError(\"Insufficient elixir\")"
+    },
+    {
+      "line": 1104,
+      "before": "        self._set_message(f\"正在切换到 {speed:g}×…\")",
+      "after": "        self._set_message(f\"Switching to {speed:g}x...\")"
+    },
+    {
+      "line": 1120,
+      "before": "        self._set_message(\"正在继续…\" if paused else \"正在暂停…\")",
+      "after": "        self._set_message(\"Resuming...\" if paused else \"Pausing...\")"
+    },
+    {
+      "line": 1132,
+      "before": "        self._set_message(f\"正在激活 {control.text}\")",
+      "after": "        self._set_message(f\"Activating {control.text}\")"
+    },
+    {
+      "line": 1142,
+      "before": "            raise RunnerError(\"这一方由模型控制\")",
+      "after": "            raise RunnerError(\"This side is controlled by the model\")"
+    },
+    {
+      "line": 1164,
+      "before": "                self._set_message(f\"下牌成功 · {result.selection.name} · ({result.world_x}, {result.world_y})\")",
+      "after": "                self._set_message(f\"Card played · {result.selection.name} · ({result.world_x}, {result.world_y})\")"
+    },
+    {
+      "line": 1168,
+      "before": "                self._set_message(f\"已排队 · {result.selection.name}\")",
+      "after": "                self._set_message(f\"Queued · {result.selection.name}\")"
+    },
+    {
+      "line": 1170,
+      "before": "                self._set_message(\"原生引擎拒绝该落点；可直接换位置再点\", error=True)",
+      "after": "                self._set_message(\"Native engine rejected the placement; choose another location\", error=True)"
+    },
+    {
+      "line": 1176,
+      "before": "                self._set_message(\"倍速切换失败：native-render 会话已丢失\", error=True)",
+      "after": "                self._set_message(\"Speed change failed: native-render session lost\", error=True)"
+    },
+    {
+      "line": 1178,
+      "before": "                self._set_message(f\"倍速已切换为 {speed:g}×\")",
+      "after": "                self._set_message(f\"Playback speed set to {speed:g}x\")"
+    },
+    {
+      "line": 1180,
+      "before": "            self._set_message(\"已暂停；仍可选牌和落点\")",
+      "after": "            self._set_message(\"Paused; card selection and placement are still available\")"
+    },
+    {
+      "line": 1182,
+      "before": "            self._set_message(\"已继续\")",
+      "after": "            self._set_message(\"Resumed\")"
+    },
+    {
+      "line": 1185,
+      "before": "            side = \"上方\" if owner == 0 else \"下方\"",
+      "after": "            side = \"Top\" if owner == 0 else \"Bottom\""
+    },
+    {
+      "line": 1186,
+      "before": "            self._set_message(f\"{side}勇者骑士技能已提交；下一原生 tick 生效\")",
+      "after": "            self._set_message(f\"{side} Hero Knight ability submitted; effective next native tick\")"
+    },
+    {
+      "line": 1263,
+      "before": "            self.status_var.set(f\"overlay 错误：{error}\")",
+      "after": "            self.status_var.set(f\"Overlay error: {error}\")"
+    }
+  ]
+}

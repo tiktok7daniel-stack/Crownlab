@@ -1,0 +1,11 @@
+[submodule "assets/templates/cr-api-assets"]
+	path = assets/templates/cr-api-assets
+	url = https://github.com/RoyaleAPI/cr-api-assets.git
+
+[submodule "vendor/external/Clash-Royale-Detection-Dataset"]
+	path = vendor/external/Clash-Royale-Detection-Dataset
+	url = https://github.com/wty-yy/Clash-Royale-Detection-Dataset.git
+
+[submodule "vendor/external/KataCR"]
+	path = vendor/external/KataCR
+	url = https://github.com/Keschler/cr-bot.git
