@@ -121,7 +121,7 @@ export type AppState = {
     decision: { command: string; frame: number; model: string; action_id: string } | null
     recording: { running: boolean; reason: string; folder: string | null }
   }
-  memory_backend?: { larryzero: { ready: boolean; reason: string }; access: { enabled: boolean; reason: string } }
+  memory_backend?: { modules?: Record<string, boolean>; larryzero: { present?: boolean; ready: boolean; reason: string }; access: { enabled: boolean; reason: string } }
   app: boolean
   t: number
   models: { index: number; name: string; key: string }[]

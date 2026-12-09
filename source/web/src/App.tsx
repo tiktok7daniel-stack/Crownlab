@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType, t
 import type { PageKey, PageProps } from "@/lib/nav"
 import { MotionConfig, motion } from "motion/react"
 import {
-  Bot, Cpu, Download, FlaskConical, History, Layers, LayoutDashboard, Moon, Play, Radar, Search, SlidersHorizontal, Sparkles,
+  Bot, Download, FlaskConical, History, Layers, LayoutDashboard, Moon, Play, Radar, Search, SlidersHorizontal,
   Sun,
 } from "lucide-react"
 import { CrownlabMark } from "@/components/cf/brand"
@@ -57,8 +57,6 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     { key: "dashboard", name: "Overview", icon: LayoutDashboard },
     { key: "live", name: "Live view", icon: Radar },
     { key: "models", name: "AI models", icon: Bot },
-    { key: "firstlight", name: "FirstLight", icon: Sparkles },
-    { key: "crforge", name: "CRForge", icon: Cpu },
     { key: "history", name: "Replay analysis", icon: FlaskConical },
   ] },
 ]
@@ -72,11 +70,12 @@ const ALL = [...MAIN, ...NAV.flatMap((g) => g.items), ...INNER]
 const SECTION: Partial<Record<PageKey, PageKey>> = { device: "setup", settings: "setup" }
 
 /** Old addresses of pages that moved (Crownlab 8.0) still lead somewhere. */
-const MOVED: Record<string, PageKey> = { training: "firstlight", simulation: "crforge", replays: "history", knowledge: "history", performance: "history" }
+const MOVED: Record<string, PageKey> = { firstlight: "models", crforge: "models", training: "models", simulation: "models", replays: "history", knowledge: "history", performance: "history" }
 function readPage(): PageKey {
   const h = window.location.hash.replace(/^#\/?/, "")
-  if (h in pages) return h as PageKey
-  return MOVED[h] ?? "play"
+  if (Object.hasOwn(MOVED, h)) return MOVED[h]
+  if (Object.hasOwn(pages, h)) return h as PageKey
+  return "play"
 }
 
 function initialTheme(): "light" | "dark" {
@@ -132,10 +131,11 @@ function Shell() {
     return () => window.removeEventListener("hashchange", onHash)
   }, [])
   const go = useCallback((p: PageKey) => {
-    if (window.location.hash !== `#/${p}`) window.location.hash = `/${p}`
-    setPage(p)
+    const target = MOVED[p] ?? p
+    if (window.location.hash !== `#/${target}`) window.location.hash = `/${target}`
+    setPage(target)
   }, [])
-  useEffect(() => { window.cfGo = (p: string) => go((p in pages ? p : MOVED[p] ?? "dashboard") as PageKey) }, [go])
+  useEffect(() => { window.cfGo = (p: string) => go(MOVED[p] ?? (Object.hasOwn(pages, p) ? p as PageKey : "dashboard")) }, [go])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette((v) => !v) }
@@ -193,7 +193,7 @@ function Shell() {
         </SidebarContent>
         <SidebarFooter className="px-2 pb-3">
           <div className="mt-1 flex items-center justify-between gap-2 px-2 text-[11.5px] text-muted-foreground group-data-[collapsible=icon]:hidden">
-            <span className="tabular" title="Reads the screen and taps through ADB: no game memory, nothing injected">{version ? `v${version}` : ""}</span>
+            <span className="tabular" title="Screen-derived model input; optional read-only memory observation">{version ? `v${version}` : ""}</span>
             <UpdateButton />
           </div>
         </SidebarFooter>

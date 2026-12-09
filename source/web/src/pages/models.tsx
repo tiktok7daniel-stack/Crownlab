@@ -15,15 +15,30 @@ const MODE: Record<string, string> = { crforge: "Plays in CRForge", simulator: "
 export default function Models({ go }: { go: (p: PageKey) => void }) {
   const { data, error, loading, reload } = useCall<ModelsAnswer>("models")
   const { app, state, refresh } = useApp()
+  const backend = state?.memory_backend
   const ready = data?.models.filter((m) => m.ready) ?? []
   const other = data?.models.filter((m) => !m.ready) ?? []
   return (
     <div className="space-y-6">
-      <PageHeader title="AI Models" description="The models installed on this PC. Every model runs locally: no account, no key, no server."
+      <PageHeader title="AI Models" description="Model inventory and readiness. Remote services require valid authorization; local files are checked separately."
         actions={<>
           <Button variant="outline" onClick={reload}><RefreshCw /> Reload</Button>
           <Button variant="outline" disabled={!app} onClick={() => call("open_library").catch((e) => toast.error(e.message))}><ExternalLink /> Model library</Button>
         </>} />
+      <Section title="RoyaleMind integration status" description="Read-only diagnostics. File presence is not runtime validation.">
+        <Panel className="gap-3">
+          {!backend ? <p className="text-sm text-muted-foreground">Status available in the running desktop app.</p> : <>
+            <div className="flex flex-wrap gap-2">
+              {backend.modules && <Pill>{Object.values(backend.modules).filter(Boolean).length}/{Object.keys(backend.modules).length} module files present</Pill>}
+              <Pill tone={backend.larryzero.ready ? "good" : "idle"}>LarryZero: {backend.larryzero.ready ? "Verified" : backend.larryzero.present ? "Present, not verified" : backend.larryzero.present === false ? "Missing weights" : "Not verified"}</Pill>
+              <Pill tone="idle">Remote access: {backend.access.enabled ? "Configured" : "Disabled"}</Pill>
+            </div>
+            <p className="text-sm text-muted-foreground">{backend.larryzero.reason || "Local weight verification passed."}</p>
+            <p className="text-sm text-muted-foreground">{backend.access.reason}</p>
+            {state?.session?.memory && <p className="text-sm text-muted-foreground">Observation: {state.session.memory.status} — {state.session.memory.reason}</p>}
+          </>}
+        </Panel>
+      </Section>
       {data && <div className="flex flex-wrap gap-2 text-[12.5px] text-muted-foreground">
         <Pill tone="good">{data.ready} ready</Pill><Pill>{data.models.length - data.ready} need files or are listed only</Pill>
         <Pill title="Inference provider of this window's Python"><Cpu className="size-3.5" />{data.provider}</Pill>

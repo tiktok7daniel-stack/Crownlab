@@ -212,7 +212,7 @@ function Checks({ go }: PageProps) {
       <Panel className="crown-note flex-row items-start gap-3">
         <Lock className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
         <div className="text-[13.5px]"><div className="font-medium">Crownlab never asks for your passwords</div>
-          <div className="text-muted-foreground">Sign in to Google and Clash Royale yourself, inside the emulator. Crownlab reads the screen and taps through ADB: no game memory, nothing injected.</div></div>
+          <div className="text-muted-foreground">Sign in to Google and Clash Royale yourself, inside the emulator. Crownlab supports screen observation and optional read-only memory observation. Only use integrations in authorized test environments.</div></div>
       </Panel>
     </div>
   )

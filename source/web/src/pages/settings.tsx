@@ -125,7 +125,7 @@ export default function Settings() {
       <Section title="Privacy and fair play">
         <Panel className="flex-row items-start gap-3">
           <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" />
-          <div className="text-[13px] text-muted-foreground">Everything runs on this PC: no account, no key, no server. The app reads the screen and taps through ADB; it does not read game memory, inject code or modify the game. Clash Farmer is not affiliated with, endorsed by or representative of Supercell.</div>
+          <div className="text-[13px] text-muted-foreground">Crownlab includes screen observation and an optional read-only memory observation backend. Screen-based model input remains screen-derived. Remote access requires explicit configuration and valid authorization. Crownlab is not affiliated with, endorsed by or representative of Supercell.</div>
         </Panel>
       </Section>
     </div>
