@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "source": "ClashMaster-main visual UI (user-provided archive)",
+  "modules": {
+    "native_runner.user_interface": {
+      "path": "native_runner/user_interface.py",
+      "original_sha256": "4a691171d54524a8531679e6f832ecf2f3d84eb74ad9ac9550691c71ae5d2d33",
+      "translated_sha256": "a9f84fe1c663c7892acaa09ff30370fb5b9d1618f238074c622c11c447cdf4a0"
+    },
+    "native_runner.visual_deck": {
+      "path": "native_runner/visual_deck.py",
+      "original_sha256": "b2f733d7cd0a991972ee81ced355b6e6049e99ea5c2789a3f797e9c1d7dca183",
+      "translated_sha256": "97f79dd5673f317cecd14fc402f5d31071f0c900ef8f87b62fcc230e7266b0ca"
+    },
+    "native_runner.native_overlay": {
+      "path": "native_runner/native_overlay.py",
+      "original_sha256": "3aba0e9a8e0e033a29020f5fb521434c14d1a08e736ed36e15beeae8d7663139",
+      "translated_sha256": "559e3cce46ff5c45e800c9d4815a7d51a4c7e657e80a3fd21e03b3b0190c46a5"
+    }
+  }
+}

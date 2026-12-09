@@ -1,0 +1,66 @@
+{
+    "name":  "Crownlab",
+    "commit":  "fd659a5",
+    "branch":  "local/ultimate-7.1-ui",
+    "source":  "C:\\CoC_Bot-ccr-d344ab20-onpy71\\Clash-Farmer-Intel",
+    "version":  "8.0.0-dev",
+    "built":  "2026-12-09 16:34:54",
+    "seconds":  292.4,
+    "app_files":  1557,
+    "app_mb":  159.0,
+    "runtime_mb":  1952.5,
+    "external":  {
+                     "clash-ai":  {
+                                      "from":  "C:/AI/clash-ai",
+                                      "seconds":  34
+                                  },
+                     "FirstLight-CR-Next":  {
+                                                "from":  "C:/AI/FirstLight-CR-Next",
+                                                "seconds":  77
+                                            },
+                     "RoyaleFish":  {
+                                        "from":  "C:/AI/External-Survey/RoyaleFish",
+                                        "seconds":  1
+                                    },
+                     "voonhous_crforge":  {
+                                              "from":  "C:/AI/External-Survey/voonhous_crforge",
+                                              "seconds":  2
+                                          },
+                     "FirstLight-Zero":  {
+                                             "from":  "C:/AI/External-Survey/FirstLight-Zero",
+                                             "seconds":  0
+                                         },
+                     "crforge-venv":  {
+                                          "from":  "C:/AI/crforge-venv",
+                                          "seconds":  1
+                                      },
+                     "crforge-cache":  {
+                                           "from":  "C:/AI/crforge-cache",
+                                           "seconds":  1
+                                       },
+                     "ClashMaster-main":  {
+                                              "from":  "C:/AI/ClashMaster-main",
+                                              "seconds":  112
+                                          },
+                     "FirstLight_CR-main":  {
+                                                "from":  "C:/FirstLight_CR-main",
+                                                "seconds":  53
+                                            },
+                     "scrcpy":  {
+                                    "from":  "C:/AI/scrcpy-4.1",
+                                    "seconds":  0
+                                }
+                 },
+    "launcher":  "Crownlab.exe",
+    "stable_install_touched":  false,
+    "inline_emulator_selection":  {
+                                      "date":  "2026-12-09",
+                                      "base_head":  "6d41350",
+                                      "backup":  "C:\\Crownlab\\reports\\emulator-ui-backup-20261209-120624"
+                                  },
+    "startup_and_deck_persistence":  {
+                                         "date":  "2026-12-09",
+                                         "base_head":  "6d41350",
+                                         "backup":  "C:\\Crownlab\\reports\\deck-startup-backup-20261209-121702"
+                                     }
+}

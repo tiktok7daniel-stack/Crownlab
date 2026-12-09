@@ -1,0 +1,21 @@
+{
+  "settings_version": "0.0.6",
+  "datasets_dir": "C:\\AI\\datasets",
+  "weights_dir": "C:\\AI\\CR-Vision\\weights",
+  "runs_dir": "C:\\AI\\CR-Vision\\runs",
+  "uuid": "b348421ee5d7750cc0383f3de1e0cf3e557a5dd070a29b63873a1d5f97e8077d",
+  "sync": true,
+  "api_key": "",
+  "openai_api_key": "",
+  "clearml": true,
+  "comet": true,
+  "dvc": true,
+  "hub": true,
+  "mlflow": true,
+  "neptune": true,
+  "raytune": true,
+  "tensorboard": false,
+  "wandb": false,
+  "vscode_msg": true,
+  "openvino_msg": true
+}
