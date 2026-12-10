@@ -10,7 +10,7 @@ from pathlib import Path
 
 REPO = "tiktok7daniel-stack/Crownlab"
 RELEASES_URL = "https://github.com/" + REPO + "/releases"
-VERSION = re.compile(r"v(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})-dev\.(0|[1-9][0-9]{0,5})")
+VERSION = re.compile(r"v(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})(?:-dev\.(0|[1-9][0-9]{0,5}))?")
 MAX_ASSET = 2 * 1024**3 - 1
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -18,7 +18,8 @@ def version_tuple(tag):
     m = VERSION.fullmatch(tag) if isinstance(tag, str) else None
     if not m:
         raise ValueError("Invalid preview version")
-    return tuple(map(int, m.groups()))
+    major, minor, patch, preview = m.groups()
+    return (int(major), int(minor), int(patch), int(preview) if preview is not None else 1000000)
 
 def select_release(releases, installed):
     current = version_tuple(installed)
@@ -26,12 +27,14 @@ def select_release(releases, installed):
         raise ValueError("Unexpected release list")
     candidates = []
     for item in releases:
-        if not isinstance(item, dict) or item.get("draft") is not False or item.get("prerelease") is not True:
+        if not isinstance(item, dict) or item.get("draft") is not False:
             continue
         tag = item.get("tag_name")
         try:
             key = version_tuple(tag)
         except ValueError:
+            continue
+        if item.get("prerelease") is not ("-dev." in tag):
             continue
         if key > current:
             candidates.append((key, item))
@@ -58,7 +61,7 @@ def select_release(releases, installed):
     return {"release": release["tag_name"], "size": size, "sha256": digest[7:]}
 
 def installed_release(info):
-    tag = info.get("preview_release")
+    tag = info.get("release_tag") or info.get("preview_release")
     if tag is None:
         # Legacy package metadata does not uniquely identify a published release.
         return None
