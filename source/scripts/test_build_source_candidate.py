@@ -36,6 +36,16 @@ class ManifestTests(unittest.TestCase):
         (self.root/"passphrase.dpapi").write_text("fixture")
         with self.assertRaisesRegex(ValueError,"secret"): inventory(self.root)
 
+    def test_windows_reserved_and_invalid_paths(self):
+        for name in ("NUL.txt", "dir/CON", "COM1.log", "aux.data", "LPT9.txt",
+                     "dir/COM¹.txt", "CONIN$", "PRN .txt", "bad?.txt", "bad<.txt",
+                     "bad\x00name", "dir/trailing.", "dir/trailing "):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                safe_rel(name)
+        for name in ("dir/console.txt", "COM10.log", "normal/auxiliary.py", "file-name.txt"):
+            with self.subTest(name=name):
+                self.assertEqual(safe_rel(name).as_posix(), name)
+
     def test_hash_lock_versions_exact(self):
         lock=self.root/"lock.txt"
         lock.write_text("demo==1.2 --hash=sha256:"+"a"*64+"\n")

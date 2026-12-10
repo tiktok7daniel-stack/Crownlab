@@ -57,9 +57,12 @@ class Bridge(QObject):
     @Slot(str, str, str)
     def request(self, rid, name, args_json):
         try:
-            args = json.loads(args_json or "[]")
-        except ValueError:
-            args = []
+            args = json.loads(args_json)
+            if not isinstance(args, list):
+                raise ValueError("Expected a JSON array")
+        except (ValueError, TypeError, RecursionError):
+            self.answered.emit(rid, json.dumps({"error": "Invalid request arguments: expected a JSON array."}))
+            return
         if name in self.actions:
             self.answered.emit(rid, self._wrap(lambda: self.actions[name](*args)))
         elif name in ("setup_check", "setup_locate_mumu", "setup_open_mumu", "setup_apply_display", "setup_auto_mumu", "setup_download_mumu", "setup_android_help"):

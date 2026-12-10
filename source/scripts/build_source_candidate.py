@@ -30,8 +30,18 @@ def digest(path):
 
 def safe_rel(name):
     p = PurePosixPath(name)
-    if p.is_absolute() or not p.parts or "\\" in name or any(x in (".", "..") or ":" in x or x.endswith((" ", ".")) for x in p.parts):
+    if p.is_absolute() or not p.parts or "\\" in name:
         raise ValueError("Unsafe path: " + name)
+    # Windows resolves device aliases even with an extension, and treats
+    # trailing spaces/dots and certain characters as unsafe path components.
+    reserved = {"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"}
+    reserved.update(prefix + digit for prefix in ("COM", "LPT") for digit in "123456789¹²³")
+    for part in p.parts:
+        stem = part.split(".", 1)[0].rstrip(" ").upper()
+        if (part in (".", "..") or part.endswith((" ", "."))
+                or any(c in '<>:"|?*' or ord(c) < 32 for c in part)
+                or stem in reserved):
+            raise ValueError("Unsafe Windows path: " + name)
     return p
 
 def reparse(path):

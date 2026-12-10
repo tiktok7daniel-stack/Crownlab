@@ -49,7 +49,7 @@ jobs:
           node-version: '24.12.0'
       - name: Test full manifest contracts
         working-directory: source/scripts
-        run: python -m unittest -v test_build_source_candidate test_package_config test_package_archive test_propose_windows_lock
+        run: python -m unittest -v test_build_source_candidate test_package_config test_package_archive test_propose_windows_lock test_bridge_request_contract
       - name: Build frontend from npm lock
         working-directory: source/web
         run: |
@@ -76,7 +76,7 @@ jobs:
           node preview-smoke.mjs
 
       - name: Resolve Windows wheel hashes (proposal only)
-        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'resolve-lock'
+        if: (github.event_name == 'push' && hashFiles('source/requirements-windows.lock') == '') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'resolve-lock')
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
@@ -86,6 +86,9 @@ jobs:
           python source/scripts/propose_windows_lock.py lock-review/resolution.json lock-review/requirements-windows.lock
           @('## Proposed Windows runtime lock (NOT APPROVED)', 'Review before committing to source/requirements-windows.lock.', '~~~text') | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           Get-Content lock-review/requirements-windows.lock | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          Write-Output 'BEGIN WINDOWS LOCK PROPOSAL (UNREVIEWED)'
+          Get-Content lock-review/requirements-windows.lock
+          Write-Output 'END WINDOWS LOCK PROPOSAL'
           '~~~' | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
       - name: Retain dependency proposal
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'resolve-lock'
