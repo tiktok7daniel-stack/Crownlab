@@ -1,0 +1,14 @@
+# Offline model acceptance — stage 2
+Date: 2026-12-10. Inspected Crownlab revision 50727e4a675724f198ffe2df50d61b5b27bf5ffc.
+
+Scope: independent, offline research only. No official game connection, memory reading, root changes, live model integration, training, or automated gameplay.
+
+## Evidence
+- Reviewed Crownlab firstlight_sim.py (blob 6d35ed7e038f99da266c718b92355b90ef701a3b) and model_manager.py (blob bdbd1896264266cf4f7e987a3310a31dcb61cbe8). The existing research candidate is FirstLight V4 General step 460. Upstream GitHub repository metadata reports Apache-2.0; its public checkpoints/General directory lists checkpoint-step-00000460.pt, 48,379,342 bytes, Git blob 3aeae2472796c2ff224cd423937fb38c7d211b45. Source: https://github.com/Jaasssoooonnnnn/FirstLight_CR/tree/main/checkpoints/General . This is repository metadata, not a local download, license audit of every asset, or verification of the checkpoint SHA-256.
+- Actual available environment: Linux, Python 3.13.5, torch 2.10.0+cpu, CUDA unavailable. A synthetic 2-input/2-output linear network with known weights returned [[2.0, 6.0]] for [[1.0, 2.0]] under torch.inference_mode. PASS: generic CPU inference only.
+- Re-ran the existing CRForge preflight fixture tests against the previously reconstructed files. git hash-object matched the module blob d15a4ec3d61b6e152765cc419d3101020a814c38 and test blob 20eee21fb7ec7312115dc2a4c1fc0666dc547929. python -m unittest discover -s tests -v: 6 tests passed in 0.026 s.
+- Actual preflight at the default configured research paths: Java and javac present; remaining 9 of 11 checks missing. No pinned table version found. headless_files_ready=false, visualizer_files_ready=false, model_visualizer_files_ready=false, runtime_verified=false. The CRForge and FirstLight path overrides are unset, and crforge_env and jpype are not installed in the available Python. No candidate engine/checkpoint found in the inspected research roots. This does not describe the owner's Windows PC.
+- The model file was not downloaded or loaded. No real model inference or simulated match was completed.
+
+## Gate result: BLOCKED
+Public listing and synthetic inference checks succeeded; the actual model acceptance gate is not passed. A reviewed local offline engine, authorized simulator data, compatible isolated runtime and the permitted model file are prerequisites. Do not equate public availability, a checksum, or synthetic inference with model compatibility, strength, or readiness. No production code, installer or release changed in this stage.
