@@ -82,5 +82,11 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-          & $csc /nologo /target:winexe /platform:anycpu /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /win32icon:source/src/qt_ui/assets/crownlab.ico /out:Crownlab.exe source/scripts/launcher/ClashFarmerLauncher.cs
-          if (!(Test-Path Crownlab.exe)) { throw 'Launcher missing' }
+          $launcher = (Resolve-Path 'source/scripts/launcher/ClashFarmerLauncher.cs').Path
+          $icon = (Resolve-Path 'source/src/qt_ui/assets/crownlab.ico').Path
+          $output = Join-Path $PWD 'Crownlab-branded-test.exe'
+          & $csc /nologo /target:winexe /platform:anycpu /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/win32icon:$icon" "/out:$output" $launcher
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $output -PathType Leaf)) { throw 'Launcher compilation failed' }
+          $pe = [IO.File]::ReadAllBytes($output)
+          if ($pe.Length -lt 2 -or $pe[0] -ne 77 -or $pe[1] -ne 90) { throw 'Launcher is not a Windows PE' }
+          Write-Host 'PASS: branded Windows launcher compiled.'
