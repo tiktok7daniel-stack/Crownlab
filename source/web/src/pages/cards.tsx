@@ -1,4 +1,6 @@
 import { Fragment, type ReactNode, useMemo, useState } from "react"
+import { toast } from "sonner"
+import { call, inApp } from "@/lib/bridge"
 import { Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -33,12 +35,13 @@ export default function Cards() {
         </div>
         <Seg label="Card type" value={kind} set={(v) => setKind(v as typeof kind)} items={KINDS.map((k) => ({ k, n: k === "all" ? "All" : k === "hero" ? "Champions" : `${k[0].toUpperCase()}${k.slice(1)}s` }))} />
         <Seg label="Card form" value={form} set={(v) => setForm(v as typeof form)} items={FORMS as unknown as { k: string; n: string }[]} />
-        <span className="ml-auto text-[12.5px] tabular text-muted-foreground">{list.length} cards</span>
+        <span aria-live="polite" className="ms-auto text-[12.5px] tabular text-muted-foreground">{loading && !data ? "Loading cards…" : `${list.length} cards`}</span>
+        {(q || kind !== "all" || form !== "all") && <Button variant="ghost" size="sm" onClick={() => { setQ(""); setKind("all"); setForm("all") }}>Clear filters</Button>
       </div>
       {error ? <ErrorState error={error} retry={reload} /> : loading && !data ? <Loading rows={6} /> : list.length === 0 ? <Empty title="No card matches">Try another name or filter.</Empty> : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-x-3 gap-y-4">
           {list.map((c) => (
-            <button key={c.key} type="button" onClick={() => setOpen(c)}
+            <button key={c.key} type="button" aria-label={`View ${c.name} details`} onClick={() => setOpen(c)}
               className="group flex flex-col items-center rounded-xl p-2 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
               <CardArt file={c.file} name={c.name} cost={c.cost} art={c.forms[0]?.art} size={84}
                 className="transition-transform duration-150 group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0" />
@@ -79,7 +82,7 @@ function FormSupport({ forms, champion }: { forms: Form[]; champion: boolean }) 
     ["Models", (f) => f.models == null ? cell("–", "idle") : cell(f.models.length ? `${f.models.length} trained` : "None", f.models.length ? "good" : "idle", f.models.join("\n") || "No model was trained with this form")],
   ]
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-0 space-y-1.5 overflow-x-auto">
       <table className="w-full text-[12.5px]">
         <thead><tr><th className="sr-only">Question</th>{forms.map((f) => <th key={f.variant} className="px-2 pb-1 text-center text-[11.5px] font-medium text-muted-foreground">{FORM_NAME[f.variant]}</th>)}</tr></thead>
         <tbody>{rows.map(([k, fn]) => <tr key={k} className="border-t border-border/60"><th scope="row" className="py-1.5 pr-2 text-left font-normal text-muted-foreground">{k}</th>{forms.map((f) => <Fragment key={f.variant}>{fn(f)}</Fragment>)}</tr>)}</tbody>
@@ -104,7 +107,7 @@ function CardDetail({ c, conflicts }: { c: CardRow; conflicts: { field: string; 
         <SheetDescription>{c.tags.map((x) => x.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/ ([A-Z])/g, (_, l: string) => ` ${l.toLowerCase()}`)).join(" · ") || KIND_NAME[c.kind] || c.kind}</SheetDescription>
       </SheetHeader>
       <div className="space-y-6 px-6 pb-8">
-        <div className="flex justify-center gap-4 rounded-xl bg-muted/50 py-5">
+        <div className="flex flex-wrap justify-center gap-4 rounded-xl bg-muted/50 py-5">
           {c.forms.map((f) => (
             <div key={f.variant} className="flex flex-col items-center gap-2">
               <CardArt file={f.picture} name={c.name} cost={c.cost} variant={f.variant} exact={f.exact} verified={f.verified} art={f.art} size={86} />
@@ -115,7 +118,7 @@ function CardDetail({ c, conflicts }: { c: CardRow; conflicts: { field: string; 
         <FormSupport forms={c.forms} champion={c.rarity === "Champion"} />
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[13px]">
           {rows.filter(([, v]) => v != null && v !== "").map(([k, v]) => (
-            <div key={k} className="contents"><dt className="text-muted-foreground">{k}</dt><dd className="text-right tabular font-medium">{v}</dd></div>
+            <div key={k} className="contents"><dt className="text-muted-foreground">{k}</dt><dd className="break-words text-right tabular font-medium">{v}</dd></div>
           ))}
         </dl>
         {c.cost_by_version && <Panel className="p-3 text-[12.5px]">Elixir by game version: {Object.entries(c.cost_by_version).map(([v, n]) => `${v}: ${n}`).join(" · ")}</Panel>}
@@ -126,7 +129,7 @@ function CardDetail({ c, conflicts }: { c: CardRow; conflicts: { field: string; 
           </div>
         )}
         <div className="flex flex-wrap gap-1.5"><Pill>{c.version}</Pill><Pill title={c.source}>Source</Pill></div>
-        <Button variant="outline" className="w-full" onClick={() => navigator.clipboard?.writeText(String(c.id))}>Copy card ID</Button>
+        <Button variant="outline" className="w-full" disabled={c.id == null} onClick={async () => { try { if (inApp()) { const r = await call<{ok?: boolean; error?: string}>("copy", String(c.id)); if (r?.error || r?.ok === false) throw new Error(r.error || "Copy failed.") } else { await navigator.clipboard.writeText(String(c.id)) } toast.success("Card ID copied") } catch (e) { toast.error(String(e)) } }}>Copy card ID</Button>
       </div>
     </>
   )
