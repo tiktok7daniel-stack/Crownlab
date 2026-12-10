@@ -360,20 +360,30 @@ function Shown({ page, children }: { page: string; children: React.ReactNode }) 
   return <>{children}</>
 }
 
-type UpdateInfo = { packaged: boolean; available: boolean; count?: number; changes?: string[]; new_version?: string; rebuild?: boolean; why?: string }
+type UpdateInfo = { packaged: boolean; available: boolean; count?: number; changes?: string[]; new_version?: string; rebuild?: boolean; why?: string; channel?: string; check_state?: string; remote_available?: boolean; version?: string; download_size?: number; auto_apply?: boolean }
 
-/** Update from the folder this copy was built from (royale.updater): checked on start and every 10 minutes. */
+/** Check private GitHub preview metadata on startup and every minute. Local developer mode is separate. */
 function UpdateButton() {
   const { app } = useApp()
   const [info, setInfo] = useState<UpdateInfo | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     if (!app) return
-    const check = () => call<UpdateInfo>("update_status").then(setInfo).catch(() => {})
+    const check = () => call<UpdateInfo>("update_status").then(setInfo).catch(() => setInfo(null))
     const first = window.setTimeout(check, 2500)
-    const id = window.setInterval(check, 600_000)
+    const id = window.setInterval(check, 60_000)
     return () => { window.clearTimeout(first); window.clearInterval(id) }
   }, [app])
+  if (app && info?.channel === "github-preview") {
+    const label = info.remote_available ? "New release" : info.check_state === "current" ? "Up to date" : "Check updates"
+    const open = () => {
+      if (info.why) toast.message(info.why)
+      call<{ ok?: boolean; error?: string }>("open_update_releases").then(r => {
+        if (!r?.ok) toast.error(r?.error ?? "Could not open GitHub Releases.")
+      }).catch(e => toast.error(String(e)))
+    }
+    return <button type="button" className="crown-update" onClick={open} title={info.why}><Download className="size-3.5" />{label}</button>
+  }
   if (!info?.packaged || !(info.available || info.rebuild)) return <span>Screen-only AI</span>
   const apply = () => {
     if (!info.available) { toast.warning(info.why ?? "This update needs a full rebuild."); return }

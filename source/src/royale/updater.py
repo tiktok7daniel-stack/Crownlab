@@ -49,7 +49,8 @@ def status():
            "available": False, "changes": [], "count": 0, "rebuild": False}
     source, branch = info.get("source"), info.get("branch")
     if not source or not Path(source, ".git").exists():
-        return {**out, "why": "The source folder this copy was built from is not on this PC."}
+        from royale import github_release_check
+        return github_release_check.status(info)
     try:
         latest = _git(source, "rev-parse", f"refs/heads/{branch}")
         installed = info.get("commit", "")

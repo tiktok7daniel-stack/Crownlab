@@ -43,7 +43,7 @@ class Bridge(QObject):
             self.open_workbench, self.copy, self.set_theme, self.perf, self.page_shown, self.page_ready,
             self.toast, self.win_state, self.win_min, self.win_max, self.win_fullscreen, self.win_close,
             self.win_move, self.win_resize, self.crforge_open, self.crforge_place, self.crforge_command,
-            self.crforge_close, self.crforge_status, self.update_apply)}
+            self.crforge_close, self.crforge_status, self.update_apply, self.open_update_releases)}
         self._first_shown = False
         self.timer = QTimer(self)
         self.timer.setInterval(1000)
@@ -180,6 +180,12 @@ class Bridge(QObject):
         from PySide6.QtCore import QTimer
         QTimer.singleShot(0, self.w.close)               # after this answer has gone back to the page
         return {"ok": True}
+
+    def open_update_releases(self):
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+        from royale.github_release_check import RELEASES_URL
+        return {"ok": bool(QDesktopServices.openUrl(QUrl(RELEASES_URL)))}
 
     def update_apply(self):
         """Hand the update to its own process (royale.updater), then close: it opens Crownlab again when done."""

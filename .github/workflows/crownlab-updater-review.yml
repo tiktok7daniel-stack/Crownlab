@@ -1,0 +1,101 @@
+name: Crownlab GitHub updater review
+on:
+  push:
+    branches: [codex/github-update-bootstrap]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      # Only UI files are needed. Do not initialize or enumerate legacy submodules.
+      - name: Fetch UI source without legacy submodules
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:GH_TOKEN"))
+          Write-Output "::add-mask::$auth"
+          $env:GIT_CONFIG_COUNT = '1'
+          $env:GIT_CONFIG_KEY_0 = 'http.https://github.com/.extraheader'
+          $env:GIT_CONFIG_VALUE_0 = "AUTHORIZATION: basic $auth"
+          $env:GIT_LFS_SKIP_SMUDGE = '1'
+          try {
+            git init
+            git remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
+            git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 --filter=blob:none origin $env:GITHUB_SHA
+            git sparse-checkout init --no-cone
+            git sparse-checkout set --no-cone '/source/web/' '/source/assets/royale/card_intel.json' '/source/assets/royale/card_forms.json' '/source/assets/royale/display/manifest.json' '/source/scripts/incremental_ui.py' '/source/scripts/test_incremental_ui.py' '/source/scripts/installer/' '/source/src/qt_ui/assets/' '/source/scripts/launcher/' '/source/src/royale/github_release_check.py' '/source/src/royale/updater.py' '/source/src/royale/__init__.py' '/source/src/qt_ui/web/bridge.py' '/source/tests/test_github_release_check.py'
+            git -c submodule.recurse=false checkout --detach FETCH_HEAD
+            if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Unexpected checkout commit' }
+          } finally {
+            Remove-Item Env:GIT_CONFIG_COUNT, Env:GIT_CONFIG_KEY_0, Env:GIT_CONFIG_VALUE_0, Env:GH_TOKEN -ErrorAction SilentlyContinue
+          }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: source/web/package-lock.json
+      - name: Test incremental packaging
+        working-directory: source/scripts
+        run: python -m unittest -v test_incremental_ui
+      - name: Save committed UI baseline
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:GH_TOKEN"))
+          Write-Output "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" archive --format=zip --output=baseline.zip HEAD source/web/dist
+          if ($LASTEXITCODE -ne 0) { throw 'Could not archive committed UI baseline' }
+          Expand-Archive baseline.zip baseline
+      - name: Build UI only
+        working-directory: source/web
+        run: |
+          npm ci
+          npm run build
+      - name: Offline browser smoke test
+        working-directory: source/web
+        run: |
+          npx playwright install chromium
+          node preview-smoke.mjs
+      - name: Verify incremental UI against committed baseline
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          python source/scripts/incremental_ui.py baseline/source/web/dist source/web/dist crownlab-ui-delta.zip
+          Get-FileHash crownlab-ui-delta.zip -Algorithm SHA256
+          Write-Output 'Unsigned review delta only; not published or installed.'
+      - name: Compile and verify installer shortcuts with synthetic payload
+        shell: pwsh
+        run: ./source/scripts/installer/smoke.ps1
+      - name: Compile branded Windows launcher
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+          $launcher = (Resolve-Path 'source/scripts/launcher/ClashFarmerLauncher.cs').Path
+          $icon = (Resolve-Path 'source/src/qt_ui/assets/crownlab.ico').Path
+          $output = Join-Path $PWD 'Crownlab-branded-test.exe'
+          & $csc /nologo /target:winexe /platform:anycpu /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/win32icon:$icon" "/out:$output" $launcher
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $output -PathType Leaf)) { throw 'Launcher compilation failed' }
+          $pe = [IO.File]::ReadAllBytes($output)
+          if ($pe.Length -lt 2 -or $pe[0] -ne 77 -or $pe[1] -ne 90) { throw 'Launcher is not a Windows PE' }
+          Write-Host 'PASS: branded Windows launcher compiled.'
+      - name: Test release discovery without network or credentials
+        shell: pwsh
+        working-directory: source/tests
+        run: |
+          $env:PYTHONPATH = (Resolve-Path '../src').Path
+          python -m unittest -v test_github_release_check
+          python -m py_compile ../src/royale/updater.py ../src/qt_ui/web/bridge.py
