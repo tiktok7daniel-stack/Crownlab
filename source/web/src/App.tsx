@@ -417,7 +417,9 @@ function UpdateButton() {
     return () => { window.clearTimeout(first); window.clearInterval(id) }
   }, [app])
   if (app && info?.channel === "github-preview") {
-    const label = info.remote_available ? "New release" : info.check_state === "current" ? "Up to date" : "Check updates"
+    const label = info.remote_available
+      ? info.auto_apply && info.new_version ? `Update to ${info.new_version}` : "New release"
+      : info.check_state === "current" ? "Up to date" : "Check updates"
     const open = () => {
       if (info.auto_apply && info.remote_available && info.new_version) {
         if (!window.confirm("Install " + info.new_version + "? Crownlab will close, verify the update and restart.")) return
