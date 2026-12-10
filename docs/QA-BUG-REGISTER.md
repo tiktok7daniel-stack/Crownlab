@@ -96,3 +96,8 @@ Pinned Core d8b51c61a28e6f58e5f072f030ce88c5c36819f3, UI 40b8313ec23bb4c055c3664
 | QA-015 | FAIL — locally executed validate_package accepts synthetic stage without BUILD-MANIFEST.json | Trusted manifest/source identity and full extracted hash verification before activation |
 
 Local excerpt tests 7 cases / 5 pass / 2 fail; not complete module execution. Full snapshot runner CI 48553808963 is separate evidence; see QA-TEST-EVIDENCE.md for its actual status. All scoped PASS results retain native/integration gates. No formal release closure.
+
+
+### Windows snapshot confirmation (run 48553808963)
+
+Independent rerun on full copied source files confirmed QA-001/002/003/004/007/008/009/010/011/012/014 PASS in scoped regressions. QA-013 independently validated in Agent 04 CI; separate QA harness passed in PowerShell 7, failed before assertions in 5.1 due to its own default parameter; harness corrected, not a product bug. QA-005 remains blocked and QA-006/015 are reproduced FAIL. Thus 12 scoped PASS, 3 unresolved release gates (5,6,15); all native/integration gates remain open. No formal closure based solely on separate snapshots. See QA-TEST-EVIDENCE.md for exact log and subsequent rerun.
