@@ -51,3 +51,66 @@
 - Merge gate: compile and browser suites green; review visual screenshots; run real authorized Windows/MuMu tests; compare current development head and resolve any overlapping App.tsx or UI changes jointly. Do not merge or publish before gate is satisfied.
 
 Status: **PARTIAL / REVIEW ONLY**. No production readiness, full visual parity, native integration or complete all-page acceptance claim.
+
+
+## Phase II — independent QA corrections and additional UI review
+
+Starting point: 4ce7727671559b1c90139b37827c114351298438. Agent 03 reports read at independent-qa head 9604aaf99b75f8781bb4968b9bb21575b0b05825: QA-BUG-REGISTER.md, QA-TEST-EVIDENCE.md, QA-INTEGRATION-HANDOFF.md.
+
+| Finding | Implemented correction | Verification / disposition |
+|---|---|---|
+| QA-001 | Client handshake deadline 10 s; ordinary requests 30 s; named long-running setup/scan/update/job-start operations 300 s. Timers and map entries removed on result, deadline or synchronous dispatch failure. HTTP requests bounded and aborted on timeout. Late/duplicate replies ignored; failed handshake permits a fresh attempt. No automatic mutation retry. | PASS in isolated exact-source tests; real Qt/Windows closure pending Agent 03 retest. |
+| QA-002 | Safely parse response envelopes, reject malformed JSON/null/arrays/missing data/invalid error, handle HTTP errors, isolate malformed push callbacks. | PASS in isolated exact-source tests; actual Qt retest pending. |
+| QA-007 | Shared per-section JobPolling store, one client-side poll in flight across remounts, generation/job ID/sequence validation, monotonic event cursor, deduplicated capped logs, terminal state protection, duplicate start guard, scoped errors. Hook subscribes/unsubscribes; timer stops when unmounted. | PASS in six isolated tests; actual React/Qt lifecycle integration pending. |
+| Additional stale state | Coalesced AppState refreshes, revision guard against later pushed state, timestamp comparison only when both values exist (current Python state has no t field). useCall results scoped to current method/arguments. Performance samples serialized. | Code reviewed against current Python contract; full UI testing pending. |
+
+Timeout does not cancel a running native operation. Agent 01 must verify operation duration and cancellation/idempotency contracts, especially native file dialogs and automatic setup; do not retry an uncertain mutation without reading status. Client polling serialization cannot guarantee a server-side operation has stopped after its deadline. No Backend or release implementation changed.
+
+### Additional frontend work
+
+- Match history: atlas pp. 14, 28, 68, 89 reviewed again; compact heading/toolbar, accessible result/period filters, draw count and denominator, unknown outcome labeling, explicit refresh and pending/confirmed export.
+- Device: account-scoped setup check, connection/status errors, disable selection when account missing/session active or browser-only, long paths wrap, correct misleading screen-only statement.
+- Overview: responsive statistics and recent sessions, readiness respects backend can_start, Setup navigation.
+- Live: loading state, native action error feedback, wrap long status and decisions.
+- Settings: responsive preference rows, hotkeys and paths, error retry.
+- Cards: filter reset, result count and responsive detail sheet, real clipboard confirmation.
+- AI Models: verify returned selected model before navigation, pending and disabled controls, wrap model cards.
+- Replay analysis / session history / evidence / performance: explicit loading and empty states, confirmed export/test-case path, filters, responsive navigation and tables, serialized samples.
+- Shared Panel, Section, Seg and DataTable: min-width and wrapping, keyboard arrow/Home/End navigation (including RTL), scroll region focus, row Enter/Space and selected state, error announcements.
+- Existing hidden/redirected FirstLight and CRForge pages are not re-enabled or redesigned; shared polling and common components cover their existing integrations. Atlas does not provide authoritative visual layouts for all Crownlab-specific laboratory pages; preserve Crownlab visual identity. Complete native visual matching remains open.
+- No new production fake data or controls; synthetic data is confined to browser/unit tests.
+
+### Executed exact-source evidence
+
+Local environment: Linux, Node 22.16.0, TypeScript 5.8.3 (local compiler, not locked project compiler). Git blob SHA matches:
+- bridge.ts: 7d788a2da93067796a012a572b2d520eff920b66
+- job-polling.ts: b424848d5865990d1135bee9efd3b8e0133e2ff2
+- tests/bridge.test.mjs: ecff3494086143f34e1be29c966c7c87a8c2b27f
+- tests/job-polling.test.mjs: 1d8007354ae104b204ddb992453e4f63272b3d5e
+- deck-workspace.ts: 5698e433334aacf3de32b962f68ffa5c73cda313
+- tests/deck-workspace.test.mjs: 2028c75b9394ef2fd3fdb37c2f8451c54d29bb39
+- Agent 03 original source/scripts/qa/bridge-regression.cjs: 399ca9ca31abf257bbb1ebba737d100cca7a4b2e (read from QA branch; not copied into product branch).
+
+Commands executed against byte-matching local source:
+```text
+tsc --strict --noEmit --target ES2022 --module esnext src/lib/bridge.ts src/lib/job-polling.ts
+Exit 0
+node --experimental-strip-types --test tests/*.test.mjs
+17 tests / 17 PASS / 0 FAIL (6 bridge + 6 polling + 5 deck)
+node source/scripts/qa/bridge-regression.cjs
+PASS valid reply resolves
+PASS malformed reply rejects without escaping signal callback
+PASS missing reply has a bounded timeout
+Exit 0
+```
+No real Qt/Windows/game/installer test is implied. Agent 03 should independently rerun against the pinned integrated candidate.
+
+### Dedicated CI coordination with Agent 01
+
+New standalone `.github/workflows/crownlab-ui-review.yml` on UI branch only. It has read-only contents permission, exact branch filter and job guard. It does not alter existing build/release workflows, installer, updater, signing, production configuration or main. It builds from pinned source with sparse authenticated checkout (no legacy submodules/LFS smudge), locked npm dependencies, tsc, React build, regression tests, Chromium smoke, responsive and accessibility checks. It builds the previous Phase I commit separately to generate visual comparison baselines, compares actual candidate screenshots against that prior implementation, and retains browser renders/diffs and reports. The PDF atlas is a manual design reference, not the automated pixel baseline; intended visual changes still require explicit review. Artifact retention is one day; quota restrictions can block download. Browser fixture results do not prove native Windows/Qt/MuMu behavior.
+
+Initial run 48548976571 (87d3d8448b48068327f42c06e5eec6171f8920ea) confirmed exact checkout and npm ci succeeded but tsc failed TS1005 at Cards line 40. Fixed missing JSX closing brace in 2e3be5922042fde4d40726b1b6d2e52038ed430f. Subsequent workflow refinements keep independent tests running after unrelated failures and preserve distinct screenshots/reports. Latest pre-handoff candidate 6c25eb8718bb23b81351baaa6f383a3074e299a4, run 48549544453 pending at inspection; no full compilation/build/visual/browser PASS claimed until exact run evidence is available.
+
+Agent 01: review branch-only CI contract and keep it separate from production workflows. Do not copy UI branch into main or produce release until exact candidate compile/functional tests, visual review and actual Windows/Qt/MuMu acceptance pass. Agent 03: rerun original regressions plus new tests, review stale request semantics and report closure independently. Native screenshots against atlas still required. No direct conversation channel to either agent; this file is the shared coordination mechanism.
+
+**Phase II status: PARTIAL / QA FIXES LOCALLY VERIFIED / INTEGRATION REVIEW REQUIRED.**
