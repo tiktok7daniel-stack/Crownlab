@@ -40,3 +40,16 @@ if ($LASTEXITCODE -ne 0) { throw 'CRForge import failed' }
 if ($LASTEXITCODE -ne 0) { throw 'Offline smoke failed' }
 ```
 Require an actual completed battle, backend=crforge, positive tick count and finite timing, with no engine fallback. Run under a bounded external timeout and stop only the owned test process if necessary. This tests offline simulator operation only, not the official game. Native window lifecycle remains a separate gate.
+
+## Stage 3 — public dependency provisioning
+- Reviewed upstream https://github.com/voonhous/crforge at candidate revision 983fe2225a092d24d41e5be51a4f12d998a67ea1 (Apache-2.0, data lock version 17.456.261210). The latest upstream candidate is not yet verified compatible with our older Crownlab adapter.
+- Added source/scripts/prepare_crforge_research.py. Plan mode is read-only. Explicit --prepare clones the public pinned source into a separate directory and uses upstream uv.lock to provision Python 3.12 and crforge-env. It checks revision, license, lock, and Python import; no model weights are fetched. Existing unrelated directories/modified checkouts are refused, not reset.
+- Upstream documents Java 21, uv and Gradle wrapper; its game-data repository is private and the open-source repo does not ship game tables. The optional --build path requires an explicitly supplied authorized local source and an installed JDK 21. It never uses the game CDN or private data repository. The build targets are for the local simulator only, not Crownlab EXE. Source: https://github.com/voonhous/crforge/blob/983fe2225a092d24d41e5be51a4f12d998a67ea1/docs/game-tables.md and python/README.md.
+- This session cannot directly provision the Windows PC. A direct git ls-remote in the available Linux environment failed DNS resolution for github.com. No actual source clone, uv install, simulator build or battle is claimed. No published release.
+
+From the Windows checkout (after installing Git and uv from their official sources if missing):
+```powershell
+python source/scripts/prepare_crforge_research.py
+python source/scripts/prepare_crforge_research.py --prepare
+```
+For the optional standalone engine build, provide an authorized local data source and existing Java 21 JDK via the script arguments --local-assets and --java-home with --build. Review the upstream source and dependency policy first. Set CROWNLAB_RESEARCH_ROOT in the local launch environment to the reported research root (existing individual overrides take precedence). Do not change global settings or run the Crownlab installer. Validate real offline engine and UI compatibility separately before recording success.
