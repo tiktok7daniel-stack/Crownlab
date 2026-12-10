@@ -21,6 +21,21 @@ try {
     assert.equal(await page.getByRole('button', { name: 'FirstLight', exact: true }).count(), 0);
     assert.equal(await page.getByRole('button', { name: 'CRForge', exact: true }).count(), 0);
   }
+  await page.goto('http://127.0.0.1:4173/#/settings');
+  await page.getByRole('heading', { name: 'Settings', exact: true }).waitFor();
+  const motion = page.getByRole('radiogroup', { name: 'Motion', exact: true });
+  await motion.getByRole('radio', { name: 'Reduced', exact: true }).click();
+  assert.equal(await page.locator('html').getAttribute('data-motion'), 'reduced');
+  const notice = page.getByRole('switch', { name: 'Notice when a session ends', exact: true });
+  const initialNotice = await notice.getAttribute('aria-checked');
+  await notice.click();
+  const changedNotice = await notice.getAttribute('aria-checked');
+  assert.notEqual(changedNotice, initialNotice);
+  assert.equal(await page.getByRole('switch', { name: 'Full screen', exact: true }).isDisabled(), true);
+  await page.reload();
+  await notice.waitFor();
+  assert.equal(await notice.getAttribute('aria-checked'), changedNotice);
+  assert.equal(await page.locator('html').getAttribute('data-motion'), 'reduced');
   assert.deepEqual(errors, []);
   console.log('Offline navigation smoke test passed.');
 } finally {
