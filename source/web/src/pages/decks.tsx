@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 import { Copy, Heart, Link2, Plus, Search, Trash2, Play as PlayIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -13,6 +13,7 @@ import { useApp } from "@/lib/app-state"
 import { ACTIVE, DRAFT, editDeck, readDeckValue, type DeckDraft } from "@/lib/deck-workspace"
 import { usePlayLanguage } from "@/lib/play-language"
 import { call } from "@/lib/bridge"
+import { requireOk, requireDeckActivation, copyConfirmed } from "@/lib/action-confirmation"
 import { useCall } from "@/lib/use-call"
 import type { Deck } from "@/lib/types"
 import type { PageKey } from "@/lib/nav"
@@ -81,7 +82,7 @@ export default function Decks({ go }: { go: (p: PageKey) => void }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Seg label={t("Deck sections", "أقسام الديكات")} value={section} set={setSection}
           items={[{ k: "mine", n: t("My Deck", "ديكاتي") }, { k: "best", n: t("Best decks", "أفضل الديكات") }]} />
-        <Button size="sm" variant="outline" onClick={() => setImporting(true)}><Link2 />{t("Paste Deck", "الصق ديك")}</Button>
+        <Button size="sm" variant="outline" disabled={!app} title={!app ? "Import is available in the desktop app." : undefined} onClick={() => setImporting(true)}><Link2 />{t("Paste Deck", "الصق ديك")}</Button>
       </div>
       {section === "mine" && <>
         {restored && <div role="status" className="crown-draft-notice rounded-xl border p-4">
@@ -163,10 +164,16 @@ export default function Decks({ go }: { go: (p: PageKey) => void }) {
 function DeckActions({ d, reload, go }: { d: Deck; reload: () => void; go: (p: PageKey) => void }) {
   const { app, refresh } = useApp()
   const { t } = usePlayLanguage()
-  const playable = d.support.level === "Fully Supported" || d.support.level === "Experimentally Supported"
-  const run = async (name: string, ...args: unknown[]) => {
-    try { return await call<{ error?: string; note?: string; deck?: string; deck_set?: boolean }>(name, ...args) } catch (e) { toast.error((e as Error).message) }
+  const [pending, setPending] = useState(false)
+  const pendingRef = useRef(false)
+  const perform = async (action: () => Promise<void>) => {
+    if (pendingRef.current) return
+    pendingRef.current = true
+    setPending(true)
+    try { await action() } catch (e) { toast.error((e as Error).message) }
+    finally { pendingRef.current = false; setPending(false) }
   }
+  const playable = d.support.level === "Fully Supported" || d.support.level === "Experimentally Supported"
   const sources = [d.source, ...(d.also_in ?? [])].map((s) => SOURCE[s] ?? s)
   return (
     <Panel className="gap-4">
@@ -179,7 +186,7 @@ function DeckActions({ d, reload, go }: { d: Deck; reload: () => void; go: (p: P
             <span>{d.archetype}</span>
           </div>
         </div>
-        <IconAction label={d.favorite ? "Remove from favourites" : "Add to favourites"} onClick={async () => { await run("deck_favorite", d.id, !d.favorite); reload() }}>
+        <IconAction label={d.favorite ? "Remove from favourites" : "Add to favourites"} disabled={!app || pending} onClick={() => void perform(async () => { requireOk(await call("deck_favorite", d.id, !d.favorite)); reload() })}>
           <Heart className={d.favorite ? "fill-[var(--gold)] text-[var(--gold)]" : ""} />
         </IconAction>
       </div>
@@ -189,16 +196,14 @@ function DeckActions({ d, reload, go }: { d: Deck; reload: () => void; go: (p: P
           {sources.map((s) => <Pill key={s}>{s}</Pill>)}
           {d.check.notes.length > 0 && <Pill tone="warn" title={d.check.notes.join("\n")}>Form not verified</Pill>}
         </div>
-        <IconAction label="Copy deck link" onClick={async () => { await (app ? run("copy", d.copy_url) : navigator.clipboard?.writeText(d.copy_url)); toast.success("Deck link copied") }}><Copy /></IconAction>
-        {d.source === "custom" && <IconAction label="Delete this deck" onClick={async () => { await run("deck_delete", d.id); reload() }}><Trash2 /></IconAction>}
-        <Button size="sm" onClick={async () => {
-          const result = app ? await run("use_deck", d.id) : null
-          if (app && (!result || result.error)) return
-          if (app) localStorage.removeItem(ACTIVE)
-          else localStorage.setItem(ACTIVE, JSON.stringify({ name: d.name, cards: d.cards, playable: false }))
+        <IconAction label="Copy deck link" disabled={pending || !d.copy_url} onClick={() => void perform(async () => { await copyConfirmed(d.copy_url, app ? text => call("copy", text) : navigator.clipboard?.writeText.bind(navigator.clipboard), app); toast.success("Deck link copied") })}><Copy /></IconAction>
+        {d.source === "custom" && <IconAction label="Delete this deck" disabled={!app || pending} onClick={() => { if (window.confirm("Delete this saved deck?")) void perform(async () => { requireOk(await call("deck_delete", d.id)); reload() }) }}><Trash2 /></IconAction>}
+        <Button size="sm" disabled={!app || pending} onClick={() => void perform(async () => {
+          requireDeckActivation(await call("use_deck", d.id))
+          localStorage.removeItem(ACTIVE)
           refresh()
           go("play")
-        }}><PlayIcon />{t("Use", "استخدم")}</Button>
+        })}><PlayIcon />{t("Use", "استخدم")}</Button>
         {!playable && (
           <Button size="sm" variant="outline" onClick={() => go("models")}>{t("Model compatibility", "توافق الموديل")}</Button>
         )}
@@ -207,10 +212,10 @@ function DeckActions({ d, reload, go }: { d: Deck; reload: () => void; go: (p: P
   )
 }
 
-function IconAction({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+function IconAction({ label, onClick, children, disabled }: { label: string; onClick: () => void; children: React.ReactNode; disabled?: boolean }) {
   return (
     <Tooltip><TooltipTrigger asChild>
-      <Button variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-foreground" onClick={onClick} aria-label={label}>{children}</Button>
+      <Button variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-foreground" onClick={onClick} disabled={disabled} aria-label={label}>{children}</Button>
     </TooltipTrigger><TooltipContent>{label}</TooltipContent></Tooltip>
   )
 }
@@ -220,31 +225,34 @@ function ImportDialog({ open, onOpenChange, onSaved }: { open: boolean; onOpenCh
   const [link, setLink] = useState("")
   const [name, setName] = useState("")
   const [err, setErr] = useState("")
+  const [saving, setSaving] = useState(false)
+  const savingRef = useRef(false)
   const valid = useMemo(() => link.trim().length > 10, [link])
   const save = async () => {
-    setErr("")
+    if (savingRef.current) return
+    savingRef.current = true; setSaving(true); setErr("")
     try {
-      const r = await call<{ error?: string }>("deck_import", link, name)
-      if (r.error) { setErr(r.error); return }
+      requireOk(await call("deck_import", link, name), "Deck import was not confirmed.")
       toast.success(t("Deck saved in My decks", "الديك اتحفظ في ديكاتي"))
       onOpenChange(false); setLink(""); setName(""); onSaved()
     } catch (e) { setErr((e as Error).message) }
+    finally { savingRef.current = false; setSaving(false) }
   }
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={next => { if (!savingRef.current) onOpenChange(next) }}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t("Import a deck", "استورد ديك")}</DialogTitle>
           <DialogDescription>{t("Paste a Clash Royale deck link or 8 card IDs.", "الصق رابط ديك من اللعبة أو أرقام ٨ كروت.")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          <Input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://link.clashroyale.com/…" aria-label="Deck link" aria-invalid={Boolean(err)} />
-          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name (optional)" aria-label="Deck name" />
+          <Input disabled={saving} value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://link.clashroyale.com/…" aria-label="Deck link" aria-invalid={Boolean(err)} />
+          <Input disabled={saving} value={name} onChange={(e) => setName(e.target.value)} placeholder="Name (optional)" aria-label="Deck name" />
           {err && <p className="text-[12.5px] text-destructive" role="alert">{err}</p>}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>{t("Cancel", "إلغاء")}</Button>
-          <Button disabled={!valid} onClick={save}>{t("Save deck", "احفظ الديك")}</Button>
+          <Button disabled={saving} variant="outline" onClick={() => onOpenChange(false)}>{t("Cancel", "إلغاء")}</Button>
+          <Button disabled={!valid || saving} onClick={save}>{t("Save deck", "احفظ الديك")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

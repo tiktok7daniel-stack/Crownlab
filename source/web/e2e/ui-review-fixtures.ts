@@ -27,9 +27,9 @@ const fixture: Record<string, unknown> = {
 }
 export async function installReviewFixtures(page: Page) {
   await page.addInitScript(names => {
-    localStorage.setItem("cf-motion", "reduced")
-    localStorage.setItem("cf-theme", "light")
-    localStorage.setItem("crownlab-active-deck", JSON.stringify({name:"Visual fixture", cards:names, playable:false}))
+    if (localStorage.getItem("cf-motion") === null) localStorage.setItem("cf-motion", "reduced")
+    if (localStorage.getItem("cf-theme") === null) localStorage.setItem("cf-theme", "light")
+    if (localStorage.getItem("crownlab-active-deck") === null) localStorage.setItem("crownlab-active-deck", JSON.stringify({name:"Visual fixture", cards:names, playable:false}))
   }, fixtureNames)
   await page.route("**/files/fixture/card.svg", route => route.fulfill({
     contentType:"image/svg+xml",

@@ -49,3 +49,58 @@ test("Cards reset and device actions reflect offline status", async ({ page }) =
   await expect(page.getByRole("button",{name:"Choose emulator"})).toBeDisabled()
   await expect(page.getByText("Desktop device selection is unavailable in the browser preview.")).toBeVisible()
 })
+
+test("Preferences survive reload and route change", async ({ page }) => {
+  await page.goto("/#/settings")
+  await page.getByRole("radiogroup",{name:"Theme"}).getByRole("radio",{name:"Dark",exact:true}).click()
+  await page.getByRole("radiogroup",{name:"Text size"}).getByRole("radio",{name:"Large",exact:true}).click()
+  await page.getByRole("radiogroup",{name:"Deck layout"}).getByRole("radio",{name:"2 rows",exact:true}).click()
+  await page.getByRole("radiogroup",{name:"Time format"}).getByRole("radio",{name:"7:30 PM",exact:true}).click()
+  await expect(page.locator("html")).toHaveClass(/dark/)
+  await page.reload()
+  await expect(page.locator("html")).toHaveClass(/dark/)
+  await expect(page.locator("html")).toHaveClass(/large-text/)
+  await expect(page.locator("html")).toHaveAttribute("data-deck-layout","2")
+  await expect(page.getByRole("radiogroup",{name:"Time format"}).getByRole("radio",{name:"7:30 PM",exact:true})).toBeChecked()
+  await page.goto("/#/play")
+  await expect(page.getByRole("heading",{name:"Play",exact:true})).toBeVisible()
+  await expect(page.locator("html")).toHaveClass(/dark/)
+  await page.goto("/#/settings")
+  await page.getByRole("button",{name:"Reset appearance",exact:true}).click()
+  await expect(page.locator("html")).not.toHaveClass(/dark/)
+  await expect(page.locator("html")).not.toHaveClass(/large-text/)
+  await expect(page.locator("html")).toHaveAttribute("data-deck-layout","1")
+})
+
+test("Desktop-only deck mutations cannot be invoked in preview", async ({ page }) => {
+  const mutations: string[] = []
+  page.on("request",req=>{
+    if(req.url().endsWith("/bridge") && req.method()==="POST"){
+      const body=req.postDataJSON()
+      if(["deck_save","deck_import","use_deck","deck_delete","deck_favorite"].includes(body.name)) mutations.push(body.name)
+    }
+  })
+  await page.goto("/#/decks")
+  await expect(page.getByRole("button",{name:"Paste Deck",exact:true})).toBeDisabled()
+  await expect(page.getByRole("button",{name:"Save as preset",exact:true})).toBeDisabled()
+  await expect(page.getByRole("button",{name:"Save and use",exact:true})).toBeDisabled()
+  expect(mutations).toEqual([])
+})
+
+for (const [route, heading] of pages) {
+  test("Dark responsive route: " + route, async ({ page }, testInfo) => {
+    const errors: string[] = []
+    page.on("pageerror", e => errors.push(String(e)))
+    await page.goto("/#/" + route)
+    await expect(page.getByRole("heading",{name:heading,exact:true})).toBeVisible()
+    await page.getByRole("button",{name:"Dark theme",exact:true}).click()
+    await expect(page.locator("html")).toHaveClass(/dark/)
+    for (const width of [1440,850,480]) {
+      await page.setViewportSize({width,height:900})
+      const main=page.locator("#main")
+      await expect.poll(()=>main.evaluate(el=>el.scrollWidth<=el.clientWidth+2)).toBe(true)
+      await page.screenshot({path:testInfo.outputPath(route+"-dark-"+width+".png"),animations:"disabled"})
+    }
+    expect(errors).toEqual([])
+  })
+}
