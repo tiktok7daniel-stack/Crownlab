@@ -80,7 +80,7 @@ export default function Matches({ go }: PageProps) {
               <span><b className="text-success tabular">{wins}</b> wins</span>
               <span><b className="text-destructive tabular">{losses}</b> losses</span>
               <span><b className="text-foreground tabular">{draws}</b> draws</span>
-              {wins + losses > 0 && <span><b className="text-foreground tabular">{Math.round((wins / (wins + losses)) * 100)}%</b> won</span>}
+              {wins + losses + draws > 0 && <span><b className="text-foreground tabular">{Math.round((wins / (wins + losses + draws)) * 100)}%</b> won</span>}
             </div>
             <ul className="crown-list">
               {matches.map((m, i) => <motion.li key={m.key} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 12) * 0.015, duration: 0.14 }}
