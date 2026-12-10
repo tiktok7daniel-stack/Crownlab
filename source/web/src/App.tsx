@@ -20,6 +20,7 @@ import { Dot, type Tone } from "@/components/cf/kit"
 import { TitleBar } from "@/components/cf/titlebar"
 import { AppStateProvider, useApp } from "@/lib/app-state"
 import { call, init } from "@/lib/bridge"
+import { requireOk } from "@/lib/action-confirmation"
 import { Loading } from "@/components/cf/kit"
 
 /** Page code, loaded on first use and prefetched when the window is idle after the first paint. */
@@ -195,7 +196,7 @@ function Shell() {
     const next = theme === "dark" ? "light" : "dark"
     setTheme(next)
     localStorage.setItem("cf-theme", next)
-    call("set_theme", next).catch(() => {})
+    if (app) void call("set_theme", next).then(result => requireOk(result, "Desktop theme save was not confirmed.")).catch(e => toast.error(String(e)))
   }
 
   const Page = pages[page]
