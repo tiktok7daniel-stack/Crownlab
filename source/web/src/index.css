@@ -168,6 +168,13 @@
     font-optical-sizing: auto;
     text-rendering: optimizeLegibility;
   }
+  html, body, #root {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    margin: 0;
+    background-color: var(--background);
+  }
   body {
     @apply bg-background text-foreground;
     font-size: 14px;
@@ -672,3 +679,28 @@ html:not(.dark) .crown-reference-setup { --primary: var(--setup-blue); --primary
   .crown-deck-workspace > [data-slot="card"] { padding: 1.25rem; }
 }
 .crown-export-note { margin-block-start: -.5rem; }
+
+/* Desktop shell: one viewport owner, with no animated width lag while resizing.
+   The mobile Sheet remains a portal and keeps its existing behavior. */
+.crown-window-shell {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.crown-window-shell > .crown-window-content {
+  min-height: 0;
+  min-width: 0;
+}
+@media (min-width: 768px) {
+  .crown-window-content [data-slot="sidebar-container"] {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    height: 100%;
+    transition: none;
+  }
+  .crown-window-content [data-slot="sidebar-gap"] {
+    transition: none;
+  }
+}

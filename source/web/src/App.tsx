@@ -225,7 +225,7 @@ function Shell() {
     finally { switchingCompact.current = false; setCompactPending(false) }
   }
   if (compact) return (
-    <div className="crown-compact flex h-svh flex-col overflow-hidden" aria-busy={compactPending}>
+    <div className="crown-window-shell crown-compact flex flex-col overflow-hidden" aria-busy={compactPending}>
       <TitleBar />
       <div className="flex items-center gap-2 px-4 py-2"><CrownlabMark className="size-7" /><span className="font-semibold">Crownlab</span></div>
       <div className="mx-3 grid grid-cols-3 gap-1 rounded-full bg-muted p-1" role="tablist" aria-label="Compact views">
@@ -248,9 +248,9 @@ function Shell() {
     </div>
   )
   return (
-    <div className="flex h-svh flex-col overflow-hidden">
+    <div className="crown-window-shell flex flex-col overflow-hidden bg-background">
     <TitleBar />
-    <SidebarProvider className="min-h-0 flex-1 [&_[data-slot=sidebar-container]]:top-9 [&_[data-slot=sidebar-container]]:h-[calc(100svh-2.25rem)]" style={{ "--sidebar-width": "clamp(10rem, 19vw, 15.5rem)" } as React.CSSProperties}>
+    <SidebarProvider className="crown-window-content relative min-h-0 min-w-0 flex-1" style={{ "--sidebar-width": "clamp(10rem, 19vw, 15.5rem)" } as React.CSSProperties}>
       <Sidebar collapsible="icon" className="border-r border-sidebar-border">
         <SidebarHeader className="px-3 pt-4 pb-2">
           <button type="button" onClick={() => go("play")} className="crown-brand" aria-label="Crownlab: go to Play">

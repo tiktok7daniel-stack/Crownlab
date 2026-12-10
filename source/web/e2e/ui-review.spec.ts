@@ -104,3 +104,29 @@ for (const [route, heading] of pages) {
     expect(errors).toEqual([])
   })
 }
+
+// Browser layout coverage only: native Windows/Qt compositing needs a separate live test.
+test("Window shell fills the viewport during repeated grow and shrink", async ({ page }) => {
+  await page.goto("/#/setup")
+  await expect(page.getByRole("heading", { name: "Setup & settings" })).toBeVisible()
+  for (const dark of [false, true]) {
+    const themeButton = page.getByRole("button", { name: dark ? "Dark theme" : "Light theme", exact: true })
+    if (await themeButton.isVisible()) await themeButton.click()
+    for (const [width, height] of [[1440,900],[850,600],[480,420],[1024,720],[1920,1080],[768,480],[767,480],[1440,900]]) {
+      await page.setViewportSize({ width, height })
+      await expect.poll(() => page.locator(".crown-window-shell").evaluate(shell => {
+        const rect = shell.getBoundingClientRect()
+        const main = shell.querySelector("#main")?.getBoundingClientRect()
+        const sidebar = shell.querySelector('[data-slot="sidebar-container"]')
+        const rail = sidebar && getComputedStyle(sidebar).display !== "none" ? sidebar.getBoundingClientRect() : null
+        const title = shell.querySelector('[data-testid="titlebar"]')?.getBoundingClientRect()
+        const near = (a: number, b: number) => Math.abs(a-b) <= 1
+        return near(rect.left,0) && near(rect.top,0) &&
+          near(rect.width,window.innerWidth) && near(rect.height,window.innerHeight) &&
+          !!main && near(main.bottom,rect.bottom) &&
+          (!rail || (!!title && near(rail.top,title.bottom) && near(rail.bottom,rect.bottom))) &&
+          document.documentElement.scrollWidth <= window.innerWidth + 1
+      })).toBe(true)
+    }
+  }
+})

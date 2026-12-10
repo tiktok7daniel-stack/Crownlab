@@ -14,12 +14,12 @@ from ctypes import wintypes
 from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QEvent, QFile, QIODevice, QRect, Qt, QUrl, QUrlQuery
-from PySide6.QtGui import QCursor, QGuiApplication, QIcon, QKeySequence, QPixmap, QShortcut
+from PySide6.QtGui import QColor, QCursor, QGuiApplication, QIcon, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtWebEngineCore import QWebEngineScript, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtQuick import QQuickWindow, QSGRendererInterface
-from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QProgressBar, QPushButton, QStackedLayout, QStackedWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton, QSizePolicy, QStackedLayout, QStackedWidget, QVBoxLayout, QWidget
 
 from ..ultimate.window import UltimateWindow
 from .bridge import Bridge
@@ -66,6 +66,10 @@ class WebWindow(UltimateWindow):
         # Retain the native resize and maximize styles for Snap. On Windows,
         # nativeEvent extends the client area across the caption.
         self.setWindowFlags(Qt.Window)
+        self.setAttribute(Qt.WA_TranslucentBackground, False)
+        self.setObjectName("crownWebWindow")
+        self.setAttribute(Qt.WA_StyledBackground, True)
+        self.setContentsMargins(0, 0, 0, 0)
         self._normal = None                         # the size before full screen, to come back to
         self._build_web()
         self.setMinimumSize(380, 360)
@@ -78,12 +82,14 @@ class WebWindow(UltimateWindow):
     def _build_web(self):
         qt_face = self.takeCentralWidget()
         self.view = QWebEngineView()
+        self.view.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        self.view.setContentsMargins(0, 0, 0, 0)
         self.view.setContextMenuPolicy(Qt.NoContextMenu)
         s = self.view.settings()
         s.setAttribute(QWebEngineSettings.LocalContentCanAccessFileUrls, True)
         s.setAttribute(QWebEngineSettings.LocalContentCanAccessRemoteUrls, False)
         page = self.view.page()
-        page.setBackgroundColor(Qt.black if self.theme == "dark" else Qt.white)
+        page.setBackgroundColor(self._web_background())
         self.channel = QWebChannel(page)
         self.bridge = Bridge(self)
         from qt_ui.web.crforge_embed import CRForgeEmbed
@@ -116,17 +122,26 @@ class WebWindow(UltimateWindow):
         bv.addLayout(bar)
         bv.addWidget(qt_face, 1)
         self.web_surface = QWidget()
+        self.web_surface.setObjectName("crownWebSurface")
+        self.web_surface.setAttribute(Qt.WA_StyledBackground, True)
+        self.web_surface.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         layers = QStackedLayout(self.web_surface)
         layers.setContentsMargins(0, 0, 0, 0)
+        layers.setSpacing(0)
         layers.setStackingMode(QStackedLayout.StackAll)
         layers.addWidget(self.view)
         self.loading_face = self._loading_face()
         layers.addWidget(self.loading_face)
         layers.setCurrentWidget(self.loading_face)
         self.faces = QStackedWidget()
+        self.faces.setObjectName("crownFaces")
+        self.faces.setAttribute(Qt.WA_StyledBackground, True)
+        self.faces.setFrameShape(QFrame.NoFrame)
+        self.faces.setContentsMargins(0, 0, 0, 0)
         self.faces.addWidget(self.web_surface)
         self.faces.addWidget(bench)
         self.setCentralWidget(self.faces)
+        self._sync_web_background()
         for w in (self.toast, self.banner):
             w.setParent(self.faces)
             w.hide()
@@ -152,6 +167,19 @@ class WebWindow(UltimateWindow):
         url.setQuery(q)
         self.view.loadFinished.connect(self._web_loaded)
         self.view.load(url)
+
+    def _web_background(self):
+        # Same opaque canvas as --background in web/src/index.css. Qt can
+        # expose newly resized client pixels before Chromium commits a frame.
+        return QColor("#0b0f16" if self.theme == "dark" else "#f6f7f9")
+
+    def _sync_web_background(self):
+        color = self._web_background()
+        # Scope the backing color to the web window and its containers; do not
+        # recolor the embedded workbench or force a synchronous repaint on resize.
+        self.setStyleSheet(f"QMainWindow#crownWebWindow {{ background-color: {color.name()}; }} "
+                           f"QStackedWidget#crownFaces, QWidget#crownWebSurface {{ background-color: {color.name()}; }}")
+        self.view.page().setBackgroundColor(color)
 
     def _loading_face(self):
         surface = QWidget()
@@ -320,6 +348,7 @@ class WebWindow(UltimateWindow):
     def save_theme(self, mode):
         """The web page switched itself; the Qt workbench follows and the choice is kept."""
         self.set_theme(mode)
+        self._sync_web_background()
 
     # ------------------------------------------------------------------ for scripts/ui_perf.py and tests
     def wait_ready(self, timeout=30):
