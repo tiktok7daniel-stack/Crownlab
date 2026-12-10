@@ -1,12 +1,13 @@
 // Match history: every match Crownlab played on this PC (from the session logs, royale.match_history), its sessions
 // and what happened in them. A result is shown only when the result screen was read.
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { AnimatePresence, motion } from "motion/react"
 import { toast } from "sonner"
 import { Activity, Crown, Download, Swords, SlidersHorizontal, TriangleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ErrorState, Loading, Seg } from "@/components/cf/kit"
 import { call } from "@/lib/bridge"
+import { useApp } from "@/lib/app-state"
 import { useCall } from "@/lib/use-call"
 import type { HistoryRow, Totals } from "@/lib/types"
 import type { PageProps } from "@/lib/nav"
@@ -20,6 +21,9 @@ const DAY = 86400
 
 export default function Matches({ go }: PageProps) {
   const { data, error, loading, reload } = useCall<{ rows: HistoryRow[]; totals: Totals }>("history")
+  const { app } = useApp()
+  const [exporting, setExporting] = useState("")
+  const exportPending = useRef(false)
   const [view, setView] = useState("matches")
   const [result, setResult] = useState("all")
   const [days, setDays] = useState("30")
@@ -30,50 +34,58 @@ export default function Matches({ go }: PageProps) {
   [data, days, problems, now])
   const matches = useMemo<Match[]>(() => rows.flatMap((r) => (r.battles?.length ? r.battles : r.result !== "unknown" ? [{ result: r.result, seconds: r.duration_s }] : [])
     .map((b, n) => ({ key: r.id + n, result: b.result, seconds: b.seconds ?? null, at: r.started ?? null, when: r.started_text, row: r, n })))
-    .filter((m) => result === "all" || m.result === (result === "wins" ? "win" : "loss")), [rows, result])
+    .filter((m) => result === "all" || m.result === (result === "wins" ? "win" : result === "losses" ? "loss" : "draw")), [rows, result])
   const showAll = () => { setDays("all"); setResult("all"); setProblems(false) }
   const wins = matches.filter((m) => m.result === "win").length
   const losses = matches.filter((m) => m.result === "loss").length
+  const draws = matches.filter((m) => m.result === "draw").length
   const exp = async (kind: string) => {
-    try { const r = await call<{ path: string }>("history_export", kind); toast.success(`Saved ${r.path}`) } catch (e) { toast.error((e as Error).message) }
+    if (!app || exportPending.current) return
+    exportPending.current = true; setExporting(kind)
+    try { const r = await call<{ path?: string; error?: string }>("history_export", kind); if (!r?.path || r.error) throw new Error(r?.error || "Export was not confirmed."); toast.success(`Saved ${r.path}`) }
+    catch (e) { toast.error((e as Error).message) }
+    finally { exportPending.current = false; setExporting("") }
   }
 
   return (
-    <div className="space-y-5">
+    <div className="crown-match-history space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[28px] font-semibold tracking-[-0.02em]">Match history</h1>
+          <h1 className="text-[22px] font-semibold tracking-[-0.01em]">Match history</h1>
           <p className="mt-1 text-[14px] text-muted-foreground">Every match Crownlab played on this PC.</p>
         </div>
         <Seg label="History view" value={view} set={setView} items={[
           { k: "matches", n: "Matches" }, { k: "sessions", n: `Sessions ${data ? data.rows.length : ""}`.trim() }, { k: "activity", n: "Activity" }]} />
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        {view === "matches" && <Seg label="Result" value={result} set={setResult} items={[{ k: "all", n: "All" }, { k: "wins", n: "Wins" }, { k: "losses", n: "Losses" }]} />}
+      <div className="crown-history-toolbar flex flex-wrap items-center gap-3" aria-label="Match history filters">
+        {view === "matches" && <Seg label="Result" value={result} set={setResult} items={[{ k: "all", n: "All" }, { k: "wins", n: "Wins" }, { k: "losses", n: "Losses" }, { k: "draws", n: "Draws" }]} />}
         <Seg label="Period" value={days} set={setDays} items={[{ k: "7", n: "7 days" }, { k: "30", n: "30 days" }, { k: "all", n: "All time" }]} />
         <button type="button" role="switch" aria-checked={problems} onClick={() => setProblems(!problems)} className="crown-switch">
           <span aria-hidden /> Sessions with problems
         </button>
-        <div className="ml-auto flex gap-2">
-          <Button variant="ghost" size="sm" onClick={() => exp("csv")}><Download />CSV</Button>
-          <Button variant="ghost" size="sm" onClick={() => exp("json")}><Download />JSON</Button>
+        <div className="ms-auto flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" disabled={loading} onClick={reload}>Refresh</Button>
+          <Button variant="ghost" size="sm" disabled={!app || Boolean(exporting)} onClick={() => void exp("csv")}><Download />{exporting === "csv" ? "Saving…" : "CSV"}</Button>
+          <Button variant="ghost" size="sm" disabled={!app || Boolean(exporting)} onClick={() => void exp("json")}><Download />{exporting === "json" ? "Saving…" : "JSON"}</Button>
         </div>
       </div>
 
+      {!app && <p className="text-xs text-muted-foreground" role="status">Export is available in the desktop app.</p>}
       {error ? <ErrorState error={error} retry={reload} /> : loading && !data ? <Loading rows={6} /> : <AnimatePresence mode="wait" initial={false}>
         <motion.div key={view} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
           {view === "matches" && (matches.length ? <>
-            <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-muted-foreground">
+            <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-muted-foreground" aria-live="polite">
               <span><b className="text-foreground tabular">{matches.length}</b> matches</span>
               <span><b className="text-success tabular">{wins}</b> wins</span>
               <span><b className="text-destructive tabular">{losses}</b> losses</span>
-              {wins + losses > 0 && <span><b className="text-foreground tabular">{Math.round((wins / (wins + losses)) * 100)}%</b> won</span>}
+              <span><b className="text-foreground tabular">{draws}</b> draws</span>
+              {wins + losses + draws > 0 && <span><b className="text-foreground tabular">{Math.round((wins / (wins + losses + draws)) * 100)}%</b> won</span>}
             </div>
             <ul className="crown-list">
               {matches.map((m, i) => <motion.li key={m.key} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 12) * 0.015, duration: 0.14 }}
                 className="crown-match" data-result={m.result}>
-                <span className="crown-result">{m.result === "win" ? "Win" : m.result === "loss" ? "Loss" : "Draw"}</span>
+                <span className="crown-result">{m.result === "win" ? "Win" : m.result === "loss" ? "Loss" : m.result === "draw" ? "Draw" : "Unknown"}</span>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[14px] font-medium">{m.row.deck ?? "Deck not recorded"}</div>
                   <div className="truncate text-[12.5px] text-muted-foreground">{[m.row.model, m.row.mode !== "unknown" && m.row.mode, m.row.device].filter(Boolean).join(" · ")}</div>
@@ -87,7 +99,7 @@ export default function Matches({ go }: PageProps) {
 
           {view === "sessions" && (rows.length ? <ul className="crown-list">
             {rows.map((r) => <li key={r.id} className="crown-match" data-result={r.result}>
-              <span className="crown-result">{r.result === "unknown" ? "–" : r.result === "win" ? "Win" : r.result === "loss" ? "Loss" : "Draw"}</span>
+              <span className="crown-result">{r.result === "unknown" ? "–" : r.result === "win" ? "Win" : r.result === "loss" ? "Loss" : r.result === "draw" ? "Draw" : "Unknown"}</span>
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[14px] font-medium">{r.model ?? "Model not recorded"}</div>
                 <div className="truncate text-[12.5px] text-muted-foreground">{[r.deck, `${r.battles?.length ?? 0} matches`, `${r.plays_proposed} plays`,

@@ -56,33 +56,33 @@ export default function Settings({ embedded = false }: Partial<PageProps> & { em
   return (
     <div className="crown-settings max-w-5xl space-y-6">
       {!embedded && <PageHeader title="Settings" description="Appearance, display performance, local notices and device diagnostics." />}
-      <nav aria-label="Settings sections" className="crown-settings-nav flex flex-wrap gap-2">
+      <nav aria-label="Settings sections" className="crown-settings-nav flex max-w-full flex-wrap gap-2">
         {[["general", "General"], ["performance", "Performance"], ["notifications", "Notifications"], ["playing", "Playing"], ["hotkeys", "Hotkeys"], ["updates", "Updates"], ["advanced", "Advanced"], ["access", "Access"], ["leaderboard", "Local results"]].map(([id, label]) => <button key={id} type="button" className="crown-pill" aria-pressed={section === id} onClick={() => { setSection(id); document.getElementById(`settings-${id}`)?.scrollIntoView({ block: "start" }) }}>{label}</button>)}
       </nav>
       <Section title="General" id="settings-general" description="Preferences are saved on this device." actions={<Button variant="outline" size="sm" onClick={resetAppearance}>Reset appearance</Button>}>
-        <Panel className="flex-row items-center justify-between">
+        <Panel className="flex-row flex-wrap items-center justify-between gap-3">
           <label htmlFor="play-language">Play &amp; Decks language / اللغة</label>
           <select id="play-language" className="rounded border bg-background p-2" value={state?.language ?? "en"} disabled={!app}
             onChange={(event) => { void call("set_language", event.target.value).then(refresh).catch((e) => toast.error(String(e))) }}>
             <option value="ar">العربية</option><option value="en">English</option>
           </select>
         </Panel>
-        <Panel className="flex-row items-center gap-4">
-          <div className="flex-1"><div className="text-[13.5px] font-medium">Theme</div><div className="text-[12.5px] text-muted-foreground">Kept for the next start. Animations follow Windows' "reduce motion" setting.</div></div>
+        <Panel className="flex-row flex-wrap items-center gap-4">
+          <div className="min-w-[10rem] flex-1"><div className="text-[13.5px] font-medium">Theme</div><div className="text-[12.5px] text-muted-foreground">Kept for the next start. Animations follow Windows' "reduce motion" setting.</div></div>
           <div className="inline-flex rounded-lg bg-muted p-[3px]" role="radiogroup" aria-label="Theme">
             <button type="button" role="radio" aria-checked={!dark} onClick={() => theme(false)} className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] ${!dark ? "bg-card shadow-sm" : "text-muted-foreground"}`}><Sun className="size-4" /> Light</button>
             <button type="button" role="radio" aria-checked={dark} onClick={() => theme(true)} className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] ${dark ? "bg-card shadow-sm" : "text-muted-foreground"}`}><Moon className="size-4" /> Dark</button>
           </div>
         </Panel>
-        <Panel className="flex-row items-center gap-4">
-          <div className="flex-1"><div className="text-[13.5px] font-medium">Text size</div></div>
+        <Panel className="flex-row flex-wrap items-center gap-4">
+          <div className="min-w-[10rem] flex-1"><div className="text-[13.5px] font-medium">Text size</div></div>
           <div className="inline-flex rounded-lg bg-muted p-[3px]" role="radiogroup" aria-label="Text size">
             <button type="button" role="radio" aria-checked={textSize === "default"} onClick={() => setTextSize("default")} className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] ${textSize === "default" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>Default</button>
             <button type="button" role="radio" aria-checked={textSize === "large"} onClick={() => setTextSize("large")} className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] ${textSize === "large" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>Large</button>
           </div>
         </Panel>
-        <Panel className="flex-row items-center gap-4">
-          <div className="flex-1"><div className="text-[13.5px] font-medium">Deck layout</div><div className="text-[12.5px] text-muted-foreground">One row by default on wide windows; narrow windows wrap for readability. Two rows can still be selected.</div></div>
+        <Panel className="flex-row flex-wrap items-center gap-4">
+          <div className="min-w-[10rem] flex-1"><div className="text-[13.5px] font-medium">Deck layout</div><div className="text-[12.5px] text-muted-foreground">One row by default on wide windows; narrow windows wrap for readability. Two rows can still be selected.</div></div>
           <div className="inline-flex rounded-lg bg-muted p-[3px]" role="radiogroup" aria-label="Deck layout">
             <button type="button" role="radio" aria-checked={deckLayout === "1"} onClick={() => setDeckLayout("1")} className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] ${deckLayout === "1" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>1 row</button>
             <button type="button" role="radio" aria-checked={deckLayout === "2"} onClick={() => setDeckLayout("2")} className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] ${deckLayout === "2" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>2 rows</button>
@@ -100,7 +100,7 @@ export default function Settings({ embedded = false }: Partial<PageProps> & { em
       </Section>
       <Section title="Display performance" id="settings-performance"><FrameDiagnostics /></Section>
       {app && <PowerSettings />}
-      <Section title="Notifications" id="settings-notifications"><Panel className="gap-3"><div className="flex items-center justify-between gap-3"><div><p className="font-medium">Notice when a session ends</p><p className="text-sm text-muted-foreground">Show a local notification. Errors and critical notices stay enabled.</p></div><button type="button" className="crown-switch" role="switch" aria-label="Notice when a session ends" aria-checked={sessionNotice} onClick={() => { const next = !sessionNotice; setSessionNotice(next); applyPreference("cf-session-notice", next ? "1" : "0") }}><span aria-hidden /></button></div><div className="flex items-center justify-between gap-3"><p className="text-sm text-muted-foreground">Notifications stay on this device.</p><Button variant="outline" size="sm" onClick={() => toast.message("Crownlab notification test", { description: "Local notifications are working in this window." })}>Test notification</Button></div></Panel></Section>
+      <Section title="Notifications" id="settings-notifications"><Panel className="gap-3"><div className="flex items-center justify-between gap-3"><div><p className="font-medium">Notice when a session ends</p><p className="text-sm text-muted-foreground">Show a local notification. Errors and critical notices stay enabled.</p></div><button type="button" className="crown-switch" role="switch" aria-label="Notice when a session ends" aria-checked={sessionNotice} onClick={() => { const next = !sessionNotice; setSessionNotice(next); applyPreference("cf-session-notice", next ? "1" : "0") }}><span aria-hidden /></button></div><div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">Notifications stay on this device.</p><Button variant="outline" size="sm" onClick={() => toast.message("Crownlab notification test", { description: "Local notifications are working in this window." })}>Test notification</Button></div></Panel></Section>
       <Section title="Playing" id="settings-playing" description="Unavailable options are clearly marked; no inactive controls pretend to change session behavior.">
         <Panel className="gap-0 divide-y divide-border">
           {[["Switch mode to match the deck", "Not connected to session logic."], ["Auto-replay challenge", "Not available in this build."], ["Remember my last limits", "Not connected to session limits."]].map(([label, detail]) =>
@@ -112,7 +112,7 @@ export default function Settings({ embedded = false }: Partial<PageProps> & { em
       </Section>
       <Section title="Hotkeys" id="settings-hotkeys">
         <Panel className="gap-2.5">
-          {KEYS.map(([k, v]) => <div key={k} className="flex items-center gap-3 text-[13px]"><Keyboard className="size-4 text-muted-foreground" /><kbd className="min-w-24 rounded border bg-muted px-2 py-0.5 text-center text-[12px] font-medium">{k}</kbd><span className="text-muted-foreground">{v}</span></div>)}
+          {KEYS.map(([k, v]) => <div key={k} className="flex flex-wrap items-center gap-3 text-[13px]"><Keyboard className="size-4 text-muted-foreground" /><kbd className="min-w-24 rounded border bg-muted px-2 py-0.5 text-center text-[12px] font-medium">{k}</kbd><span className="text-muted-foreground">{v}</span></div>)}
         </Panel>
       </Section>
       <Section title="Updates & component versions" id="settings-updates" description="Statuses: Available, Compatible, Verified, Unsupported, Update required, Not tested.">
@@ -125,7 +125,7 @@ export default function Settings({ embedded = false }: Partial<PageProps> & { em
         </Panel>
       </Section>
       <Section title="Card pictures" description="Shown in the interface only. The pictures vision and training use are separate and unchanged.">
-        {assets.error ? <ErrorState error={assets.error} /> : assets.loading || !assets.data ? <Loading rows={2} /> : (
+        {assets.error ? <ErrorState error={assets.error} retry={assets.reload} /> : assets.loading || !assets.data ? <Loading rows={2} /> : (
           <Panel className="gap-3 text-[13px]">
             <div className="flex flex-wrap items-center gap-2">
               <Pill tone={assets.data.verify.bad.length ? "bad" : "good"}><ImageIcon className="size-3.5" />{assets.data.verify.pictures - assets.data.verify.bad.length} / {assets.data.verify.pictures} pictures match their checksum</Pill>
@@ -133,7 +133,7 @@ export default function Settings({ embedded = false }: Partial<PageProps> & { em
               <Pill>built {assets.data.manifest.built}</Pill>
             </div>
             <p className="text-muted-foreground">{assets.data.manifest.licence}</p>
-            <p className="font-mono text-[11.5px] text-muted-foreground">{assets.data.manifest.source} @ {assets.data.manifest.source_commit.slice(0, 10)}</p>
+            <p className="break-all font-mono text-[11.5px] text-muted-foreground">{assets.data.manifest.source} @ {assets.data.manifest.source_commit.slice(0, 10)}</p>
           </Panel>
         )}
       </Section>

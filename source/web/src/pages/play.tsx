@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { motion } from "motion/react"
 import { toast } from "sonner"
 import { ArrowRight, Check, ChevronDown, CircleDot, Copy, ExternalLink, Handshake, Medal, Pencil, Play as PlayIcon, Shield, Square, Swords, Ticket, Trophy, Users, Zap } from "lucide-react"
@@ -31,8 +31,8 @@ type Pics = { pictures: DeckPicture[]; average_elixir: number | null; copy_url: 
 
 async function act(name: string, ...args: unknown[]) {
   try {
-    const result = await call<{ error?: string }>(name, ...args)
-    if (result?.error) throw new Error(result.error)
+    const result = await call<{ error?: string; ok?: boolean }>(name, ...args)
+    if (result?.error || result?.ok === false) throw new Error(result.error || "Action did not complete.")
     return true
   } catch (error) {
     toast.error((error as Error).message)
@@ -44,6 +44,8 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
   const { state, app, refresh } = useApp()
   const { rtl, t } = usePlayLanguage()
   const [expanded, setExpanded] = useState(false)
+  const [starting, setStarting] = useState(false)
+  const startPending = useRef(false)
   const [legacyActive] = useState(() => readDeckValue<SelectedDeck>(ACTIVE))
   const active = state?.active_deck ?? legacyActive
   const [chosen, setChosen] = useState(() => localStorage.getItem(MODE))
@@ -60,21 +62,23 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
   const supported = state?.modes.find((entry) => entry.key === key)
   const runtimeDeck = !active || (active.playable && signature(active.cards) === signature(backend?.cards ?? []))
   const receipt = deckReceipt(state?.account, state?.device, cards)
-  const isConfirmed = confirmed === receipt
-  const canConfirm = Boolean(state?.device && cards.length === 8)
+  const canConfirm = Boolean(app && state?.device && cards.length === 8)
+  const isConfirmed = canConfirm && confirmed === receipt
   const selectMode = (next: string) => {
     localStorage.setItem(MODE, next)
     setChosen(next)
     setExpanded(false)
   }
   const start = async () => {
-    if (!supported || !runtimeDeck || !state?.can_start || (canConfirm && !isConfirmed)) return
+    if (startPending.current || !app || !supported || !runtimeDeck || !state?.can_start || !isConfirmed) return
+    startPending.current = true
+    setStarting(true)
     try {
       const result = await call<{ error?: string; code?: string }>("start_play", cards, supported.key)
       if (result.code === "needs_device") go("setup")
       else if (result.error) toast.error(result.error)
     } catch (e) { toast.error((e as Error).message) }
-    refresh()
+    finally { startPending.current = false; setStarting(false); refresh() }
   }
   if (app && !state) return <Loading rows={5} />
 
@@ -87,10 +91,10 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
           <div className="flex min-w-0 items-center gap-3">
             <span className="rounded-lg bg-primary/10 p-2 text-primary" aria-hidden><Icon className="size-5" /></span>
             <div className="min-w-0">
-              <Popover open={expanded && !busy} onOpenChange={setExpanded}>
+              <Popover open={expanded && !busy && !starting} onOpenChange={setExpanded}>
                 <h2>
                   <PopoverTrigger asChild>
-                    <Button type="button" variant="ghost" disabled={busy}
+                    <Button type="button" variant="ghost" disabled={busy || starting}
                       className="-ms-2 h-auto max-w-full items-center gap-2 px-2 py-1 text-start text-xl leading-tight font-semibold sm:text-2xl">
                       <span className="min-w-0 whitespace-normal">{t(en, ar)}</span>
                       <ChevronDown aria-hidden className={expanded && !busy ? "rotate-180" : undefined} />
@@ -101,11 +105,11 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
                   className="w-96 max-w-[var(--radix-popover-content-available-width)] max-h-[var(--radix-popover-content-available-height)] gap-1 overflow-y-auto p-2">
                   {modes.map(([id, name, arabic, short, shortAr, ModeIcon]) =>
                     <button type="button" className="crown-mode-option" key={id} aria-pressed={key === id}
-                      disabled={id === "two"} onClick={() => selectMode(id)}>
+                      disabled={id === "two" || (Boolean(app && state) && !state?.modes.some(entry => entry.key === id))} onClick={() => selectMode(id)}>
                       {key === id ? <Check className="size-4 shrink-0 text-primary" aria-hidden /> : <ModeIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
                       <span className="min-w-0">
                         <span className="block font-medium">{t(name, arabic)}</span>
-                        <span className="block text-xs leading-relaxed text-muted-foreground">{t(short, shortAr)}</span>
+                        <span className="block text-xs leading-relaxed text-muted-foreground">{app && state && !state.modes.some(entry => entry.key === id) ? t("Not supported in this build", "مش مدعوم في النسخة دي") : t(short, shortAr)}</span>
                       </span>
                     </button>)}
                 </PopoverContent>
@@ -121,17 +125,19 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {busy ? <Button size="lg" variant="outline" onClick={() => act("stop")}><Square />{t("Stop", "إيقاف")}</Button> : <>
-              <Button variant="ghost" disabled={!state?.can_record} title={t("Save a live observation log", "احفظ سجل مراقبة مباشر")} onClick={() => act("record_screen")}><CircleDot />{t("Just record", "سجّل بس")}</Button>
-              <Button size="lg" className="crown-cta min-w-36" disabled={!state?.can_start || !supported || !runtimeDeck || (canConfirm && !isConfirmed)} onClick={start}><PlayIcon className="fill-current" />{t("Start", "ابدأ")}</Button>
+              <Button variant="ghost" disabled={starting || !state?.can_record} title={t("Save a live observation log", "احفظ سجل مراقبة مباشر")} onClick={() => act("record_screen")}><CircleDot />{t("Just record", "سجّل بس")}</Button>
+              <Button size="lg" className="crown-cta min-w-36" disabled={starting || !app || !state?.can_start || !supported || !runtimeDeck || !isConfirmed} onClick={start}><PlayIcon className="fill-current" />{starting ? t("Starting…", "جاري التشغيل…") : t("Start", "ابدأ")}</Button>
             </>}
           </div>
         </div>
         <p className="text-sm text-muted-foreground" aria-live="polite">
-          {busy ? (state?.status || t("Session running", "الجلسة شغالة"))
+          {starting ? t("Waiting for Crownlab to confirm startup…", "مستني Crownlab يأكد التشغيل…") : busy ? (state?.status || t("Session running", "الجلسة شغالة"))
             : !runtimeDeck ? t("No compatible live model is selected for this deck.", "مفيش موديل لعب مباشر مناسب للديك ده.")
             : !supported && app ? t("Crownlab has no Start action for this mode yet.", "الوضع ده لسه ملوش زر تشغيل في Crownlab.")
             : app && !state?.can_start ? state?.start_reason || state?.model_problem
-            : canConfirm && !isConfirmed ? t("Confirm this deck before starting.", "أكّد الديك قبل ما تبدأ.") : ""}
+            : !app ? t("Open the desktop app to use Play.", "افتح تطبيق الكمبيوتر لاستخدام Play.")
+            : !canConfirm ? t("Select a device and a complete deck first.", "اختار جهاز وديك كامل الأول.")
+            : !isConfirmed ? t("Confirm this deck before starting.", "أكّد الديك قبل ما تبدأ.") : ""}
         </p>
       </Panel>
 
@@ -166,19 +172,20 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
           </div> : <Empty title={app ? t("Choose a deck", "اختار ديك") : t("Play runs inside Crownlab", "اللعب متاح جوه Crownlab")}>
             {t("Pick a saved deck in Decks.", "اختار ديك محفوظ من صفحة الديكات.")}
           </Empty>}
-        <div className="crown-play-confirm">
+        <div className="crown-play-confirm" aria-live="polite">
           <p className="mb-2 flex items-center gap-2 text-[13.5px] text-muted-foreground"><Dot tone={isConfirmed ? "good" : "idle"} />{isConfirmed ? t("You confirmed this deck for this device.", "أكّدت الديك للجهاز ده.") : t("Set the deck in the game and confirm it here.", "ركّب الديك في اللعبة وأكّده هنا.")}</p>
           <div className="flex flex-wrap gap-2">
             <Button variant="ghost" disabled={loading || !data?.copy_url} onClick={async () => {
               if (app ? await act("copy", data?.copy_url) : await navigator.clipboard.writeText(data!.copy_url!).then(() => true, () => false)) toast.success(t("Deck link copied", "رابط الديك اتنسخ"))
             }}><Copy />{t("Copy link", "انسخ الرابط")}</Button>
-            <Button variant="ghost" disabled={busy || !canConfirm || !data?.copy_url} onClick={() => act("open_game_deck", cards)}><ExternalLink />{t("Open in game", "افتح في اللعبة")}</Button>
+            <Button variant="ghost" disabled={busy || starting || !canConfirm || !data?.copy_url} onClick={() => act("open_game_deck", cards)}><ExternalLink />{t("Open in game", "افتح في اللعبة")}</Button>
             <Button variant="ghost" disabled={!deck} onClick={() => {
-              if (localStorage.getItem(DRAFT) && !window.confirm(t("Replace the unsaved draft?", "تستبدل المسودة اللي لسه ما اتحفظتش؟"))) return
-              editDeck(deck!.name, cards)
+              const draft = readDeckValue<{ dirty?: boolean }>(DRAFT)
+              if (draft && draft.dirty !== false && !window.confirm(t("Replace the unsaved draft?", "تستبدل المسودة اللي لسه ما اتحفظتش؟"))) return
+              editDeck(deck!.name, cards, state?.active_deck?.id)
               go("decks")
             }}><Pencil />{t("Edit cards", "عدّل الكروت")}</Button>
-            <Button variant="outline" disabled={busy || !canConfirm} onClick={() => { localStorage.setItem(CONFIRM, receipt); setConfirmed(receipt) }}>{t("Confirm deck", "أكّد الديك")}</Button>
+            <Button variant="outline" disabled={busy || starting || !canConfirm || isConfirmed} onClick={() => { localStorage.setItem(CONFIRM, receipt); setConfirmed(receipt) }}>{t("Confirm deck", "أكّد الديك")}</Button>
           </div>
         </div>
       </Panel>

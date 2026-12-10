@@ -17,7 +17,7 @@ export function DataTable<T extends RowData>({ data, columns, onRow, selected, e
   const table = useTable({ features, columns, data, state: { sorting }, onSortingChange: setSorting,
     getRowId: rowKey ? (r: T) => rowKey(r) : undefined })
   return (
-    <div className={cn("overflow-auto rounded-xl ring-1 ring-border", className)} style={maxHeight ? { maxHeight } : undefined}>
+    <div role="region" aria-label="Scrollable data table" tabIndex={0} className={cn("min-w-0 max-w-full overflow-auto rounded-xl ring-1 ring-border focus-visible:outline-2 focus-visible:outline-ring", className)} style={maxHeight ? { maxHeight } : undefined}>
       <Table className="text-[13px]">
         <TableHeader className="sticky top-0 z-10 bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80">
           {table.getHeaderGroups().map((g) => (
@@ -46,9 +46,9 @@ export function DataTable<T extends RowData>({ data, columns, onRow, selected, e
             <TableRow><TableCell colSpan={columns.length} className="h-24 text-center text-muted-foreground">{empty ?? "Nothing here yet."}</TableCell></TableRow>
           ) : table.getRowModel().rows.map((r) => (
             <TableRow key={r.id} onClick={onRow ? () => onRow(r.original) : undefined}
-              data-state={selected?.(r.original) ? "selected" : undefined}
-              tabIndex={onRow ? 0 : undefined} onKeyDown={onRow ? (e) => { if (e.key === "Enter") onRow(r.original) } : undefined}
-              className={cn(onRow && "cursor-pointer")}>
+              data-state={selected?.(r.original) ? "selected" : undefined} aria-selected={selected ? selected(r.original) : undefined}
+              tabIndex={onRow ? 0 : undefined} onKeyDown={onRow ? (e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onRow(r.original) } } : undefined}
+              className={cn(onRow && "cursor-pointer focus-visible:outline-2 focus-visible:outline-ring")}>
               {r.getAllCells().map((c) => <TableCell key={c.id} className="py-2"><table.FlexRender cell={c} /></TableCell>)}
             </TableRow>
           ))}
