@@ -1,0 +1,56 @@
+# Windows-only test with a disposable synthetic payload. Never starts the game or Crownlab.
+$ErrorActionPreference = 'Stop'
+$root = Join-Path ([IO.Path]::GetTempPath()) ("crownlab-installer-smoke-" + [Guid]::NewGuid().ToString('N'))
+$stage = Join-Path $root 'stage'
+$out = Join-Path $root 'output'
+$dest = Join-Path $root 'installed'
+$iss = (Resolve-Path (Join-Path $PSScriptRoot 'Crownlab.iss')).Path
+$compiler = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+if ($compiler) {
+    $iscc = $compiler.Source
+} else {
+    $iscc = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+}
+if (!(Test-Path -LiteralPath $iscc -PathType Leaf)) { throw 'Inno Setup 6 compiler not available' }
+
+$files = @{
+    'Crownlab.exe' = 'synthetic executable placeholder - do not launch'
+    'PACKAGE.json' = '{"name":"Crownlab","version":"0.0.1","fixture":true}'
+    'app\src\main.py' = '# synthetic fixture only'
+    'app\web\dist\index.html' = '<html>fixture</html>'
+    'runtime\python\pythonw.exe' = 'synthetic runtime placeholder'
+    'LICENSES\fixture.txt' = 'Synthetic smoke-test data only'
+}
+foreach ($relative in $files.Keys) {
+    $path = Join-Path $stage $relative
+    New-Item -ItemType Directory -Force (Split-Path -Parent $path) | Out-Null
+    [IO.File]::WriteAllText($path, $files[$relative])
+}
+New-Item -ItemType Directory -Force $out | Out-Null
+& $iscc "/DStageDir=$stage" "/DOutputDir=$out" "/DPackageVersion=0.0.1" "/DPackageId=Crownlab.InstallerSmoke" $iss
+if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed: $LASTEXITCODE" }
+$setup = Join-Path $out 'Crownlab-Setup.exe'
+if (!(Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Installer is missing' }
+$pe = [IO.File]::ReadAllBytes($setup)
+if ($pe.Length -lt 2 -or $pe[0] -ne 77 -or $pe[1] -ne 90) { throw 'Installer is not a Windows PE' }
+$args = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', ('/DIR="' + $dest + '"'), ('/LOG="' + (Join-Path $root 'install.log') + '"'))
+$proc = Start-Process -FilePath $setup -ArgumentList $args -PassThru -Wait
+if ($proc.ExitCode -ne 0) { throw "Fixture installation failed: $($proc.ExitCode)" }
+foreach ($relative in $files.Keys) {
+    $path = Join-Path $dest $relative
+    if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing installed file: $relative" }
+    if ([IO.File]::ReadAllText($path) -cne $files[$relative]) { throw "Changed fixture: $relative" }
+}
+# A second attempt must not overwrite an existing installation or unrelated data.
+$sentinel = Join-Path $dest 'local-user-data.txt'
+[IO.File]::WriteAllText($sentinel, 'preserve')
+$launcher = Join-Path $dest 'Crownlab.exe'
+[IO.File]::WriteAllText($launcher, 'existing launcher')
+$args[-1] = '/LOG="' + (Join-Path $root 'blocked.log') + '"'
+$proc = Start-Process -FilePath $setup -ArgumentList $args -PassThru -Wait
+if ($proc.ExitCode -eq 0) { throw 'Installer unexpectedly accepted a non-empty destination' }
+if ([IO.File]::ReadAllText($sentinel) -cne 'preserve' -or [IO.File]::ReadAllText($launcher) -cne 'existing launcher') {
+    throw 'Existing installation or user data was modified'
+}
+Write-Host 'PASS: installer compilation, synthetic installation, file verification and overwrite refusal.'
+Write-Host 'Fixture only; do not publish or run the placeholder executable. Real runtime and update are not tested.'

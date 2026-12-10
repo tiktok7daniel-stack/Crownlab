@@ -1,6 +1,6 @@
 // Setup & settings: eight checks, in the order a player fixes them, on every emulator copy of this PC (read-only),
 // then the app's settings and the device details as tabs of the same page.
-import { lazy, Suspense, useEffect, useMemo, useState } from "react"
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { AnimatePresence, motion } from "motion/react"
 import { toast } from "sonner"
 import {
@@ -22,7 +22,7 @@ const Settings = lazy(() => import("@/pages/settings"))
 const Device = lazy(() => import("@/pages/device"))
 
 type State = "pass" | "todo" | "wait" | "fail" | "idle" | "busy"
-type Step = { key: string; title: string; state: State; summary: string; detail?: string; version?: string | null }
+type Step = { key: string; title: string; state: State; summary: string; detail?: string; version?: string | null; version_code?: number | null }
 type Answer = { steps: Step[]; devices: EmulatorCopy[]; installed: { emulator: string; name: string; copies: number; error?: string }[]
   chosen: { emulator: string; index: number | string; name: string; title: string } | null; checked_at: string
   preview?: { source: string; size: [number, number]; url: string } | null }
@@ -38,7 +38,7 @@ const PLAN: [string, string, string][] = [
   ["deck", "Your deck", "Not checked yet."], ["ready", "Readiness", "Not checked yet."],
 ]
 const WORD: Record<State, string> = { pass: "Passed", todo: "Your turn", wait: "Waiting", fail: "Fix this", idle: "To do", busy: "Checking" }
-let kept: Answer | null = null
+const REFERENCE_BUILD = 172612006 // Historical version from the supplied reference package; not a current compatibility claim.
 let keptTab = "setup"
 
 export default function Setup({ go }: PageProps) {
@@ -56,7 +56,7 @@ export default function Setup({ go }: PageProps) {
       </div>
       <Suspense fallback={<Loading rows={5} />}>
         {tab === "setup" && <Checks go={go} />}
-        {tab === "settings" && <Settings />}
+        {tab === "settings" && <Settings embedded />}
         {tab === "device" && <Device />}
       </Suspense>
     </div>
@@ -65,11 +65,19 @@ export default function Setup({ go }: PageProps) {
 
 function Checks({ go }: PageProps) {
   const { app, state, refresh } = useApp()
-  const [answer, setAnswer] = useState<Answer | null>(kept)
+  const scope = JSON.stringify([state?.account ?? "", state?.device?.emulator ?? "", state?.device?.index ?? ""])
+  const scopeRef = useRef(scope)
+  scopeRef.current = scope
+  const checking = useRef(false)
+  const attemptedScope = useRef<string | null>(null)
+  const [rawAnswer, setAnswer] = useState<Answer | null>(null)
+  const [answerScope, setAnswerScope] = useState("")
+  const answer = answerScope === scope ? rawAnswer : null
+  const [checkError, setCheckError] = useState("")
   const [busy, setBusy] = useState(false)
   const [previewError, setPreviewError] = useState(false)
   const [previewAccount, setPreviewAccount] = useState<string | null>(null)
-  const [shown, setShown] = useState(kept ? 8 : 0)
+  const [shown, setShown] = useState(0)
   const [open, setOpen] = useState<string | null>(null)
   const [legacyActive] = useState(() => readDeckValue<SelectedDeck>(ACTIVE))
   const active = state?.active_deck ?? legacyActive
@@ -83,17 +91,25 @@ function Checks({ go }: PageProps) {
   const pictures = useCall<{ pictures: DeckPicture[] }>("deck_pictures", deck?.cards ?? [])
 
   const check = async (preview = false) => {
-    setBusy(true); setShown(0); setPreviewError(false)
+    if (checking.current) return
+    checking.current = true
+    const requestedScope = scope
+    attemptedScope.current = requestedScope
+    setBusy(true); setShown(0); setPreviewError(false); setCheckError(""); setAnswer(null)
     try {
       const result = await call<Answer>("setup_check", state?.account ?? "", ...(preview ? [true] : []))
-      kept = { ...result, preview: null }; setAnswer(result)
+      if (scopeRef.current !== requestedScope) return
+      setAnswerScope(requestedScope); setAnswer(result)
       setPreviewAccount(preview ? state?.account ?? null : null)
       setPreviewError(preview && !result.preview)
       refresh()
-    } catch (e) { toast.error("Check failed", { description: (e as Error).message }) }
-    finally { setBusy(false) }
+    } catch (e) { if (scopeRef.current === requestedScope) { setCheckError((e as Error).message); toast.error("Check failed", { description: (e as Error).message }) } }
+    finally { checking.current = false; setBusy(false) }
   }
-  useEffect(() => { if (!kept && inApp() && state?.account) void check() }, [state?.account])           // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setOpen(null); setCheckError(""); setPreviewError(false) }, [scope])
+  useEffect(() => {
+    if (!busy && inApp() && state?.account && attemptedScope.current !== scope) void check()
+  }, [scope, busy, state?.account])           // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {                                                     // the results arrive one after the other
     if (!answer || shown >= 8) return
     const id = window.setTimeout(() => setShown((n) => n + 1), 70)
@@ -101,7 +117,8 @@ function Checks({ go }: PageProps) {
   }, [answer, shown])
 
   const steps = useMemo<Step[]>(() => {
-    const base = PLAN.map(([key, title, summary]) => answer?.steps.find((s) => s.key === key)
+    const fresh = answerScope === scope ? answer : null
+    const base = PLAN.map(([key, title, summary]) => fresh?.steps.find((s) => s.key === key)
       ?? { key, title, state: "idle" as State, summary })
     const deckOk = Boolean(deck && deck.cards.length === 8)
     base[6] = { key: "deck", title: "Your deck", state: deckOk && deck?.playable && confirmed ? "pass" : "todo",
@@ -110,32 +127,45 @@ function Checks({ go }: PageProps) {
       detail: deckOk ? "Before the first battle, set the same deck in Clash Royale and confirm it in Play." : "Pick a deck in Decks and press Save and use." }
     const before = base.slice(0, 7).every((s) => s.state === "pass")
     const model = app ? Boolean(state?.model && !state.model_problem) : false
-    base[7] = { key: "ready", title: "Readiness", state: !answer ? "idle" : before && model ? "pass" : model ? "wait" : "todo",
-      summary: !answer ? "Not checked yet." : before && model ? "Everything is ready to play." : !model
+    base[7] = { key: "ready", title: "Readiness", state: !fresh || shown < 6 ? "idle" : before && model ? "pass" : model ? "wait" : "todo",
+      summary: !fresh || shown < 6 ? "Not checked yet." : before && model ? "Setup checks passed." : !model
         ? (state?.model_problem ? `AI model: ${state.model_problem}` : "No AI model is ready.") : "Waiting for the checks above.",
-      detail: "Every check must pass before Crownlab starts a battle." }
+      detail: "These checks report local setup status. They do not verify live gameplay or model accuracy." }
     return base.map((s, i) => busy ? { ...s, state: "busy" as State } : i < shown || i >= 6 ? s : { ...s, state: "idle" as State })
-  }, [answer, busy, shown, deck?.name, deck?.cards.length, deck?.playable, confirmed, app, state?.model, state?.model_problem])
+  }, [answer, answerScope, scope, busy, shown, deck?.name, deck?.cards.length, deck?.playable, confirmed, app, state?.model, state?.model_problem])
   const passed = steps.filter((s) => s.state === "pass").length
   const first = steps.find((s) => s.state !== "pass")?.key ?? "ready"
   const current = steps.find((s) => s.key === (open ?? first)) ?? steps[0]
   const index = steps.indexOf(current)
+  const selected = answerScope === scope && answer?.chosen ? answer.devices.find(d => d.emulator === answer.chosen?.emulator && String(d.index) === String(answer.chosen?.index)) : undefined
 
   return (
-    <div className="space-y-5">
-      <Panel className="crown-setup-hero flex-row flex-wrap items-center gap-4">
+    <div className="max-w-[1200px] space-y-5">
+      <nav className="flex flex-wrap gap-2" aria-label="Setup sections">
+        <button type="button" className="crown-pill" aria-pressed="true" onClick={() => document.getElementById("game-setup")?.scrollIntoView({ block: "start" })}>Game setup</button>
+        <Button size="sm" variant="outline" onClick={() => go("settings")}>Settings &amp; hotkeys</Button>
+      </nav>
+      <section id="game-setup" className="space-y-2 scroll-mt-4">
+        <h2 className="text-sm font-semibold">Game setup</h2>
+        <p className="text-sm text-muted-foreground">Check the selected emulator, installed game and local components. Each step reports the result from this PC.</p>
+      </section>
+      <Panel className="crown-setup-hero gap-0 p-0 overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4"><div><p className="font-medium">Game target</p><p className="text-sm text-muted-foreground">Android emulator</p></div><span className="crown-chip" data-tone="info">{state?.device?.name || "Not selected"}</span></div>
+        <div className="flex flex-wrap items-center gap-4 p-4">
         <Button size="lg" onClick={() => void check()} disabled={busy} className="crown-cta">
           {busy ? <Loader2 className="animate-spin" /> : <Wand2 />}{busy ? "Checking" : answer ? "Check again" : "Check everything"}
         </Button>
         <p className="min-w-0 flex-1 text-[13.5px] text-muted-foreground">
           Checks LDPlayer, MuMu Player and BlueStacks, the copy chosen for play, the game and the AI. It only reads: nothing on the emulator or in the game is changed.
         </p>
-        {answer && <span className="text-[12px] text-muted-foreground tabular">Checked {answer.checked_at}</span>}
+        {answerScope === scope && answer && <span className="text-[12px] text-muted-foreground tabular">Checked {answer.checked_at}</span>}
+        </div>
       </Panel>
+      {checkError && <p role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">Check failed: {checkError}</p>}
 
       <div className="flex items-center gap-3" aria-live="polite">
         <div className="crown-progress" role="progressbar" aria-valuemin={0} aria-valuemax={8} aria-valuenow={passed} aria-label="Checks passed">
-          <motion.span initial={false} animate={{ width: `${(passed / 8) * 100}%` }} transition={{ type: "spring", stiffness: 160, damping: 26 }} />
+          <motion.span initial={false} animate={{ scaleX: passed / 8 }} style={{ width: "100%", originX: 0 }} transition={{ type: "spring", stiffness: 160, damping: 26 }} />
         </div>
         <span className="shrink-0 text-[13px] text-muted-foreground tabular">{passed} of 8 checks passed</span>
       </div>
@@ -185,8 +215,22 @@ function Checks({ go }: PageProps) {
             {current.key === "device" && <div className="mt-4">
               <EmulatorChoices copies={answer?.devices ?? []} busy={busy} onSelected={() => void check()} />
             </div>}
-            {current.key === "game" && current.version && <p className="mt-3 text-[13px] text-muted-foreground">Installed version <b className="text-foreground tabular">{current.version}</b></p>}
+            {current.key === "game" && <dl className="crown-setup-facts mt-5">
+              <dt>Package detection</dt><dd>{selected?.game_package_status === "installed" ? "Installed" : selected?.game_package_status === "missing" ? "Not installed" : "Not verified"}</dd>
+              <dt>Game process</dt><dd>{selected?.game_open ? "Running" : selected?.game_package_status === "installed" ? "Not detected" : "Not checked"}</dd>
+              <dt>Installed version</dt><dd>{selected?.game_version ?? "Not detected"}</dd>
+              <dt>Installed build code</dt><dd>{selected?.game_version_code ?? "Not detected"}</dd>
+              <dt>Historical reference build</dt><dd>{REFERENCE_BUILD}</dd>
+              <dt>Build comparison</dt><dd>{selected?.game_version_code == null ? "Not checked" : selected.game_version_code === REFERENCE_BUILD ? "Matches reference" : "Different from reference"}</dd>
+              <dt>Last package update</dt><dd>{selected?.game_updated ?? "Not detected"}</dd>
+            </dl>}
+            {current.key === "game" && <p className="mt-3 text-xs text-muted-foreground">The reference is from the supplied package, not the latest published release. A match does not establish runtime compatibility.</p>}
+            {(current.key === "android" || current.key === "display") && <dl className="crown-setup-facts mt-5">
+              <dt>Android</dt><dd>{selected?.android ?? "Not detected"}</dd><dt>CPU architecture</dt><dd>{selected?.abi ?? "Not detected"}</dd>
+              <dt>Display</dt><dd>{selected?.size?.join(" × ") ?? "Not detected"}</dd><dt>Density</dt><dd>{selected?.dpi ?? "Not detected"}</dd><dt>Guest memory (MiB)</dt><dd>{selected?.ram_mb ?? "Not detected"}</dd>
+            </dl>}
 
+            {current.key === "observer" && <dl className="crown-setup-facts mt-5"><dt>Memory reader files</dt><dd>{current.state === "idle" || current.state === "busy" ? "Not checked" : "See file inventory above"}</dd><dt>Live memory validation</dt><dd>Not verified by Setup</dd></dl>}
             {current.key === "observer" && !busy && preview && <figure className="mt-4 space-y-2">
               <img src={preview.url} alt="Clash Royale on the selected emulator" className="max-h-96 max-w-full rounded-lg border object-contain" />
               <figcaption className="text-sm text-muted-foreground">{preview.source} · {preview.size.join(" × ")} · {answer?.checked_at}</figcaption>
@@ -202,7 +246,7 @@ function Checks({ go }: PageProps) {
               {current.key === "deck" && <Button variant={current.state === "pass" ? "outline" : "default"} onClick={() => go("decks")}><Layers />{deck ? "Change deck" : "Choose a deck"}</Button>}
               {current.key === "deck" && deck?.playable && !confirmed && <Button onClick={() => go("play")}><Check />Confirm in Play</Button>}
               {current.key === "ready" && current.state === "pass" && <Button onClick={() => go("play")}><Play />Go to Play</Button>}
-              {current.key !== "deck" && <Button variant="outline" disabled={busy} onClick={() => void check()}><RefreshCw />{answer ? "Check again" : "Check now"}</Button>}
+              {current.key !== "deck" && <Button variant="outline" disabled={busy} onClick={() => void check()}><RefreshCw />{current.key === "game" ? "Check game" : current.key === "device" ? "Check emulator" : answer ? "Check again" : "Check now"}</Button>}
               {index < 7 && <Button variant="ghost" onClick={() => setOpen(steps[index + 1].key)}>Next: {steps[index + 1].title}<ArrowRight /></Button>}
             </div>
           </motion.section>
@@ -212,7 +256,7 @@ function Checks({ go }: PageProps) {
       <Panel className="crown-note flex-row items-start gap-3">
         <Lock className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
         <div className="text-[13.5px]"><div className="font-medium">Crownlab never asks for your passwords</div>
-          <div className="text-muted-foreground">Sign in to Google and Clash Royale yourself, inside the emulator. Crownlab reads the screen and taps through ADB: no game memory, nothing injected.</div></div>
+          <div className="text-muted-foreground">Sign in to Google and Clash Royale yourself, inside the emulator. Crownlab supports screen observation and optional read-only memory observation. Only use integrations in authorized test environments.</div></div>
       </Panel>
     </div>
   )

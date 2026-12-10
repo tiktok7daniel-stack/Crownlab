@@ -26,6 +26,9 @@ import tempfile
 import time
 from pathlib import Path
 
+from package_config import write_distribution_config
+from package_archive import archive_application
+
 ROOT = Path(__file__).resolve().parents[1]
 STABLE = Path.home() / "OneDrive" / "Desktop" / "src"            # the installed version: never written
 
@@ -110,7 +113,12 @@ def main(argv=None):
     ap.add_argument("--no-runtime", action="store_true")
     ap.add_argument("--no-external", action="store_true", help="leave engines/models at their C:/AI locations")
     ap.add_argument("--replace", action="store_true")
+    ap.add_argument("--distribution", action="store_true", help="stage a fresh package without local config, external engines or local reports; not a publication approval")
     a = ap.parse_args(argv)
+    if a.distribution:
+        if a.replace or a.no_runtime or a.reports:
+            ap.error("--distribution requires a fresh destination, bundled runtime and no local reports")
+        a.no_external = True
     dest = Path(a.dest).resolve()
     if dest == STABLE.resolve() or STABLE.resolve() in dest.parents or dest in STABLE.resolve().parents:
         sys.exit(f"refused: {dest} is the stable install or holds it")
@@ -130,14 +138,20 @@ def main(argv=None):
     # 1. the app at HEAD
     with tempfile.TemporaryDirectory() as tmp:
         tar = Path(tmp) / "app.tar"
-        run("git", "archive", "--format=tar", "-o", str(tar), "HEAD", cwd=ROOT)
+        archive_application(ROOT, tar)
         with tarfile.open(tar) as t:
             t.extractall(dest / "app", filter="data")
     if not (dest / "app" / "web" / "dist" / "index.html").is_file():
         sys.exit("refused: web/dist is not in HEAD (npm run build in web/, then commit)")
-    for extra in ("src/configs.py",):                    # ignored by git, needed to start (no secrets in it)
-        if (ROOT / extra).is_file():
-            shutil.copy2(ROOT / extra, dest / "app" / extra)
+    if a.distribution:
+        write_distribution_config(dest / "app")
+    else:
+        # Preserve the existing local-only packaging behavior.
+        for extra in ("src/configs.py",):
+            if (ROOT / extra).is_file():
+                shutil.copy2(ROOT / extra, dest / "app" / extra)
+        if not (dest / "app" / "src" / "configs.py").is_file():
+            write_distribution_config(dest / "app")
     (dest / "app" / "ULTIMATE").write_text("Crownlab: start with the new interface\n", encoding="utf-8")
 
     # 2. a Python of its own: base Python + the venv's packages
@@ -212,7 +226,9 @@ def main(argv=None):
             if f.is_file() and f.suffix in (".log", ".json", ".txt", ".md"):
                 shutil.copy2(f, rep / f.name)
 
-    info = {"name": "Crownlab", "commit": commit, "branch": branch, "source": str(ROOT),   # for in-app updates
+    info = {"name": "Crownlab", "commit": commit, "branch": branch,
+            "source": None if a.distribution else str(ROOT),  # local-only updater requires source
+            "distribution_staging": a.distribution,
             "version": run(sys.executable, "-c", "import re,sys;print(re.search(r'VERSION = \"([^\"]+)\"', "
                                                  "open(sys.argv[1]).read()).group(1))", str(ROOT / "src/version.py")),
             "built": time.strftime("%Y-%m-%d %H:%M:%S"), "seconds": round(time.time() - started, 1),

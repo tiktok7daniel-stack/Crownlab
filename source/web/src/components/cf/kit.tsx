@@ -1,6 +1,6 @@
 // Crownlab product components on top of shadcn/ui. Every data view has a loading, an empty and an error state.
-import { type ReactNode, useState } from "react"
-import { useReducedMotion } from "motion/react"
+import { type ReactNode, useState, useId } from "react"
+import { motion, useReducedMotion } from "motion/react"
 import { AlertTriangle, Camera, CircleCheck, CircleDashed, CircleX, ImageOff, RefreshCw, Sparkles, Crown } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -26,9 +26,9 @@ export function PageHeader({ title, description, actions }: { title: string; des
   )
 }
 
-export function Section({ title, description, actions, children, className }: { title: string; description?: string; actions?: ReactNode; children: ReactNode; className?: string }) {
+export function Section({ title, description, actions, children, className, id }: { title: string; description?: string; actions?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
-    <section className={cn("space-y-3", className)}>
+    <section id={id} className={cn("space-y-3 scroll-mt-6", className)}>
       <div className="flex items-end justify-between gap-3">
         <div>
           <h2 className="text-[15px] font-semibold text-foreground">{title}</h2>
@@ -188,8 +188,9 @@ export function CardArt({ file, name, cost, variant = "base", exact = true, veri
   file: string | null | undefined; name: string; cost?: number | null; variant?: Variant; exact?: boolean; verified?: boolean
   art?: Art | null; size?: number; className?: string; showName?: boolean; fluid?: boolean
 }) {
-  const [broken, setBroken] = useState(false)
+  const [brokenUrl, setBrokenUrl] = useState<string | undefined>(undefined)
   const url = fileUrl(file)
+  const broken = Boolean(url && brokenUrl === url)
   const h = Math.round(size * 1.2)
   const noArt = variant !== "base" && !exact
   const capture = art === "capture" || (!!file && file.startsWith("assets/royale/cards/"))
@@ -199,7 +200,7 @@ export function CardArt({ file, name, cost, variant = "base", exact = true, veri
       <div className="relative w-full" style={fluid ? { aspectRatio: "302 / 363" } : { width: size, height: h }}>
         {url && !broken ? (
           <img src={url} alt={noArt ? `${name}: no ${FORM_WORD[variant]} art` : `${name}${variant !== "base" ? ` (${FORM_WORD[variant]})` : ""}`}
-            width={size} height={h} loading="lazy" decoding="async" onError={() => setBroken(true)}
+            width={size} height={h} loading="lazy" decoding="async" onError={() => setBrokenUrl(url)}
             className={cn("size-full object-contain", noArt && "opacity-30 grayscale", capture && "rounded-[10%]")} />
         ) : (
           <div className="flex size-full flex-col items-center justify-center gap-1 rounded-lg bg-muted p-1 text-center text-[10px] leading-tight text-muted-foreground">
@@ -239,7 +240,7 @@ export function ChampionBadge({ className }: { className?: string }) {
 
 export function DeckStrip({ pictures, size = 56, className }: { pictures: { file: string | null; name: string; cost: number | null; variant: Variant; exact: boolean; art?: Art | null; verified?: boolean }[]; size?: number; className?: string }) {
   return (
-    <div className={cn("grid grid-cols-8 justify-items-center gap-x-1.5", className)}>
+    <div className={cn("crown-deck-strip grid grid-cols-8 justify-items-center gap-x-1.5", className)}>
       {pictures.map((p, i) => <CardArt key={i} {...p} size={size} fluid />)}
     </div>
   )
@@ -249,11 +250,14 @@ export { Badge }
 
 /** Segmented choice (radiogroup). Used instead of Tabs when there are no tab panels. */
 export function Seg({ value, set, items, label }: { value: string; set: (v: string) => void; items: { k: string; n: string }[]; label?: string }) {
+  const indicatorId = useId()
   return (
     <div className="inline-flex rounded-lg bg-muted p-[3px]" role="radiogroup" aria-label={label}>
       {items.map((i) => (
         <button key={i.k} type="button" role="radio" aria-checked={value === i.k} onClick={() => set(i.k)}
-          className={cn("h-7 rounded-md px-2.5 text-[12.5px] font-medium text-muted-foreground transition-colors", value === i.k && "bg-card text-foreground shadow-sm")}>{i.n}</button>
+          className={cn("relative isolate h-7 rounded-md px-2.5 text-[12.5px] font-medium text-muted-foreground transition-colors", value === i.k && "text-foreground")}>
+          {value === i.k && <motion.span aria-hidden layoutId={indicatorId} className="pointer-events-none absolute inset-0 -z-10 rounded-md bg-card shadow-sm" transition={{ type: "spring", stiffness: 500, damping: 36, mass: 0.6 }} />}
+          {i.n}</button>
       ))}
     </div>
   )

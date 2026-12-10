@@ -31,6 +31,7 @@ export default function Matches({ go }: PageProps) {
   const matches = useMemo<Match[]>(() => rows.flatMap((r) => (r.battles?.length ? r.battles : r.result !== "unknown" ? [{ result: r.result, seconds: r.duration_s }] : [])
     .map((b, n) => ({ key: r.id + n, result: b.result, seconds: b.seconds ?? null, at: r.started ?? null, when: r.started_text, row: r, n })))
     .filter((m) => result === "all" || m.result === (result === "wins" ? "win" : "loss")), [rows, result])
+  const showAll = () => { setDays("all"); setResult("all"); setProblems(false) }
   const wins = matches.filter((m) => m.result === "win").length
   const losses = matches.filter((m) => m.result === "loss").length
   const exp = async (kind: string) => {
@@ -79,10 +80,10 @@ export default function Matches({ go }: PageProps) {
                 </div>
                 {m.n === 0 && m.row.crowns_for != null && <span className="hidden items-center gap-1 text-[13px] tabular sm:flex"><Crown className="size-3.5 text-warning" aria-hidden />{m.row.crowns_for}–{m.row.crowns_against}</span>}
                 <span className="w-14 text-right text-[13px] text-muted-foreground tabular">{clock(m.seconds)}</span>
-                <span className="hidden w-36 text-right text-[12.5px] text-muted-foreground tabular md:block">{m.when}</span>
+                <span className="hidden w-36 text-right text-[12.5px] text-muted-foreground tabular md:block">{displayWhen(m.at, m.when)}</span>
               </motion.li>)}
             </ul>
-          </> : <Nothing go={go} filtered={Boolean(data?.rows.length)} />)}
+          </> : <Nothing go={go} filtered={Boolean(data?.rows.length)} onShowAll={showAll} />)}
 
           {view === "sessions" && (rows.length ? <ul className="crown-list">
             {rows.map((r) => <li key={r.id} className="crown-match" data-result={r.result}>
@@ -94,36 +95,44 @@ export default function Matches({ go }: PageProps) {
               </div>
               {Object.keys(r.errors).length > 0 && <TriangleAlert className="size-4 text-warning" aria-label="Problems recorded" />}
               <span className="w-14 text-right text-[13px] text-muted-foreground tabular">{clock(r.duration_s)}</span>
-              <span className="hidden w-36 text-right text-[12.5px] text-muted-foreground tabular md:block">{r.started_text}</span>
+              <span className="hidden w-36 text-right text-[12.5px] text-muted-foreground tabular md:block">{displayWhen(r.started, r.started_text)}</span>
             </li>)}
-          </ul> : <Nothing go={go} filtered={Boolean(data?.rows.length)} />)}
+          </ul> : <Nothing go={go} filtered={Boolean(data?.rows.length)} onShowAll={showAll} />)}
 
           {view === "activity" && (rows.length ? <ol className="crown-timeline">
             {rows.map((r) => <li key={r.id}>
               <span className="crown-timeline-dot" data-result={r.result} aria-hidden />
-              <div className="text-[12.5px] text-muted-foreground tabular">{r.started_text}</div>
+              <div className="text-[12.5px] text-muted-foreground tabular">{displayWhen(r.started, r.started_text)}</div>
               <div className="text-[14px]"><b className="font-medium">{r.model ?? "A model"}</b> played {r.battles?.length ?? 0} {r.battles?.length === 1 ? "match" : "matches"}
                 {r.deck ? <> with <b className="font-medium">{r.deck}</b></> : null}{r.duration_s != null ? ` for ${clock(r.duration_s)}` : ""}.</div>
               {Object.keys(r.errors).length > 0 && <div className="mt-0.5 text-[12.5px] text-warning">
                 {Object.entries(r.errors).map(([k, v]) => `${PROBLEM[k] ?? k.replace(/_/g, " ")} ${v}`).join(", ")}</div>}
             </li>)}
-          </ol> : <Nothing go={go} filtered={Boolean(data?.rows.length)} icon={<Activity className="size-6" />} />)}
+          </ol> : <Nothing go={go} filtered={Boolean(data?.rows.length)} onShowAll={showAll} icon={<Activity className="size-6" />} />)}
         </motion.div>
       </AnimatePresence>}
     </div>
   )
 }
 
-function Nothing({ go, filtered, icon }: { go: PageProps["go"]; filtered: boolean; icon?: React.ReactNode }) {
+function Nothing({ go, filtered, icon, onShowAll }: { go: PageProps["go"]; filtered: boolean; icon?: React.ReactNode; onShowAll: () => void }) {
   return (
     <div className="crown-empty">
       <span className="crown-empty-icon">{icon ?? <Swords className="size-6" />}</span>
       <h2 className="mt-4 text-[17px] font-semibold">{filtered ? "Nothing in this view" : "No matches yet"}</h2>
       <p className="mt-1.5 max-w-[46ch] text-[14px] text-muted-foreground">{filtered ? "Change the period or the filters to see more."
         : "When Crownlab plays, each match appears here with its result and length."}</p>
+      {filtered && <Button variant="outline" className="mt-5" onClick={onShowAll}>Show all</Button>}
       {!filtered && <Button className="mt-5" onClick={() => go("setup")}><SlidersHorizontal />Set up a session</Button>}
     </div>
   )
 }
 
 const clock = (s: number | null | undefined) => s == null ? "–" : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`
+
+function displayWhen(timestamp: number | null | undefined, fallback: string) {
+  if (timestamp == null || !Number.isFinite(timestamp) || timestamp <= 0) return fallback
+  const date = new Date(timestamp * 1000)
+  if (!Number.isFinite(date.getTime())) return fallback
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", hour12: localStorage.getItem("cf-time-format") === "12" }).format(date)
+}

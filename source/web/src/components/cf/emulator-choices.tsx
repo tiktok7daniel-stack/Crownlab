@@ -8,6 +8,9 @@ export type EmulatorCopy = {
   emulator: string; name: string; index: string; title: string; running: boolean
   adb: string | null; size: number[] | null; dpi?: number | null; android?: string | null
   royale: boolean; game_open: boolean; ok: boolean
+  game_package_status?: "installed" | "missing" | "unknown"
+  game_version?: string | null; game_version_code?: number | null; game_updated?: string | null
+  ram_mb?: number | null; abi?: string | null
 }
 
 export function EmulatorChoices({ copies, busy, onSelected }: {
@@ -32,8 +35,8 @@ export function EmulatorChoices({ copies, busy, onSelected }: {
       const id = item.emulator + ":" + item.index
       const chosen = state?.device?.emulator === item.emulator && String(state.device.index) === String(item.index)
       const usable = !item.running || (item.adb === "device" && item.royale)
-      const detail = [item.android && "Android " + item.android, item.size?.join(" × "), item.dpi && item.dpi + " DPI",
-        item.running && (item.adb !== "device" ? "ADB unavailable" : item.game_open ? "Clash Royale open" : item.royale ? "Clash Royale installed" : "Clash Royale missing")].filter(Boolean).join(" · ")
+      const detail = [item.android && "Android " + item.android, item.size?.join(" × "), item.dpi && item.dpi + " DPI", item.game_version && "Clash Royale " + item.game_version, item.game_version_code && "Build " + item.game_version_code,
+        item.running && (item.adb !== "device" ? "ADB unavailable" : item.game_open ? "Clash Royale open" : item.royale ? "Clash Royale installed" : item.game_package_status === "missing" ? "Clash Royale missing" : "Game package not verified")].filter(Boolean).join(" · ")
       return <div key={id} className="crown-copy flex-wrap" data-chosen={chosen}>
         <TabletSmartphone className="size-5 shrink-0 text-primary" aria-hidden />
         <div className="min-w-[7rem] flex-1">

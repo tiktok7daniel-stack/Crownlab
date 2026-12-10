@@ -1,8 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType, type LazyExoticComponent } from "react"
+import { lazy, Suspense, useCallback, useEffect, useState, useRef, type ComponentType, type LazyExoticComponent } from "react"
 import type { PageKey, PageProps } from "@/lib/nav"
 import { MotionConfig, motion } from "motion/react"
 import {
-  Bot, Cpu, Download, FlaskConical, History, Layers, LayoutDashboard, Moon, Play, Radar, Search, SlidersHorizontal, Sparkles,
+  Bot, Download, FlaskConical, History, Layers, LayoutDashboard, Moon, Play, Radar, Search, SlidersHorizontal,
   Sun,
 } from "lucide-react"
 import { CrownlabMark } from "@/components/cf/brand"
@@ -38,10 +38,22 @@ const load: Record<PageKey, () => Promise<{ default: ComponentType<PageProps> }>
   device: () => import("@/pages/device"),
   settings: () => import("@/pages/settings"),
 }
-const pages = Object.fromEntries(Object.entries(load).map(([k, f]) => [k, lazy(f)])) as Record<PageKey, LazyExoticComponent<ComponentType<PageProps>>>
-/** Pages whose code is here already: rendered directly, so React does not suspend (its fallback throttle is 300 ms). */
-const ready: Partial<Record<PageKey, ComponentType<PageProps>>> = {}
-for (const [k, f] of Object.entries(load) as [PageKey, (typeof load)[PageKey]][]) load[k] = () => f().then((m) => { ready[k] = m.default; return m })
+// Each route shares one import promise across lazy render, hover and idle prefetch.
+const pending = new Map<PageKey, Promise<{ default: ComponentType<PageProps> }>>()
+function loadPage(key: PageKey) {
+  const existing = pending.get(key)
+  if (existing) return existing
+  const task = load[key]().catch((error: unknown) => {
+    pending.delete(key)
+    throw error
+  })
+  pending.set(key, task)
+  return task
+}
+const pages = Object.fromEntries(Object.keys(load).map((key) => [key, lazy(() => loadPage(key as PageKey))])) as Record<PageKey, LazyExoticComponent<ComponentType<PageProps>>>
+function prefetchPage(key: PageKey) {
+  void loadPage(key).catch(() => {})
+}
 export type { PageKey }
 
 type NavItem = { key: PageKey; name: string; icon: ComponentType<{ className?: string }> }
@@ -57,8 +69,6 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     { key: "dashboard", name: "Overview", icon: LayoutDashboard },
     { key: "live", name: "Live view", icon: Radar },
     { key: "models", name: "AI models", icon: Bot },
-    { key: "firstlight", name: "FirstLight", icon: Sparkles },
-    { key: "crforge", name: "CRForge", icon: Cpu },
     { key: "history", name: "Replay analysis", icon: FlaskConical },
   ] },
 ]
@@ -72,11 +82,12 @@ const ALL = [...MAIN, ...NAV.flatMap((g) => g.items), ...INNER]
 const SECTION: Partial<Record<PageKey, PageKey>> = { device: "setup", settings: "setup" }
 
 /** Old addresses of pages that moved (Crownlab 8.0) still lead somewhere. */
-const MOVED: Record<string, PageKey> = { training: "firstlight", simulation: "crforge", replays: "history", knowledge: "history", performance: "history" }
+const MOVED: Record<string, PageKey> = { firstlight: "models", crforge: "models", training: "models", simulation: "models", replays: "history", knowledge: "history", performance: "history" }
 function readPage(): PageKey {
   const h = window.location.hash.replace(/^#\/?/, "")
-  if (h in pages) return h as PageKey
-  return MOVED[h] ?? "play"
+  if (Object.hasOwn(MOVED, h)) return MOVED[h]
+  if (Object.hasOwn(pages, h)) return h as PageKey
+  return "play"
 }
 
 function initialTheme(): "light" | "dark" {
@@ -86,8 +97,23 @@ function initialTheme(): "light" | "dark" {
 }
 
 export default function App() {
+  const [motionPreference, setMotionPreference] = useState(() => localStorage.getItem("cf-motion") ?? "system")
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const apply = () => {
+      document.documentElement.classList.toggle("large-text", localStorage.getItem("cf-text-size") === "large")
+      document.documentElement.dataset.deckLayout = localStorage.getItem("cf-deck-layout") === "1" ? "1" : "2"
+      const preference = localStorage.getItem("cf-motion") ?? "system"
+      setMotionPreference(preference)
+      document.documentElement.dataset.motion = preference === "reduced" || (preference !== "full" && media.matches) ? "reduced" : "full"
+    }
+    apply()
+    window.addEventListener("cf-ui-preferences", apply)
+    media.addEventListener("change", apply)
+    return () => { window.removeEventListener("cf-ui-preferences", apply); media.removeEventListener("change", apply) }
+  }, [])
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }} reducedMotion={motionPreference === "reduced" ? "always" : motionPreference === "full" ? "never" : "user"}>
       <TooltipProvider delayDuration={250}>
         <AppStateProvider>
           <Shell />
@@ -106,6 +132,15 @@ function Shell() {
   const [version, setVersion] = useState("")
   const [palette, setPalette] = useState(false)
   const { state, app } = useApp()
+  const wasActive = useRef<boolean | null>(null)
+  useEffect(() => {
+    if (!state?.session) { wasActive.current = null; return }
+    const active = state.session.active
+    if (wasActive.current === true && !active && localStorage.getItem("cf-session-notice") !== "0") {
+      toast.message("Session ended", { description: state.session.reason || undefined })
+    }
+    wasActive.current = active
+  }, [state?.session?.active, state?.session?.reason, Boolean(state?.session)])
   const { rtl } = usePlayLanguage()
   useEffect(() => {
     document.documentElement.lang = rtl ? "ar" : "en"
@@ -122,6 +157,12 @@ function Shell() {
 
   useEffect(() => { document.documentElement.classList.toggle("dark", theme === "dark") }, [theme])
   useEffect(() => {
+    const sync = () => setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light")
+    const observer = new MutationObserver(sync)
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
+    return () => observer.disconnect()
+  }, [])
+  useEffect(() => {
     init().then((i) => setVersion(i.version)).catch(() => setVersion(""))
     call("page_ready").catch(() => {})
 
@@ -132,10 +173,11 @@ function Shell() {
     return () => window.removeEventListener("hashchange", onHash)
   }, [])
   const go = useCallback((p: PageKey) => {
-    if (window.location.hash !== `#/${p}`) window.location.hash = `/${p}`
-    setPage(p)
+    const target = MOVED[p] ?? p
+    if (window.location.hash !== `#/${target}`) window.location.hash = `/${target}`
+    setPage(target)
   }, [])
-  useEffect(() => { window.cfGo = (p: string) => go((p in pages ? p : MOVED[p] ?? "dashboard") as PageKey) }, [go])
+  useEffect(() => { window.cfGo = (p: string) => go(MOVED[p] ?? (Object.hasOwn(pages, p) ? p as PageKey : "dashboard")) }, [go])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette((v) => !v) }
@@ -152,7 +194,15 @@ function Shell() {
     call("set_theme", next).catch(() => {})
   }
 
-  const Page = ready[page] ?? pages[page]
+  const Page = pages[page]
+  useEffect(() => {
+    // Warm at most two common routes after first paint; do not load all laboratory pages.
+    const candidates = (["play", "decks", "setup"] as const).filter((key) => key !== page).slice(0, 2)
+    let stopped = false
+    const warm = () => { if (!stopped && document.visibilityState === "visible") for (const key of candidates) prefetchPage(key) }
+    const timer = window.setTimeout(() => { if ("requestIdleCallback" in window) window.requestIdleCallback(warm, { timeout: 3000 }); else warm() }, 900)
+    return () => { stopped = true; window.clearTimeout(timer) }
+  }, [page])
   const current = ALL.find((i) => i.key === page)
   void SYSTEM
 
@@ -193,7 +243,7 @@ function Shell() {
         </SidebarContent>
         <SidebarFooter className="px-2 pb-3">
           <div className="mt-1 flex items-center justify-between gap-2 px-2 text-[11.5px] text-muted-foreground group-data-[collapsible=icon]:hidden">
-            <span className="tabular" title="Reads the screen and taps through ADB: no game memory, nothing injected">{version ? `v${version}` : ""}</span>
+            <span className="tabular" title="Screen-derived model input; optional read-only memory observation">{version ? `v${version}` : ""}</span>
             <UpdateButton />
           </div>
         </SidebarFooter>
@@ -218,8 +268,8 @@ function Shell() {
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto" id="main">
           {/* enter-only: the new page never waits for the old one to fade out */}
-            <motion.div key={page} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
+            <motion.div key={page} initial={{ opacity: 0, y: 7 }} animate={{ opacity: 1, y: 0 }}
+              transition={{ opacity: { duration: 0.14 }, y: { type: "spring", stiffness: 440, damping: 38, mass: 0.65 } }}
               className="mx-auto w-full max-w-[1400px] px-3 py-5 sm:px-6 lg:px-8">
               <Suspense fallback={<Loading rows={6} />}>
                 <Shown page={page}><Page go={go} /></Shown>
@@ -254,8 +304,8 @@ function NavButton({ it, active, go, badge }: { it: NavItem; active: boolean; go
   const { setOpenMobile } = useSidebar()
   return (
     <SidebarMenuItem className="relative">
-      {active && <motion.span layoutId="crown-nav-active" className="crown-nav-active" transition={{ type: "spring", stiffness: 760, damping: 48, mass: 0.6 }} />}
-      <SidebarMenuButton isActive={active} tooltip={it.name} onClick={() => { go(it.key); setOpenMobile(false) }}
+      {active && <motion.span layoutId="crown-nav-active" className="crown-nav-active" transition={{ type: "spring", stiffness: 520, damping: 36, mass: 0.65 }} />}
+      <SidebarMenuButton isActive={active} tooltip={it.name} onPointerEnter={() => prefetchPage(it.key)} onFocus={() => prefetchPage(it.key)} onClick={() => { go(it.key); setOpenMobile(false) }}
         className="relative h-9 gap-3 rounded-lg text-[13.5px] data-[active=true]:bg-transparent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground [&>svg]:size-[18px] data-[active=true]:[&>svg]:text-primary">
         <it.icon />
         <span className="flex-1 truncate">{it.name}</span>
@@ -320,9 +370,9 @@ function UpdateButton() {
   useEffect(() => {
     if (!app) return
     const check = () => call<UpdateInfo>("update_status").then(setInfo).catch(() => {})
-    check()
+    const first = window.setTimeout(check, 2500)
     const id = window.setInterval(check, 600_000)
-    return () => window.clearInterval(id)
+    return () => { window.clearTimeout(first); window.clearInterval(id) }
   }, [app])
   if (!info?.packaged || !(info.available || info.rebuild)) return <span>Screen-only AI</span>
   const apply = () => {

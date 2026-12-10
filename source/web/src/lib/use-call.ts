@@ -5,17 +5,17 @@ import { call } from "./bridge"
 export function useCall<T>(name: string, ...args: unknown[]) {
   const key = JSON.stringify(args)
   const [state, setState] = useState<{ data?: T; error?: Error; loading: boolean }>({ loading: true })
-  const alive = useRef(true)
+  const generation = useRef(0)
   const load = useCallback(() => {
-    setState((s) => ({ ...s, loading: true }))
+    const request = ++generation.current
+    setState((s) => ({ ...s, error: undefined, loading: true }))
     call<T>(name, ...(JSON.parse(key) as unknown[]))
-      .then((data) => alive.current && setState({ data, loading: false }))
-      .catch((error: Error) => alive.current && setState({ error, loading: false }))
+      .then((data) => { if (request === generation.current) setState({ data, loading: false }) })
+      .catch((error: Error) => { if (request === generation.current) setState({ error, loading: false }) })
   }, [name, key])
   useEffect(() => {
-    alive.current = true
     load()
-    return () => { alive.current = false }
+    return () => { generation.current++ }
   }, [load])
   return { ...state, reload: load }
 }
