@@ -38,9 +38,7 @@ const PLAN: [string, string, string][] = [
   ["deck", "Your deck", "Not checked yet."], ["ready", "Readiness", "Not checked yet."],
 ]
 const WORD: Record<State, string> = { pass: "Passed", todo: "Your turn", wait: "Waiting", fail: "Fix this", idle: "To do", busy: "Checking" }
-let kept: Answer | null = null
-let keptScope = ""
-const REFERENCE_BUILD = 172612006
+const REFERENCE_BUILD = 172612006 // Historical version from the supplied reference package; not a current compatibility claim.
 let keptTab = "setup"
 
 export default function Setup({ go }: PageProps) {
@@ -71,13 +69,15 @@ function Checks({ go }: PageProps) {
   const scopeRef = useRef(scope)
   scopeRef.current = scope
   const checking = useRef(false)
-  const [answer, setAnswer] = useState<Answer | null>(() => keptScope === scope ? kept : null)
-  const [answerScope, setAnswerScope] = useState(keptScope)
+  const attemptedScope = useRef<string | null>(null)
+  const [rawAnswer, setAnswer] = useState<Answer | null>(null)
+  const [answerScope, setAnswerScope] = useState("")
+  const answer = answerScope === scope ? rawAnswer : null
   const [checkError, setCheckError] = useState("")
   const [busy, setBusy] = useState(false)
   const [previewError, setPreviewError] = useState(false)
   const [previewAccount, setPreviewAccount] = useState<string | null>(null)
-  const [shown, setShown] = useState(keptScope === scope && kept ? 8 : 0)
+  const [shown, setShown] = useState(0)
   const [open, setOpen] = useState<string | null>(null)
   const [legacyActive] = useState(() => readDeckValue<SelectedDeck>(ACTIVE))
   const active = state?.active_deck ?? legacyActive
@@ -94,18 +94,22 @@ function Checks({ go }: PageProps) {
     if (checking.current) return
     checking.current = true
     const requestedScope = scope
-    setBusy(true); setShown(0); setPreviewError(false); setCheckError(""); setAnswer(null); kept = null
+    attemptedScope.current = requestedScope
+    setBusy(true); setShown(0); setPreviewError(false); setCheckError(""); setAnswer(null)
     try {
       const result = await call<Answer>("setup_check", state?.account ?? "", ...(preview ? [true] : []))
       if (scopeRef.current !== requestedScope) return
-      kept = { ...result, preview: null }; keptScope = requestedScope; setAnswerScope(requestedScope); setAnswer(result)
+      setAnswerScope(requestedScope); setAnswer(result)
       setPreviewAccount(preview ? state?.account ?? null : null)
       setPreviewError(preview && !result.preview)
       refresh()
     } catch (e) { if (scopeRef.current === requestedScope) { setCheckError((e as Error).message); toast.error("Check failed", { description: (e as Error).message }) } }
     finally { checking.current = false; setBusy(false) }
   }
-  useEffect(() => { setOpen(null); setCheckError(""); if (keptScope !== scope) { setAnswer(null); setShown(0) } if ((!kept || keptScope !== scope) && inApp() && state?.account) void check() }, [scope])           // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setOpen(null); setCheckError(""); setPreviewError(false) }, [scope])
+  useEffect(() => {
+    if (!busy && inApp() && state?.account && attemptedScope.current !== scope) void check()
+  }, [scope, busy, state?.account])           // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {                                                     // the results arrive one after the other
     if (!answer || shown >= 8) return
     const id = window.setTimeout(() => setShown((n) => n + 1), 70)
@@ -123,10 +127,10 @@ function Checks({ go }: PageProps) {
       detail: deckOk ? "Before the first battle, set the same deck in Clash Royale and confirm it in Play." : "Pick a deck in Decks and press Save and use." }
     const before = base.slice(0, 7).every((s) => s.state === "pass")
     const model = app ? Boolean(state?.model && !state.model_problem) : false
-    base[7] = { key: "ready", title: "Readiness", state: !fresh ? "idle" : before && model ? "pass" : model ? "wait" : "todo",
-      summary: !fresh ? "Not checked yet." : before && model ? "Everything is ready to play." : !model
+    base[7] = { key: "ready", title: "Readiness", state: !fresh || shown < 6 ? "idle" : before && model ? "pass" : model ? "wait" : "todo",
+      summary: !fresh || shown < 6 ? "Not checked yet." : before && model ? "Setup checks passed." : !model
         ? (state?.model_problem ? `AI model: ${state.model_problem}` : "No AI model is ready.") : "Waiting for the checks above.",
-      detail: "Every check must pass before Crownlab starts a battle." }
+      detail: "These checks report local setup status. They do not verify live gameplay or model accuracy." }
     return base.map((s, i) => busy ? { ...s, state: "busy" as State } : i < shown || i >= 6 ? s : { ...s, state: "idle" as State })
   }, [answer, answerScope, scope, busy, shown, deck?.name, deck?.cards.length, deck?.playable, confirmed, app, state?.model, state?.model_problem])
   const passed = steps.filter((s) => s.state === "pass").length
@@ -214,11 +218,11 @@ function Checks({ go }: PageProps) {
             {current.key === "game" && <dl className="crown-setup-facts mt-5">
               <dt>Installed version</dt><dd>{selected?.game_version ?? "Not detected"}</dd>
               <dt>Installed build code</dt><dd>{selected?.game_version_code ?? "Not detected"}</dd>
-              <dt>Reference build (RoyaleMind screenshot)</dt><dd>{REFERENCE_BUILD}</dd>
+              <dt>Historical reference build</dt><dd>{REFERENCE_BUILD}</dd>
               <dt>Build comparison</dt><dd>{selected?.game_version_code == null ? "Not checked" : selected.game_version_code === REFERENCE_BUILD ? "Matches reference" : "Different from reference"}</dd>
               <dt>Last package update</dt><dd>{selected?.game_updated ?? "Not detected"}</dd>
             </dl>}
-            {current.key === "game" && <p className="mt-3 text-xs text-muted-foreground">Reference match is informational; runtime compatibility has not been verified by this check.</p>}
+            {current.key === "game" && <p className="mt-3 text-xs text-muted-foreground">The reference is from the supplied package, not the latest published release. A match does not establish runtime compatibility.</p>}
             {(current.key === "android" || current.key === "display") && <dl className="crown-setup-facts mt-5">
               <dt>Android</dt><dd>{selected?.android ?? "Not detected"}</dd><dt>CPU architecture</dt><dd>{selected?.abi ?? "Not detected"}</dd>
               <dt>Display</dt><dd>{selected?.size?.join(" × ") ?? "Not detected"}</dd><dt>Density</dt><dd>{selected?.dpi ?? "Not detected"}</dd><dt>Guest memory (MiB)</dt><dd>{selected?.ram_mb ?? "Not detected"}</dd>
