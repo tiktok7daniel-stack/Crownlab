@@ -35,3 +35,14 @@ UI 4a022c5e35f56a90682428aadad688a5cb2faafd: QA-001/002/007 scoped regression PA
 Deployment f93e53bd904158569e86e2a7fddae14c4fcfcbfd: QA-013 corrected and CI evidence verified; all four scripts and tests unchanged since CI-tested 5416d184266347c889c098ebdbc0b52e49dedb2c. Real installer signature acceptance still pending.
 
 QA: job-polling-regression.mjs added to central runner; do not treat scoped fixes as integrated release closure. Integrator must pin exact candidate and execute the central runner plus manual gates.
+
+
+## Phase III handoff
+
+Pinned Core d8b51c61a28e6f58e5f072f030ce88c5c36819f3, UI 40b8313ec23bb4c055c3664c2d47e1d157bd155d, Deployment 2fd76dc325ab4c38d8412b24ed81b9e61514d2a6. New QA-only workflow .github/workflows/crownlab-independent-qa.yml, first executable validated scratch assembly run 48553808963; no artifact uploads, no production workflows changed, no merge. See QA-PHASE3-ACCEPTANCE.md.
+
+Agent 01 priority: QA-005 (pyminitouch wheel resolution; reviewed lock still absent at pin), QA-006 (actual legacy HTTP route dispatched inert stub in packaged-shaped fixture), QA-015 (staged package still accepts missing manifest). Supply a verified lock and trusted signed package plus separately retained build manifest. QA-008–012 passed local scoped tests; prove actual save, close, recovery and readiness.
+Agent 02: latest UI snapshot matches tested Bridge/Polling/Deck storage blobs. Complete visual approval, real Qt and integrated lifecycle. Agent 04: repeat staged installer verification on actual candidate, retain private evidence and trusted signer/hash, no production publication. Agent 03: rerun on immutable integrated commit; synthetic fault injection never substitutes for real Windows/installer/rollback gates. Use shared report for coordination; no direct agent messaging tool.
+
+
+Completed independent Windows snapshot run 48553808963 confirms 12 scoped PASS and 3 open release gates (QA-005,006,015). Core suites 33/33; independent 43/45; UI 26/26 unit and 28/28 browser. Independent PS5.1 harness default evaluation fixed; subsequent runner also executes latest Deployment Phase III fixture suite. Latest observed UI e86c65de96dcb5ef0d58b007dfd0de3f6a7285bc and Deployment 792d77d2280805469a24a403bd9cd19a938f18ac pinned in b381d3dfb28fbef2948e59833b3057dfbb6c5e69; CI 48554888088 in progress when recorded. No production release; Agent 01 and integration owner must supply integrated SHA, approved lock and signed candidate.

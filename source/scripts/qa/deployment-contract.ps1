@@ -1,7 +1,8 @@
 # Windows PowerShell 5.1+; independent parser and synthetic fixture tests.
 # Never executes an installer, launches the app, changes real settings, or invokes ADB.
 [CmdletBinding()]
-param([string]$DeploymentRoot=(Join-Path $PSScriptRoot '..\deployment'))
+param([string]$DeploymentRoot)
+if(!$DeploymentRoot){$DeploymentRoot=Join-Path $PSScriptRoot '..\deployment'}
 $ErrorActionPreference='Stop'
 if($env:OS -ne 'Windows_NT'){throw 'Windows required'}
 $names=@('check-windows-environment.ps1','verify-installer.ps1','get-install-report.ps1','backup-selected-settings.ps1')
@@ -17,6 +18,12 @@ foreach($name in $names){
         foreach($e in $errors){Write-Output ("line "+$e.Extent.StartLineNumber+": "+$e.ErrorId)}
         $failures++
     }else{$valid[$name]=$path;Write-Output "PASS parser $name"}
+}
+foreach($name in @('measure-windows-runtime.ps1')){
+    $tokens=$null;$errors=$null
+    $path=Join-Path $PSScriptRoot $name
+    $null=[System.Management.Automation.Language.Parser]::ParseFile($path,[ref]$tokens,[ref]$errors)
+    if(@($errors).Count){Write-Output "FAIL parser $name";$failures++}else{Write-Output "PASS parser $name"}
 }
 function Check([string]$Name,[scriptblock]$Body){
     try{& $Body;Write-Output "PASS $Name"}

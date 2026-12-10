@@ -140,9 +140,58 @@ class FaultRecovery(unittest.TestCase):
                 finally:
                     if child.poll() is None:child.kill();child.wait(timeout=5)
 
+    def test_fixture_crash_then_restart_and_readiness(self):
+        wait=extract_function(SOURCE/"src/royale/update_supervisor.py","wait_ready",globals_={"time":time,"json":json})
+        stop=extract_function(SOURCE/"src/royale/update_supervisor.py","stop_child",globals_={"subprocess":subprocess})
+        with tempfile.TemporaryDirectory() as d:
+            status=Path(d)/"ready.json"
+            crash=subprocess.Popen([sys.executable,"-c","raise SystemExit(7)"])
+            try:
+                self.assertEqual(crash.wait(timeout=5),7)
+                self.assertFalse(wait(crash,status,timeout=2))
+            finally:
+                stop(crash)
+            code="import json,os,sys,time; from pathlib import Path; Path(sys.argv[1]).write_text(json.dumps({'pid':os.getpid(),'ready':True})); time.sleep(20)"
+            fresh=subprocess.Popen([sys.executable,"-c",code,str(status)])
+            try:
+                self.assertTrue(wait(fresh,status,timeout=5))
+                self.assertIsNone(fresh.poll())
+            finally:
+                stop(fresh)
+
+    def test_rollback_preserves_existing_activated_version_and_data(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d); self.package(root,"v8.0.0")
+            env=self.transaction()
+            old=env["apply_reviewed"](root,"v8.0.0","v8.1.0",lambda p:self.package(p,"v8.1.0"),lambda p:True)["active"]
+            data=root/"synthetic-decks.json";data.write_bytes(b'{"keep":true}')
+            old_marker=(root/env["POINTER"]).read_bytes()
+            result=env["apply_reviewed"](root,"v8.1.0","v8.2.0",lambda p:self.package(p,"v8.2.0"),lambda p:False)
+            self.assertEqual(result,{"state":"rolled_back","active":old})
+            self.assertEqual((root/env["POINTER"]).read_bytes(),old_marker)
+            self.assertEqual(data.read_bytes(),b'{"keep":true}')
+            self.assertEqual(env["metadata"](env["safe_child"](root,old)),"v8.1.0")
+
     def test_legacy_frozen_guard_blocks_before_network(self):
         apply=extract_function(SOURCE/"src/updater.py","apply",globals_={"sys":SimpleNamespace(frozen=True)})
         with self.assertRaises(RuntimeError): apply()
         # This is not a proof that a source-based installed app sets sys.frozen.
         
+    def test_legacy_packaged_http_route_must_not_dispatch_legacy_apply(self):
+        # The route's __file__ points into a synthetic installed tree without .git.
+        # Substitute a harmless fake updater; never call the real network/archive routine.
+        called=[]
+        fake=SimpleNamespace(apply=lambda: (called.append(True) or {"changed":0}))
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            source=root/"app/src/gui_server/gui_server.py"
+            source.parent.mkdir(parents=True)
+            (root/"PACKAGE.json").write_text('{"distribution_build":"fresh-source","source":null,"auto_apply":false}')
+            route=extract_function(SOURCE/"src/gui_server/gui_server.py","api_update_apply",
+                globals_={"Path":Path,"__file__":str(source),"jsonify":lambda obj:obj})
+            with patch.dict(sys.modules,{"updater":fake}):
+                answer=route()
+            self.assertEqual(called,[], "Packaged HTTP endpoint dispatched legacy updater")
+            self.assertIs(answer.get("ok"),False)
+
 if __name__=="__main__":unittest.main()
