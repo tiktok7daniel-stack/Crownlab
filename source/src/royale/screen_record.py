@@ -10,6 +10,29 @@ from royale.live_session import SESSION
 from royale.session_log import SessionLog
 
 
+def record_memory_frame(runtime, session, log, frame_id, context):
+    """Keep a fresh, selected-device memory observation beside its capture frame."""
+    sample = runtime.sample()
+    if sample is None:
+        return False
+    with session.lock:
+        frame = session.frame
+        if (not session.active or frame is None or frame['id'] != frame_id
+                or frame['device'] != str(context) or sample.get('device') != str(context)
+                or sample.get('generation') != frame['generation']):
+            return False
+    try:
+        from royale.game_state import HUB, from_memory_sample
+        state = from_memory_sample(sample, frame_id)
+    except (KeyError, IndexError, TypeError, ValueError) as error:
+        with session.lock:
+            session.memory = {"status": "fallback", "reason": f"Memory state rejected: {error}"[:400]}
+        return False
+    HUB.publish(state)
+    log._append('memory_states.jsonl', json.dumps(state))
+    return True
+
+
 class ScreenRecorder:
     def __init__(self):
         self.running = False
@@ -105,6 +128,7 @@ class ScreenRecorder:
                     else:
                         (log.folder / name).write_bytes(data)
                     log._append('capture.jsonl', json.dumps({**metadata, 'file': name}))
+                    record_memory_frame(RUNTIME, SESSION, log, seq, context)
                     self.reason = f'Recording frame {seq}'
                 else:
                     self.reason = SESSION.reason

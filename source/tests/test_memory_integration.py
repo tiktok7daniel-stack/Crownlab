@@ -1,6 +1,8 @@
 """Real session/dispatch contracts, with only hardware boundaries replaced."""
 import sys
+import json
 import threading
+import tempfile
 import unittest
 from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / 'src'), str(Path(__file__).parent)]
@@ -8,6 +10,8 @@ import numpy as np
 from royale.live_session import LiveSession
 from royale.memory_runtime import MemoryRuntime, capabilities, module, placement_mask, access_client
 from royale.crbot_play import CrBotPlayer
+from royale.screen_record import record_memory_frame
+from royale.session_log import SessionLog
 from test_crbot_play import Clock, COSTS, HAND, proposal
 
 
@@ -69,6 +73,27 @@ class SessionTests(unittest.TestCase):
         release.set(); runtime.thread.join(3)
         self.assertEqual(self.session.memory['status'], 'idle')
 
+    def test_reader_waits_for_battle_and_retries_until_stopped(self):
+        attempts = threading.Event()
+        class Reader:
+            game_version, pid = 172612006, 42
+            def __init__(inner): inner.calls = 0; inner.closed = False
+            def discover(inner, **_):
+                inner.calls += 1
+                if inner.calls >= 2: attempts.set()
+                raise ValueError('No current battle world')
+            def close(inner): inner.closed = True
+        reader = Reader()
+        runtime = MemoryRuntime(self.session, lambda context, stop: reader, discovery_retry_seconds=.01)
+        runtime.start(self.device)
+        self.assertTrue(attempts.wait(2))
+        self.assertEqual(self.session.memory['status'], 'waiting')
+        self.assertIn('No current battle world', self.session.memory['reason'])
+        runtime.stop()
+        runtime.thread.join(2)
+        self.assertFalse(runtime.thread.is_alive())
+        self.assertTrue(reader.closed)
+
 
 class ActionTests(unittest.TestCase):
     def setUp(self):
@@ -108,6 +133,33 @@ class ActionTests(unittest.TestCase):
         self.assertFalse(self.player._one((.5, .5), 'deploy', epoch, 99.9))
         self.assertFalse(self.player._one((.5, .5), 'deploy', self.player._input_epoch, 90))
         self.assertEqual(self.taps, [])
+
+
+class RecordingMemoryTests(unittest.TestCase):
+    def test_selected_memory_is_written_with_capture_frame(self):
+        from royale import fine_clock
+        device = ('account', 'mumu', 'manager', '2')
+        session = LiveSession()
+        generation = session.begin(device, 'Just record', 'record', [], True)
+        rgb = np.full((1280, 720, 3), 100, dtype=np.uint8)
+        self.assertTrue(session.capture(7, fine_clock.now(), rgb, device, 'test'))
+        state = {'game_version': 172612006, 'tick': 42, 'state_address': '0x42',
+                 'deck': [{'card_id': i} for i in range(8)], 'hand_slots': [0, 1, 2, 3],
+                 'elixir': 50000, 'entities': []}
+        sample = {'state': state, 'device': str(device), 'generation': generation,
+                  'timestamp': 123.0}
+        class Runtime:
+            def sample(inner): return sample
+        with tempfile.TemporaryDirectory() as folder:
+            log = SessionLog('Just record', [], str(device), root=folder)
+            self.assertTrue(record_memory_frame(Runtime(), session, log, 7, device))
+            row = json.loads((log.folder / 'memory_states.jsonl').read_text().splitlines()[0])
+            self.assertEqual(row['frame_id'], 7)
+            self.assertEqual(row['elixir']['own']['kind'], 'memory')
+            self.assertEqual(row['provenance']['hand']['device'], str(device))
+            sample['device'] = 'another emulator'
+            self.assertFalse(record_memory_frame(Runtime(), session, log, 7, device))
+            self.assertEqual(len((log.folder / 'memory_states.jsonl').read_text().splitlines()), 1)
 
 
 class ImportedRuntimeTests(unittest.TestCase):

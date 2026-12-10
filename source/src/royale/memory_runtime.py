@@ -80,8 +80,9 @@ def open_reader(context, stop):
 
 
 class MemoryRuntime:
-    def __init__(self, session=SESSION, factory=open_reader):
+    def __init__(self, session=SESSION, factory=open_reader, discovery_retry_seconds=3):
         self.session, self.factory = session, factory
+        self.discovery_retry_seconds = discovery_retry_seconds
         self.stop_event = threading.Event()
         self.thread = None
         self.latest = None
@@ -99,44 +100,81 @@ class MemoryRuntime:
 
     def stop(self):
         self.stop_event.set()
-        self.latest = None
-
-    def _status(self, generation, **values):
         with self.session.lock:
-            if self.session.active and self.session.generation == generation:
+            self.latest = None
+
+    def _clear(self, generation, stop):
+        with self.session.lock:
+            if self.stop_event is stop and self.session.generation == generation:
+                self.latest = None
+
+    def _status(self, generation, stop, **values):
+        with self.session.lock:
+            if self.session.active and self.session.generation == generation and self.stop_event is stop and not stop.is_set():
                 self.session.memory = values
 
     def _run(self, context, generation, stop):
         reader = None
         try:
-            self._status(generation, status="connecting", reason="Verifying selected instance and game build")
+            self._status(generation, stop, status="connecting", reason="Verifying selected instance and game build")
             reader = self.factory(context, stop)
             root = None
             parser = module("memory_policy")
             while not stop.is_set() and self.session.generation == generation:
                 if root is None:
-                    root = reader.discover(deadline=time.monotonic() + 8)["address"]
+                    try:
+                        root = reader.discover(deadline=time.monotonic() + 75)["address"]
+                    except ValueError as error:
+                        self._clear(generation, stop)
+                        self._status(generation, stop, status="waiting", reason=f"Waiting for a readable battle: {error}"[:400],
+                                     version=reader.game_version, pid=reader.pid)
+                        stop.wait(self.discovery_retry_seconds)
+                        continue
                 started = fine_clock.now()
-                raw = reader.command("state", root, deadline=time.monotonic() + 1)
+                try:
+                    raw = reader.command("state", root, deadline=time.monotonic() + 1)
+                except ValueError as error:
+                    root = None
+                    self._clear(generation, stop)
+                    self._status(generation, stop, status="waiting", reason=f"Memory world changed: {error}"[:400])
+                    stop.wait(1)
+                    continue
                 if module("memory_play").raw_full_deck(raw, reader.own) is None:
-                    raise ValueError("Memory deck or player identity is incomplete; using screen/ADB")
-                parsed = parser.parse_snapshot(raw, reader.own, tuple(range(1, 17)), allow_any_deck=True)
+                    root = None
+                    self._clear(generation, stop)
+                    self._status(generation, stop, status="waiting", reason="Memory deck or player identity is incomplete; using screen/ADB")
+                    stop.wait(1)
+                    continue
+                try:
+                    parsed = parser.parse_snapshot(raw, reader.own, tuple(range(1, 17)), allow_any_deck=True)
+                except ValueError as error:
+                    self._clear(generation, stop)
+                    self._status(generation, stop, status="fallback", reason=f"Memory snapshot rejected: {error}"[:400])
+                    stop.wait(.5)
+                    continue
                 if parsed.get("finalized"):
-                    raise ValueError("Memory world is finalized; waiting for a new battle")
+                    root = None
+                    self._clear(generation, stop)
+                    self._status(generation, stop, status="waiting", reason="Memory world is finalized; waiting for a new battle")
+                    stop.wait(1)
+                    continue
                 if fine_clock.now() - started > .65:
-                    raise ValueError("Memory read is stale; using screen/ADB")
+                    self._clear(generation, stop)
+                    self._status(generation, stop, status="fallback", reason="Memory read is stale; using screen/ADB")
+                    stop.wait(.5)
+                    continue
                 received = fine_clock.now()
                 with self.session.lock:
-                    if stop.is_set() or self.session.generation != generation:
+                    if stop.is_set() or self.session.generation != generation or self.stop_event is not stop:
                         break
                     self.latest = dict(state=parsed, received=received, generation=generation,
                                        device=str(context), timestamp=time.time())
-                self._status(generation, status="observing", reason="Read-only; screen model input remains screen-derived",
+                self._status(generation, stop, status="observing", reason="Read-only; screen model input remains screen-derived",
                              version=reader.game_version, pid=reader.pid, timestamp=time.time())
                 stop.wait(.1)
         except (ImportError, OSError, ValueError, RuntimeError, KeyError, TypeError, subprocess.SubprocessError) as error:
-            self.latest = None
-            self._status(generation, status="fallback", reason=str(error)[:400])
+            self._clear(generation, stop)
+            self._status(generation, stop, status="fallback", reason=str(error)[:400])
         finally:
             if reader is not None:
                 reader.close()
@@ -145,6 +183,7 @@ class MemoryRuntime:
         with self.session.lock:
             item = self.latest
             if (not item or not self.session.active or item['generation'] != self.session.generation
+                    or item['device'] != self.session.device
                     or not 0 <= fine_clock.now() - item['received'] <= .65):
                 return None
             return item
