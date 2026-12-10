@@ -39,6 +39,18 @@ export default function Models({ go }: { go: (p: PageKey) => void }) {
           </>}
         </Panel>
       </Section>
+      <Section title="Offline research candidates" description="Reference information only. These models are not installed or available for live play.">
+        <Panel className="gap-3">
+          <div className="flex flex-wrap items-start gap-3">
+            <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><Bot className="size-5" /></div>
+            <div className="min-w-0 flex-1"><p className="font-semibold">Clash-AI · Generalist-v3 / PPO7</p><p className="text-sm text-muted-foreground">Ethan McGee · Offline simulator research</p></div>
+            <Pill tone="warn">Weights not available</Pill>
+          </div>
+          <div className="flex flex-wrap gap-2"><Pill>17.5M baseline parameters</Pill><Pill>MIT code</Pill><Pill>CRForge research dependency</Pill></div>
+          <p className="text-sm text-muted-foreground">Upstream reports PPO7 as its current checkpoint (2026-12-02). No trained checkpoint is published in the repository. This entry is informational and has no inference or game-control connection.</p>
+          <p className="text-xs text-muted-foreground">Source: github.com/ethan-mcgee/clash-ai · reviewed commit 7de6dbbca89d067c5e854b0f0384c34993c5ff57.</p>
+        </Panel>
+      </Section>
       {data && <div className="flex flex-wrap gap-2 text-[12.5px] text-muted-foreground">
         <Pill tone="good">{data.ready} ready</Pill><Pill>{data.models.length - data.ready} need files or are listed only</Pill>
         <Pill title="Inference provider of this window's Python"><Cpu className="size-3.5" />{data.provider}</Pill>
