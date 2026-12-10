@@ -1,6 +1,5 @@
-// CRForge inside Crownlab: the engine and its tables, CRForge's OWN visualizer window kept inside the page (its look and
-// controls unchanged: battles by hand or with models, its replay viewer), the Unified Game State (screen vision, seat
-// view and the Game Observer), deck results and diagnostics.
+// CRForge local research workspace: engine prerequisites, external native visualizer,
+// recorded game state, deck results and diagnostics.
 import { useEffect, useState } from "react"
 import { Activity, Cpu, Eye, Layers, Radar } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -15,6 +14,14 @@ import { call, inApp } from "@/lib/bridge"
 import type { Fidelity, UState } from "@/lib/use-job"
 import type { PageProps } from "@/lib/nav"
 
+type Preflight = {
+  checks: { key: string; label: string; path: string | null; present: boolean; detail: string }[]
+  data_version: string | null
+  headless_files_ready: boolean
+  visualizer_files_ready: boolean
+  model_visualizer_files_ready: boolean
+  runtime_verified: boolean
+}
 type Engine = { python: string; python_ok: boolean; tables: string | null; table_rows: Record<string, number>; grid: number[]; engines: string[]; primary: string; cards: { count?: number; playable?: number; version?: string; checked_against?: string }; evidence: { playable?: number; ran?: number; faults?: number; seconds?: number } | null }
 type Source = { key: string; name: string; where: string; truth: boolean; policy_input: boolean; knows: string; estimates?: string; unknown?: string; supported: boolean; why?: string; states: number; age_s: number | null }
 type Hub = { schema: string; sources: Source[]; latest: Record<string, UState>; fidelity: Fidelity | null }
@@ -50,13 +57,39 @@ export default function CRForge(_: PageProps) {
       <Seg label="CRForge sections" value={tab} set={pick} items={[
         { k: "engine", n: "Engine" }, { k: "battle", n: "Visualizer" }, { k: "state", n: "Game state" },
         { k: "decks", n: "Decks" }, { k: "diag", n: "Diagnostics" }]} />
-      {tab === "engine" && <EngineTab />}
+      {tab === "engine" && <><PreflightPanel /><EngineTab /></>}
       {tab === "battle" && <CRForgeWindow section="crforge" />}
       {tab === "state" && <StateTab />}
       {tab === "decks" && <DecksTab />}
       {tab === "diag" && <Diagnostics />}
     </div>
   )
+}
+
+function PreflightPanel() {
+  const { data, error, loading, reload } = useCall<Preflight>("crforge_preflight")
+  return <Section title="Local simulator readiness" description="Read-only file inventory. Nothing is installed or started. Runtime validation is still required."
+    actions={<Button variant="outline" size="sm" disabled={loading} onClick={reload}>{loading ? "Checking…" : "Refresh checks"}</Button>}>
+    {error ? <ErrorState error={error} retry={reload} /> : !data ? <Loading rows={4} /> : <Panel className="gap-3">
+      <div className="flex flex-wrap gap-2">
+        <Pill tone={data.headless_files_ready ? "info" : "bad"}>Headless: {data.headless_files_ready ? "files found" : "missing prerequisites"}</Pill>
+        <Pill tone={data.visualizer_files_ready ? "info" : "bad"}>Visualizer: {data.visualizer_files_ready ? "files found" : "missing prerequisites"}</Pill>
+        <Pill tone={data.model_visualizer_files_ready ? "info" : "bad"}>Model visualizer: {data.model_visualizer_files_ready ? "files found" : "missing prerequisites"}</Pill>
+        <Pill tone="idle">Runtime: not tested</Pill>
+      </div>
+      <p className="text-sm text-muted-foreground">Pinned data: {data.data_version ?? "not found"}</p>
+      <ul className="divide-y">
+        {data.checks.map(item => <li key={item.key} className="flex items-start gap-3 py-2">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium">{item.label}</p>
+            {item.path && <p className="break-all text-xs text-muted-foreground">{item.path}</p>}
+            <p className="text-xs text-muted-foreground">{item.detail}</p>
+          </div>
+          <Pill tone={item.present ? "info" : "bad"}>{item.present ? "Found" : "Missing"}</Pill>
+        </li>)}
+      </ul>
+    </Panel>}
+  </Section>
 }
 
 function EngineTab() {

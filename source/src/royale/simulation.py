@@ -29,9 +29,15 @@ WIDTH, HEIGHT = 18, 32
 DECISION_TICKS = 10                                   # one decision a second on the C++ engine (10 ticks a second)
 ELIXIR_PER_TICK = 0.035                               # the C++ engine's own rate at x1
 HAND_DELAY_TICKS = 20                                 # a card that just came into the hand cannot be played yet
-CRFORGE = Path(os.environ.get("CLASH_FARMER_CRFORGE", "C:/AI/External-Survey/voonhous_crforge"))
-CRFORGE_PYTHON = Path(os.environ.get("CLASH_FARMER_CRFORGE_PYTHON", "C:/AI/crforge-venv/Scripts/python.exe"))
-CRFORGE_CACHE = Path(os.environ.get("CLASH_FARMER_CRFORGE_CACHE", "C:/AI/crforge-cache"))
+# An explicitly configured research root permits relocating the local dependencies as a unit.
+# Existing individual environment overrides take precedence; legacy development paths are retained.
+_RESEARCH_ROOT = os.environ.get("CROWNLAB_RESEARCH_ROOT")
+def _research_path(variable, relative, legacy):
+    return Path(os.environ.get(variable) or (str(Path(_RESEARCH_ROOT) / relative) if _RESEARCH_ROOT else legacy))
+
+CRFORGE = _research_path("CLASH_FARMER_CRFORGE", "crforge", "C:/AI/External-Survey/voonhous_crforge")
+CRFORGE_PYTHON = _research_path("CLASH_FARMER_CRFORGE_PYTHON", "python/Scripts/python.exe", "C:/AI/crforge-venv/Scripts/python.exe")
+CRFORGE_CACHE = _research_path("CLASH_FARMER_CRFORGE_CACHE", "cache", "C:/AI/crforge-cache")
 CRFORGE_THREADS = max(1, min(8, (os.cpu_count() or 2) // 2))
 
 
@@ -274,13 +280,8 @@ def _card_key(name):
 
 def crforge_tables():
     """The folder of the game tables of the data version this CRForge is built against."""
-    lock = CRFORGE / "crforge-data.lock"
-    if not lock.is_file():
-        return None
-    version = next((line[8:].strip() for line in lock.read_text(encoding="utf-8").splitlines()
-                    if line.startswith("version=")), "")
-    folder = CRFORGE_CACHE / "tables" / version
-    return folder if version and (folder / "build.properties").is_file() else None
+    from royale.crforge_preflight import locked_tables
+    return locked_tables(CRFORGE, CRFORGE_CACHE)
 
 
 def data_version(engine):

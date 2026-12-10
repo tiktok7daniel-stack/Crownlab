@@ -543,19 +543,31 @@ def sim_checkpoints():
             for c in sim_train.checkpoints()]
 
 
+def crforge_preflight():
+    """Inspect local prerequisites without starting a process or connecting to a game."""
+    from royale import simulation as S, crforge_view
+    from royale.crforge_preflight import inventory
+    return inventory(S.CRFORGE, S.CRFORGE_PYTHON, S.CRFORGE_CACHE,
+                     crforge_view.java(), crforge_view.java("javac"))
+
+
 def crforge_engine():
     """What the CRForge engine is here and which game systems it has (each checked on its own, from its tables)."""
     from royale import simulation as S, card_intel
-    tables = sorted(Path(os.environ.get("CLASH_FARMER_CRFORGE_CACHE", "C:/AI/crforge-cache")).glob("tables/*"))
+    tables = S.crforge_tables()
     rows = {}
     if tables:
         for f in ("spells_characters", "spells_buildings", "spells_other"):
-            t = tables[-1] / f"{f}.json"
-            if t.is_file():
-                rows[f] = len(json.loads(t.read_text(encoding="utf-8")).get("rows", {}))
+            t = tables / f"{f}.json"
+            try:
+                data = json.loads(t.read_text(encoding="utf-8"))
+                if isinstance(data, dict) and isinstance(data.get("rows"), dict):
+                    rows[f] = len(data["rows"])
+            except (OSError, ValueError, UnicodeError):
+                continue
     forms = card_intel.meta()
     return {"python": str(S.CRFORGE_PYTHON), "python_ok": Path(S.CRFORGE_PYTHON).is_file(),
-            "tables": tables[-1].name if tables else None, "table_rows": rows, "grid": [S.WIDTH, S.HEIGHT],
+            "tables": tables.name if tables else None, "table_rows": rows, "grid": [S.WIDTH, S.HEIGHT],
             "engines": list(S.BATTLES), "primary": S.PRIMARY, "cards": forms,
             "evidence": simulation().get("meta_eval")}
 
@@ -621,5 +633,5 @@ CALLS = {f.__name__: f for f in (info, cards, card, decks, deck_choices, deck_de
                                   builder_cards, deck_check, deck_pictures, assets, models, training, simulation, knowledge, history, replays,
                                   make_case, history_export, performance, device_scan, dashboard,
                                   game_state, vision_runs, vision_replay, readiness, components, game_version_check,
-                                  sim_options, sim_checkpoints, crforge_replays, best_decks, crforge_engine, setup_check, gpu_status, update_status, job_start, job_poll, job_command,
+                                  sim_options, sim_checkpoints, crforge_replays, best_decks, crforge_engine, crforge_preflight, setup_check, gpu_status, update_status, job_start, job_poll, job_command,
                                   job_stop, job_list, session_replays)}

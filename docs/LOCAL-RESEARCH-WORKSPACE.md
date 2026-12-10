@@ -17,3 +17,9 @@ Scope: independent, offline simulation and model research only. No official game
 6. Run UI/TypeScript, Python, packaging and update tests on the final integrated commit; capture native before/after screenshots. Only then authorize a single signed release. No build or release was requested for this commit.
 
 No guarantee of runtime readiness until these gates pass.
+
+## Stage 2: local engine file inventory
+- Added CRForge's read-only prerequisite panel with separate headless, native visualizer and model-visualizer statuses. It reports pinned table version, card table structure, Python, Java, JDK, JARs and required visualizer source files, without launching or installing anything. Files found does not mean executable or licensed.
+- Optional environment variable CROWNLAB_RESEARCH_ROOT points to an owner-provisioned folder containing crforge/, python/Scripts/python.exe and cache/tables/<locked-version>/. The three existing CLASH_FARMER_CRFORGE* environment overrides take precedence. Restart Crownlab after changing these variables. Legacy defaults still work. No paths on the owner's PC were changed.
+- Table discovery uses the exact data lock, not the newest cached version. Corrupt/missing lock or malformed tables are reported. This is not a full integrity check.
+- Next gate: use the actual authorized Windows research environment, validate Python imports and Java compatibility, run a small offline headless smoke test and open the real standalone visualizer. No installer build, download, training, or official game access in this stage.
