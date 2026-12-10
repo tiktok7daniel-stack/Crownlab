@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import time
+import traceback
 from pathlib import Path
 from contextlib import contextmanager
 
@@ -150,10 +151,17 @@ def launch_child(root, package, qt=False):
                CF_START_LOG=str(root/"crownlab-start.log"),**{ROOT_ENV:str(root),TOKEN_ENV:token})
     if qt:
         env["CF_WEB"]="0"
+    log(root,"Starting candidate GUI")
     proc=subprocess.Popen([str(python),str(main),"--gui"],cwd=str(package/"app"),env=env,
                           stdin=subprocess.DEVNULL,creationflags=NO_WINDOW)
     try:
         if not wait_ready(proc,status):
+            log(root,"GUI readiness failed; child exit code: "+str(proc.poll()))
+            try:
+                row=json.loads(status.read_text(encoding="utf-8"))
+                log(root,"Last startup stage: "+str(row.get("stage","unknown"))[:150])
+            except (OSError,ValueError,AttributeError):
+                log(root,"No readable GUI startup status")
             stop_child(proc)
             raise RuntimeError("Crownlab did not report startup readiness")
         return proc,token
@@ -212,7 +220,9 @@ def update_cycle(root,installed,target,qt=False,download=stage_download,stage=st
 
 def supervise(root,qt=False):
     root=Path(root).resolve()
+    log(root,"Supervisor starting; acquiring exclusive lock")
     with exclusive(root):
+        log(root,"Exclusive lock acquired; checking activation pointer")
         recover(root)
         # Discard stale requests from a crashed previous launch, not its packages.
         p=root/REQUEST
@@ -235,9 +245,17 @@ def main():
     if os.name!="nt":
         return 2
     try:
+        if "--self-test" in sys.argv[1:]:
+            with exclusive(root):
+                recover(root)
+                metadata(active_path(root))
+                trusted_public_key()
+            log(root,"Installed supervisor self-test passed")
+            return 0
         return supervise(root,"--qt" in sys.argv[1:])
     except Exception as e:
         log(root,"Supervisor stopped: "+type(e).__name__)
+        log(root,traceback.format_exc())
         return 1
 
 if __name__=="__main__":

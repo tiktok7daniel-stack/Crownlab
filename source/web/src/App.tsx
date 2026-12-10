@@ -131,6 +131,8 @@ function Shell() {
   const [theme, setTheme] = useState(initialTheme)
   const [version, setVersion] = useState("")
   const [palette, setPalette] = useState(false)
+  const [compact, setCompact] = useState(false)
+  const [compactTab, setCompactTab] = useState<"Live" | "Session" | "Enemy">("Live")
   const { state, app } = useApp()
   const wasActive = useRef<boolean | null>(null)
   useEffect(() => {
@@ -205,7 +207,35 @@ function Shell() {
   }, [page])
   const current = ALL.find((i) => i.key === page)
   void SYSTEM
-
+  const switchCompact = async (value: boolean) => {
+    try {
+      if (app) {
+        const result = await call<{ ok?: boolean; error?: string }>("win_compact", value)
+        if (!result.ok) throw new Error(result.error || "Window mode unavailable")
+      }
+      setCompact(value)
+    } catch (e) { toast.error(String(e)) }
+  }
+  if (compact) return (
+    <div className="crown-compact flex h-svh flex-col overflow-hidden">
+      <TitleBar />
+      <div className="flex items-center gap-2 px-4 py-2"><CrownlabMark className="size-7" /><span className="font-semibold">Crownlab</span></div>
+      <div className="mx-3 grid grid-cols-3 gap-1 rounded-full bg-muted p-1" role="tablist" aria-label="Compact views">
+        {(["Live", "Session", "Enemy"] as const).map(t => <button key={t} role="tab" aria-selected={compactTab === t} onClick={() => setCompactTab(t)} className={"rounded-full py-2 text-sm " + (compactTab === t ? "bg-background font-semibold" : "text-muted-foreground")}>{t}</button>)}
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 overflow-y-auto p-5 text-center" role="tabpanel">
+        {compactTab === "Live" && <>
+          <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Live status</span>
+          <h2 className="text-xl font-semibold">{state?.running ? "Session active" : state?.can_start ? "Ready" : "Not ready to start"}</h2>
+          <dl className="grid w-full grid-cols-[auto_1fr] gap-x-3 gap-y-3 text-left text-sm"><dt className="text-muted-foreground">Deck</dt><dd className="text-right">{state?.active_deck?.name || "Not selected"}</dd><dt className="text-muted-foreground">Device</dt><dd className="text-right">{state?.device?.emulator === "mumu" ? state.device.title || "MuMu Player" : "MuMu not selected"}</dd></dl>
+          <p className="text-sm text-muted-foreground">{state?.start_reason || state?.model_problem || "Open the full window for setup."}</p>
+        </>}
+        {compactTab === "Session" && <><h2 className="text-xl font-semibold">Session</h2><p>{state?.session?.active ? "Active" : "No active session"}</p><p className="text-sm text-muted-foreground">{state?.session?.reason || "No session details available."}</p></>}
+        {compactTab === "Enemy" && <><h2 className="text-xl font-semibold">Enemy</h2><p className="text-sm text-muted-foreground">No verified opponent data available.</p></>}
+      </div>
+      <div className="space-y-2 px-4 pb-4"><Button className="w-full rounded-full" onClick={() => { void switchCompact(false); go("play") }}>Open Play</Button><Button variant="outline" className="w-full rounded-full" onClick={() => void switchCompact(false)}>Open full window</Button><div className="flex justify-between text-xs text-muted-foreground"><span>{state?.running ? "Active" : "Idle"}</span><span>{version ? "v"+version : ""}</span></div></div>
+    </div>
+  )
   return (
     <div className="flex h-svh flex-col overflow-hidden">
     <TitleBar />
@@ -261,6 +291,7 @@ function Shell() {
               <Search /> <span className="hidden md:inline">Search</span>
               <kbd className="hidden rounded border bg-muted px-1.5 text-[10.5px] font-medium md:inline">Ctrl K</kbd>
             </Button>
+            <Button variant="outline" size="sm" onClick={() => void switchCompact(true)}>Compact</Button>
             <Button variant="ghost" size="icon" className="size-8" onClick={toggleTheme} aria-label={theme === "dark" ? "Light theme" : "Dark theme"} title="Light / dark (Ctrl+T)">
               {theme === "dark" ? <Sun /> : <Moon />}
             </Button>

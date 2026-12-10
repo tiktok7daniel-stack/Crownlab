@@ -42,7 +42,7 @@ class Bridge(QObject):
             self.train_deck, self.train_eyes, self.stop_eyes, self.train_self, self.stop_self, self.run_health,
             self.open_workbench, self.copy, self.set_theme, self.perf, self.page_shown, self.page_ready,
             self.toast, self.win_state, self.win_min, self.win_max, self.win_fullscreen, self.win_close,
-            self.win_move, self.win_resize, self.crforge_open, self.crforge_place, self.crforge_command,
+            self.win_move, self.win_resize, self.win_compact, self.crforge_open, self.crforge_place, self.crforge_command,
             self.crforge_close, self.crforge_status, self.update_apply, self.open_update_releases)}
         self._first_shown = False
         self.timer = QTimer(self)
@@ -200,6 +200,25 @@ class Bridge(QObject):
             QTimer.singleShot(400, self.w.close)         # after this answer has gone back to the page
         return out
 
+    def win_compact(self, enabled):
+        """Switch the existing window to a compact read-only status layout."""
+        if type(enabled) is not bool:
+            return {"error": "Invalid window mode."}
+        if enabled:
+            if not getattr(self, "_compact_geometry", None):
+                self._compact_geometry = (self.w.minimumSize(), self.w.geometry(), self.w.isMaximized())
+            self.w.showNormal()
+            self.w.setMinimumSize(360, 480)
+            self.w.resize(420, 540)
+        elif getattr(self, "_compact_geometry", None):
+            minimum, geometry, maximized = self._compact_geometry
+            self._compact_geometry = None
+            self.w.setMinimumSize(minimum)
+            self.w.setGeometry(geometry)
+            if maximized:
+                self.w.showMaximized()
+        return {"ok": True}
+
     def win_move(self):
         return {"ok": self.w.start_move()}
 
@@ -308,6 +327,8 @@ class Bridge(QObject):
         error = ""
         if self._saving_emulator or status["running"] or status["analyzing"] or m._auto_pending:
             error = "Stop the current session before changing the emulator."
+        elif emulator != "mumu":
+            error = "This setup supports MuMu Player only."
         elif extra or not store.account or account != store.account or not row:
             error = "Refresh the emulator list for the current account and try again."
         elif not usable(row):

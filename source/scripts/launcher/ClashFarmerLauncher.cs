@@ -94,14 +94,29 @@ static class Launcher
         {
             // The supervisor owns the app lifetime and the exclusive update lock.
             // Reuse the sanitized environment configured above.
+            string consolePython = Path.Combine(root, @"runtime\python\python.exe");
+            if (!File.Exists(consolePython)) return Fail("Crownlab supervisor Python is missing.");
+            info.FileName = consolePython;
+            info.RedirectStandardError = true;
+            info.RedirectStandardOutput = true;
             info.Arguments = "-I \"" + supervisor + "\"" + (Array.IndexOf(args, "--qt") >= 0 ? " --qt" : "");
             try
             {
-                using (var process = Process.Start(info))
+                using (var process = new Process())
                 {
-                    if (process == null) return Fail(Name + " supervisor could not start.");
+                    process.StartInfo = info;
+                    string diagnostics = Path.Combine(root, "crownlab-supervisor-console.log");
+                    DataReceivedEventHandler write = (sender, line) => {
+                        if (line.Data == null) return;
+                        try { lock (log) { File.AppendAllText(diagnostics, line.Data + Environment.NewLine); } } catch (IOException) { }
+                    };
+                    process.ErrorDataReceived += write;
+                    process.OutputDataReceived += write;
+                    if (!process.Start()) return Fail(Name + " supervisor could not start.");
+                    process.BeginErrorReadLine();
+                    process.BeginOutputReadLine();
                     process.WaitForExit();
-                    if (process.ExitCode != 0) return Fail(Name + " supervisor stopped. See crownlab-update.log in the installation folder.");
+                    if (process.ExitCode != 0) return Fail(Name + " supervisor stopped. See crownlab-update.log and crownlab-supervisor-console.log in the installation folder.");
                     return 0;
                 }
             }

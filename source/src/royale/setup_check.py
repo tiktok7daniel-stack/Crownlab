@@ -106,7 +106,7 @@ def run(account="", *, preview=False):
     app = settings.load_app()
 
     installed = []
-    for emu in E.EMULATORS:
+    for emu in ("mumu",):
         try:
             console, copies = E.copies({**app, "emulator": emu})
         except Exception as e:                      # an emulator's console that does not answer: said, not hidden
@@ -114,7 +114,7 @@ def run(account="", *, preview=False):
             continue
         if console or copies:
             installed.append({"emulator": emu, "name": E.EMULATOR_NAMES[emu], "copies": len(copies)})
-    rows = E.detect_all(app, account or None) if any(i["copies"] for i in installed) else []
+    rows = E.detect_all(app, account or None, emulators=("mumu",)) if any(i["copies"] for i in installed) else []
     chosen = _chosen(app, account, rows)
     adbs = {}
     for row in rows:
@@ -131,22 +131,22 @@ def run(account="", *, preview=False):
 
     names = ", ".join(f"{i['name']} ({i['copies']} {'copy' if i['copies'] == 1 else 'copies'})" for i in installed)
     found = any(not item.get("error") for item in installed)
-    steps = [_step("emulator", "Emulator", "pass" if found else "fail" if installed else "todo",
-                   f"Found: {names}." if installed else "No LDPlayer, MuMu Player or BlueStacks found on this PC.",
-                   "Crownlab plays through LDPlayer, MuMu Player or BlueStacks. Install one, make a copy for Clash "
+    steps = [_step("emulator", "MuMu Player", "pass" if found else "fail" if installed else "todo",
+                   f"Found: {names}." if installed else "MuMu Player was not found on this PC.",
+                   "This Setup checks MuMu Player only. Install MuMu, make a dedicated copy for Clash "
                    "Royale, then check again.")]
     live = chosen if chosen and chosen["adb"] == "device" else None
     if not rows:
-        dev = _step("device", "Emulator for play", "todo", "No emulator copy found.",
+        dev = _step("device", "Dedicated emulator", "todo", "No emulator copy found.",
                     "Make a copy in your emulator, start it, then check again.")
     elif chosen is None:
-        dev = _step("device", "Emulator for play", "todo", "No copy is chosen for play yet.",
+        dev = _step("device", "Dedicated emulator", "todo", "No copy is chosen for play yet.",
                     "Start the copy you want Crownlab to play on, then choose it.")
     elif live is None:
-        dev = _step("device", "Emulator for play", "todo", f"{chosen['name']} {chosen['title']} is not running.",
+        dev = _step("device", "Dedicated emulator", "todo", f"{chosen['name']} {chosen['title']} is not running.",
                     "Start that copy in its emulator, then check again.")
     else:
-        dev = _step("device", "Emulator for play", "pass", f"{chosen['name']} {chosen['title']} answers on ADB.",
+        dev = _step("device", "Dedicated emulator", "pass", f"{chosen['name']} {chosen['title']} answers on ADB.",
                     f"Address {chosen['address']}.")
     steps.append(dev)
 
@@ -154,16 +154,16 @@ def run(account="", *, preview=False):
         return _step(key, title, "wait", "Waiting for the emulator.", "This check runs on the copy chosen for play.")
 
     if live is None:
-        steps += [need("android", "Android"), need("display", "Screen"), need("game", "Clash Royale")]
+        steps += [need("android", "Android 12 or 15"), need("display", "Display settings"), need("game", "Clash Royale")]
     else:
         version = live.get("android")
         major = int(re.match(r"\d+", version).group()) if version and re.match(r"\d+", version) else None
-        steps.append(_step("android", "Android", "pass" if major and major >= MIN_ANDROID else "fail",
+        steps.append(_step("android", "Android 12 or 15", "pass" if major in (12, 15) else "fail",
                            f"Android {version}." if version else "Android version not read.",
-                           f"Crownlab needs Android {MIN_ANDROID} or newer."))
+                           "This setup profile requires Android 12 or 15; compatibility still needs validation."))
         w, h = live.get("size") or (None, None)
         good = display_ok(w, h)
-        steps.append(_step("display", "Screen", "pass" if good else "fail",
+        steps.append(_step("display", "Display settings", "pass" if good else "fail",
                            f"{w} × {h} · {live.get('dpi') or '–'} DPI." if w else "Screen size not read.",
                            "Portrait 9:16, like the phone game. Recommended: "
                            f"{SIZE[0]} × {SIZE[1]} at {SIZE[2]} DPI." + ("" if good else

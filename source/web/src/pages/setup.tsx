@@ -32,8 +32,8 @@ const ICON: Record<string, typeof Check> = {
   observer: ScanEye, deck: Layers, ready: Sparkles,
 }
 const PLAN: [string, string, string][] = [
-  ["emulator", "Emulator", "Not checked yet."], ["device", "Emulator for play", "Not checked yet."],
-  ["android", "Android", "Not checked yet."], ["display", "Screen", "Not checked yet."],
+  ["emulator", "MuMu Player", "Not checked yet."], ["device", "Dedicated emulator", "Not checked yet."],
+  ["android", "Android 12 or 15", "Not checked yet."], ["display", "Display settings", "Not checked yet."],
   ["game", "Clash Royale", "Not checked yet."], ["observer", "Observer helpers", "Not checked yet."],
   ["deck", "Your deck", "Not checked yet."], ["ready", "Readiness", "Not checked yet."],
 ]
@@ -50,7 +50,7 @@ export default function Setup({ go }: PageProps) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold tracking-[-0.01em]">Setup & settings</h1>
-          <p className="mt-1 text-[13.5px] text-muted-foreground">Everything Crownlab needs before it plays, checked on every emulator on this PC.</p>
+          <p className="mt-1 text-[13.5px] text-muted-foreground">Everything Crownlab needs before it plays, checked on MuMu Player.</p>
         </div>
         <Seg label="Setup and settings" value={tab} set={pick} items={[{ k: "setup", n: "Setup" }, { k: "settings", n: "Settings" }, { k: "device", n: "Devices" }]} />
       </div>
@@ -140,7 +140,7 @@ function Checks({ go }: PageProps) {
   const selected = answerScope === scope && answer?.chosen ? answer.devices.find(d => d.emulator === answer.chosen?.emulator && String(d.index) === String(answer.chosen?.index)) : undefined
 
   return (
-    <div className="max-w-[1200px] space-y-5">
+    <div className="crown-reference-setup max-w-[1400px] space-y-5">
       <nav className="flex flex-wrap gap-2" aria-label="Setup sections">
         <button type="button" className="crown-pill" aria-pressed="true" onClick={() => document.getElementById("game-setup")?.scrollIntoView({ block: "start" })}>Game setup</button>
         <Button size="sm" variant="outline" onClick={() => go("settings")}>Settings &amp; hotkeys</Button>
@@ -153,10 +153,10 @@ function Checks({ go }: PageProps) {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4"><div><p className="font-medium">Game target</p><p className="text-sm text-muted-foreground">Android emulator</p></div><span className="crown-chip" data-tone="info">{state?.device?.name || "Not selected"}</span></div>
         <div className="flex flex-wrap items-center gap-4 p-4">
         <Button size="lg" onClick={() => void check()} disabled={busy} className="crown-cta">
-          {busy ? <Loader2 className="animate-spin" /> : <Wand2 />}{busy ? "Checking" : answer ? "Check again" : "Check everything"}
+          {busy ? <Loader2 className="animate-spin" /> : <Wand2 />}{busy ? "Checking" : answer ? "Refresh checks" : "Check everything"}
         </Button>
         <p className="min-w-0 flex-1 text-[13.5px] text-muted-foreground">
-          Checks LDPlayer, MuMu Player and BlueStacks, the copy chosen for play, the game and the AI. It only reads: nothing on the emulator or in the game is changed.
+          Checks MuMu Player, the selected device, the game and the local components. It only reads: nothing on the emulator or in the game is changed.
         </p>
         {answerScope === scope && answer && <span className="text-[12px] text-muted-foreground tabular">Checked {answer.checked_at}</span>}
         </div>
@@ -170,7 +170,7 @@ function Checks({ go }: PageProps) {
         <span className="shrink-0 text-[13px] text-muted-foreground tabular">{passed} of 8 checks passed</span>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(250px,320px)_1fr]">
+      <div className="grid gap-7 lg:grid-cols-[minmax(260px,34%)_1fr]">
         <ol className="crown-steps grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-1" aria-label="Setup checks">
           {steps.map((s, i) => {
             const Icon = ICON[s.key] ?? Check
@@ -207,13 +207,13 @@ function Checks({ go }: PageProps) {
             {current.detail && <p className="mt-1.5 max-w-[68ch] text-[13.5px] leading-relaxed text-muted-foreground">{current.detail}</p>}
 
             {current.key === "emulator" && answer && <ul className="mt-4 flex flex-wrap gap-2">
-              {answer.installed.map((i) => <li key={i.emulator} className="crown-chip" data-tone={i.copies ? "good" : "idle"}>
+              {answer.installed.filter(i => i.emulator === "mumu").map((i) => <li key={i.emulator} className="crown-chip" data-tone={i.copies ? "good" : "idle"}>
                 {i.name} · {i.copies} {i.copies === 1 ? "copy" : "copies"}</li>)}
               {!answer.installed.length && <li className="text-[13px] text-muted-foreground">None found.</li>}
             </ul>}
 
             {current.key === "device" && <div className="mt-4">
-              <EmulatorChoices copies={answer?.devices ?? []} busy={busy} onSelected={() => void check()} />
+              <EmulatorChoices copies={(answer?.devices ?? []).filter(d => d.emulator === "mumu")} busy={busy} onSelected={() => void check()} />
             </div>}
             {current.key === "game" && <dl className="crown-setup-facts mt-5">
               <dt>Package detection</dt><dd>{selected?.game_package_status === "installed" ? "Installed" : selected?.game_package_status === "missing" ? "Not installed" : "Not verified"}</dd>

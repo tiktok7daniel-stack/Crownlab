@@ -326,7 +326,7 @@ EMULATORS = ("ldplayer", "mumu", "bluestacks")
 EMULATOR_NAMES = {"ldplayer": "LDPlayer", "mumu": "MuMu Player", "bluestacks": "BlueStacks"}
 
 
-def detect_all(app, account=None):
+def detect_all(app, account=None, *, emulators=None):
     """6.9.67: every emulator copy on this PC, for the "choose the emulator" window before a model plays.
     For each copy that answers on ADB: its screen size and whether Clash Royale is installed / open.
     -> [{emulator, name, index, title, running, address, adb, size, royale, game_open, linked}] (running first)."""
@@ -343,7 +343,7 @@ def detect_all(app, account=None):
             row["royale"] = ROYALE_GAME in shell(adb, row["address"], f"pm list packages {ROYALE_GAME}")
             row["game_open"] = game_open(adb, row["address"], ROYALE_GAME)
 
-    for emulator in EMULATORS:
+    for emulator in (EMULATORS if emulators is None else emulators):
         profile = {**app, "emulator": emulator}
         links = emulator_links_for({**app, "royale_emulator": emulator}, True)
         console, instances = copies(profile)
