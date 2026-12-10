@@ -10,9 +10,11 @@ No tap, no setting written, no game memory.
 already has (the chosen deck lives in the page, the model state in the pushed state).
 """
 import base64
+import os
 import re
 import subprocess
 import time
+from pathlib import Path
 
 GAME = "com.supercell.clashroyale"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -53,6 +55,46 @@ def display_ok(w, h):
     return bool(w and h and w < h and w >= 540 and abs(h / w - 16 / 9) < 0.03)
 
 
+def display_profile_ok(w, h, dpi):
+    """Same configuration range as the display-apply contract."""
+    return (type(w) is int and type(h) is int and type(dpi) is int
+            and 540 <= w <= 2160 and w < h <= 3840
+            and display_ok(w, h) and 120 <= dpi <= 640)
+
+
+def parse_last_exit(text):
+    """Newest recognizable exit record for the exact main package.
+
+    Unknown or unsupported Android output is not proof of good health.
+    Never retain descriptions, trace data or raw diagnostic logs.
+    """
+    reasons = {1: "Normal exit", 2: "Signal", 3: "Low memory", 4: "App crash",
+               5: "Native crash", 6: "Not responding (ANR)",
+               7: "Initialization failure", 10: "User requested", 16: "Package updated"}
+    found = []
+    for block in re.split(r"(?m)^\s*ApplicationExitInfo\s+#\d+:\s*", text)[1:]:
+        process = re.search(r"\bprocess=([^\s,]+)", block)
+        when = re.search(r"\btimestamp=(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{1,3})?)", block)
+        reason = re.search(r"(?<![A-Za-z])reason=(\d+)\b", block)
+        if process and process[1] == GAME and when and reason:
+            code = int(reason[1])
+            found.append({"reason": reasons.get(code, "Other / unknown exit"),
+                          "time": when[1], "code": code})
+    return max(found, key=lambda row: row["time"], default=None)
+
+
+def host_hypervisor():
+    """Report Windows hypervisor presence, without changing host features."""
+    if os.name != "nt":
+        return None
+    exe = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    if not exe.is_file():
+        return None
+    out = _out([str(exe), "-NoProfile", "-NonInteractive", "-Command",
+                "(Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction Stop).HypervisorPresent"], timeout=8)
+    return True if out.strip().lower() == "true" else False if out.strip().lower() == "false" else None
+
+
 def game_focused(shell):
     return any("mCurrentFocus=" in line and f" {GAME}/" in line
                for line in shell("dumpsys window").splitlines())
@@ -81,10 +123,14 @@ def probe(adb, addr, *, preview=False):
         row["game_version_code"] = int(code.group(1)) if code else None
         row["game_updated"] = updated.group(1).strip() if updated else None
         row["game_open"] = bool(re.fullmatch(r"\d+(?:\s+\d+)*", shell(f"pidof {GAME}").strip()))
+        row["game_last_exit"] = parse_last_exit(shell(f"dumpsys activity exit-info {GAME}", 8))
+        focus = shell("dumpsys window") if row["game_open"] else ""
+        row["game_foreground"] = (game_focused(lambda _cmd: focus) if focus else None)
     else:
         row["game_version"], row["game_open"] = None, False
         row["game_version_code"], row["game_updated"] = None, None
-    focused = preview and row["game_open"] and game_focused(shell)
+        row["game_last_exit"], row["game_foreground"] = None, None
+    focused = preview and row["game_open"] and row["game_foreground"] is True
     started = time.perf_counter()
     image = _out([adb, "-s", addr, "exec-out", "screencap", "-p"], 15, binary=True)
     shot = png_size(image)
@@ -129,7 +175,7 @@ def run(account="", *, preview=False):
     except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as e:
         discovery_error=str(e)
         if chosen is not None:
-            chosen.update(adb=None,address=None,boot_ready=False,connection="Check failed",root_status="Not checked",android=None,size=None,dpi=None,ram_mb=None,abi=None,device_id=None,game_package_status="unknown",game_version=None,game_version_code=None,game_open=False,royale=False,screenshot=None,preview=None,ok=False)
+            chosen.update(adb=None,address=None,boot_ready=False,connection="Check failed",root_status="Not checked",android=None,size=None,dpi=None,ram_mb=None,abi=None,device_id=None,game_package_status="unknown",game_version=None,game_version_code=None,game_updated=None,game_last_exit=None,game_foreground=None,game_open=False,royale=False,screenshot=None,preview=None,ok=False)
         else:
             rows=[]
             installed=[]
@@ -158,7 +204,7 @@ def run(account="", *, preview=False):
         return _step(key, title, "wait", "Waiting for the emulator.", "This check runs on the copy chosen for play.")
 
     if live is None:
-        steps += [need("android", "Android 12 or 15"), need("display", "Display settings"), need("game", "Clash Royale")]
+        steps += [need("android", "Android 12 or 15"), need("display", "Display and root"), need("game", "Clash Royale")]
     else:
         version = live.get("android")
         major = int(re.match(r"\d+", version).group()) if version and re.match(r"\d+", version) else None
@@ -166,8 +212,8 @@ def run(account="", *, preview=False):
                            f"Android {version}." if version else "Android version not read.",
                            "This setup profile requires Android 12 or 15; compatibility still needs validation."))
         w, h = live.get("size") or (None, None)
-        good = display_ok(w, h) and live.get("dpi") is not None
-        steps.append(_step("display", "Display settings", "pass" if good else "fail",
+        good = display_profile_ok(w, h, live.get("dpi"))
+        steps.append(_step("display", "Display and root", "pass" if good else "fail",
                            f"{w} × {h} · {live.get('dpi') or '–'} DPI." if w else "Screen size not read.",
                            "Portrait 9:16, like the phone game. Recommended: "
                            f"{SIZE[0]} × {SIZE[1]} at {SIZE[2]} DPI." + ("" if good else
@@ -230,4 +276,5 @@ def run(account="", *, preview=False):
     return {"steps": steps, "devices": rows, "installed": installed,
             "preview": chosen.pop("preview", None) if chosen else None,
             "chosen": {k: chosen[k] for k in ("emulator", "name", "index", "title")} if chosen else None,
-            "checked_at": time.strftime("%H:%M:%S"), "manager":manager,"manager_version":manager_version,"discovery_error":discovery_error}
+            "checked_at": time.strftime("%H:%M:%S"), "manager":manager,"manager_version":manager_version,"discovery_error":discovery_error,
+            "host_hypervisor":host_hypervisor()}
