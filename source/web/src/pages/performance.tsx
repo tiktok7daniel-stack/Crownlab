@@ -17,20 +17,24 @@ export default function Performance() {
   const start = useRef(Date.now())
   useEffect(() => {
     let alive = true
-    const tick = () => call<Perf>("perf").then((p) => {
-      if (!alive) return
-      setNow(p); setErr(null)
-      setSamples((s) => [...s.slice(-89), { t: Math.round((Date.now() - start.current) / 1000), cpu: p.cpu_pct, ram: p.app_rss_mb, gpu: p.gpu?.util_pct ?? null }])
-    }).catch((e) => alive && setErr(e))
-    tick()
-    const id = setInterval(tick, EVERY)
-    return () => { alive = false; clearInterval(id) }
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const tick = async () => {
+      try {
+        const p = await call<Perf>("perf")
+        if (!alive) return
+        setNow(p); setErr(null)
+        setSamples(s => [...s.slice(-89), { t: Math.round((Date.now() - start.current) / 1000), cpu: p.cpu_pct, ram: p.app_rss_mb, gpu: p.gpu?.util_pct ?? null }])
+      } catch (e) { if (alive) setErr(e instanceof Error ? e : new Error(String(e))) }
+      finally { if (alive) timer = setTimeout(tick, EVERY) }
+    }
+    void tick()
+    return () => { alive = false; if (timer !== undefined) clearTimeout(timer) }
   }, [])
   return (
     <div className="space-y-6">
-      <PageHeader title="Performance" description="This PC and this app, measured every 2 seconds while the page is open. Inference times are the model's own answers this session." />
-      {err && <ErrorState error={err} />}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <PageHeader title="Performance" description="This PC and this app, sampled after each completed reading with a 2-second pause while the page is open. Inference times are the model's own answers this session." />
+      {err && <><ErrorState error={err} /><p role="status" className="text-sm text-muted-foreground">Last successful readings, if any, are shown below.</p></>}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="CPU (whole PC)" value={now?.cpu_pct ?? null} decimals={0} suffix="%" hint={now ? `${now.cores} logical cores` : undefined} />
         <Stat label="This app's memory" value={now?.app_rss_mb ?? null} decimals={0} suffix="MB" hint={now ? (app ? `${now.app_processes} process${now.app_processes === 1 ? "" : "es"} (window + web engine)` : "preview server, not the app") : undefined} />
         <Stat label="RAM in use (PC)" value={now?.ram_used_pct ?? null} decimals={0} suffix="%" hint={now ? `of ${now.ram_total_gb} GB` : undefined} />
@@ -54,7 +58,7 @@ export default function Performance() {
 
 function Chart({ title, data, keys, max }: { title: string; data: Sample[]; keys: { k: keyof Sample; c: string; n: string }[]; max?: number }) {
   return (
-    <Panel className="gap-3">
+    <Panel className="min-w-0 gap-3">
       <div className="text-[13.5px] font-semibold">{title}</div>
       <div className="h-48" role="img" aria-label={`${title}, last ${data.length} readings`}>
         {data.length < 2 ? <div className="flex h-full items-center justify-center text-[12.5px] text-muted-foreground">Collecting readings…</div> : (
