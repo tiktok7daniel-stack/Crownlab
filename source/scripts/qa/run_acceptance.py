@@ -130,6 +130,13 @@ def main():
     ps7 = shutil.which("pwsh")
     if os.name == "nt" and ps7 and ps7 != ps:
         record("deployment contracts PowerShell 7",[ps7,"-NoProfile","-NonInteractive","-File",str(ROOT/"source/scripts/qa/deployment-contract.ps1"),"-DeploymentRoot",str(deployment)])
+    deployment_phase3 = deployment / "test-phase3.ps1"
+    if deployment_phase3.is_file() and os.name == "nt":
+        for shell in dict.fromkeys(filter(None, (ps, ps7))):
+            record("Deployment Phase III fixtures " + Path(shell).stem,
+                   [shell,"-NoProfile","-NonInteractive","-File",str(deployment_phase3)], timeout=180)
+    else:
+        record("Deployment Phase III fixtures", reason="Requires latest deployment suite on Windows")
     if args.installer and ps and os.name == "nt":
         record("installer Authenticode and trusted hash",[ps,"-NoProfile","-NonInteractive","-File",str(deployment/"verify-installer.ps1"),
                "-Installer",str(args.installer.resolve()),"-ExpectedSha256",args.installer_sha256,
