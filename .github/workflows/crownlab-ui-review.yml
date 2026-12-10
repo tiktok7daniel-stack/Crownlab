@@ -38,7 +38,7 @@ jobs:
             git -C $directory remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
             git -C $directory -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 --filter=blob:none origin $sha
             git -C $directory sparse-checkout init --no-cone
-            git -C $directory sparse-checkout set --no-cone '/source/web/'
+            git -C $directory sparse-checkout set --no-cone '/source/web/' '/source/assets/royale/card_intel.json' '/source/assets/royale/card_forms.json' '/source/assets/royale/display/manifest.json'
             git -C $directory -c submodule.recurse=false checkout --detach FETCH_HEAD
             if ((git -C $directory rev-parse HEAD) -ne $sha) { throw "Unexpected commit in $directory" }
           }
