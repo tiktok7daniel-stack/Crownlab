@@ -663,3 +663,12 @@ html:not(.dark) .crown-reference-setup { --primary: var(--setup-blue); --primary
   .crown-reference-setup .crown-step-panel { padding: 1rem; }
   .crown-display-compare { min-width: 22rem; }
 }
+
+/* Phase III: keep the atlas-style panel inset at tablet/compact-desktop widths.
+   The 4+4 deck grid is deliberate while the navigation sidebar consumes space;
+   the 8-card strip returns with sufficient content width. Phone panels keep
+   the existing responsive padding to avoid clipping controls. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .crown-deck-workspace > [data-slot="card"] { padding: 1.25rem; }
+}
+.crown-export-note { margin-block-start: -.5rem; }
