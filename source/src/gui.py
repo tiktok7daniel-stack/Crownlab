@@ -78,7 +78,35 @@ class GUI:
         self.window_proc = Process(target=run_gui, args=(self.server_port, child_conn, self.debug))
     
     def start(self):
-        self.window_proc.start()
+        import os
+        from pathlib import Path
+        parent_status=os.environ.get("CF_STARTUP_STATUS")
+        self.window_status=None
+        if not parent_status:
+            self.window_proc.start()
+            return
+        self.window_status=parent_status+".window"
+        Path(self.window_status).unlink(missing_ok=True)
+        os.environ["CF_STARTUP_STATUS"]=self.window_status
+        try:
+            self.window_proc.start()
+        finally:
+            os.environ["CF_STARTUP_STATUS"]=parent_status
+
+    def relay_startup(self):
+        if self.window_status and self.window_proc.is_alive():
+            import startup_status
+            if startup_status.relay_window_status(self.window_status,self.window_proc.pid):
+                self._cleanup_window_status()
+
+    def _cleanup_window_status(self):
+        if getattr(self,"window_status",None):
+            from pathlib import Path
+            try:
+                Path(self.window_status).unlink(missing_ok=True)
+            except OSError:
+                pass
+            self.window_status=None
 
     def stop(self):
         if self.server_proc.is_alive():
@@ -87,6 +115,7 @@ class GUI:
         if self.window_proc.is_alive():
             self.window_proc.terminate()
             self.window_proc.join()
+        self._cleanup_window_status()
 
 def init_gui(id=None, debug=False):
     global COC_BOT_GUI

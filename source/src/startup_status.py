@@ -66,3 +66,22 @@ def failed(text, log=None):
         return False
     _done = _write({"error": str(text)[-1500:], "log": str(log) if log else None})
     return _done
+
+def relay_window_status(path, expected_pid):
+    """Relay only the known GUI child's terminal status under the parent's PID."""
+    if _done or not path or type(expected_pid) is not int or expected_pid<=0:
+        return False
+    try:
+        if os.path.islink(path) or not 1<=os.path.getsize(path)<=65536:
+            return False
+        with open(path,encoding="utf-8") as f:
+            row=json.load(f)
+        if not isinstance(row,dict) or row.get("pid")!=expected_pid:
+            return False
+        if row.get("error"):
+            return failed(str(row["error"]),row.get("log"))
+        if row.get("ready") is True:
+            return ready()
+    except (OSError,ValueError,TypeError):
+        pass
+    return False

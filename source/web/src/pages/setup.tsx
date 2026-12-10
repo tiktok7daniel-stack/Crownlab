@@ -4,8 +4,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { AnimatePresence, motion } from "motion/react"
 import { toast } from "sonner"
 import {
-  ArrowRight, Check, Gamepad2, Layers, Loader2, Lock, MonitorSmartphone, Play, RectangleVertical, RefreshCw, ScanEye, Smartphone,
-  Sparkles, TabletSmartphone, Wand2, X,
+  ArrowRight, Check, Layers, Loader2, Lock, Play, RefreshCw, ScanEye, TabletSmartphone, Wand2, X,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { type EmulatorCopy } from "@/components/cf/emulator-choices"
@@ -29,10 +28,6 @@ type Answer = { steps: Step[]; devices: MuMuCopy[]; installed: { emulator: strin
   manager?: string | null; manager_version?: string | null; discovery_error?: string;
   preview?: { source: string; size: [number, number]; url: string } | null }
 
-const ICON: Record<string, typeof Check> = {
-  emulator: MonitorSmartphone, device: TabletSmartphone, android: Smartphone, display: RectangleVertical, game: Gamepad2,
-  observer: ScanEye, deck: Layers, ready: Sparkles,
-}
 const PLAN: [string, string, string][] = [
   ["emulator", "MuMu Player", "Not checked yet."], ["device", "Dedicated emulator", "Not checked yet."],
   ["android", "Android 12 or 15", "Not checked yet."], ["display", "Display and root", "Not checked yet."],
