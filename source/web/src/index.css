@@ -591,3 +591,8 @@ html[data-motion="reduced"] button[data-slot="button"]:active { scale: 1; }
 .crown-setup-facts dt { color: var(--muted-foreground); }
 .crown-setup-facts dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; font-family: var(--font-mono, monospace); }
 .crown-setup-hero { background: var(--card); }
+
+/* On-demand frame probe: compositor-friendly movement; no permanent animation loop. */
+@keyframes crown-frame-probe { from { transform: translateX(0); } to { transform: translateX(300%); } }
+.crown-frame-probe { animation: crown-frame-probe 1.1s linear infinite alternate; will-change: transform; }
+html[data-motion="reduced"] .crown-frame-probe { animation: none; will-change: auto; }
