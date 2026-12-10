@@ -637,3 +637,29 @@ html:not(.dark) .crown-reference-setup { --primary: var(--setup-blue); --primary
 .crown-display-compare th, .crown-display-compare td { padding:.85rem .35rem; border-bottom:1px solid var(--border); overflow-wrap:anywhere; }
 .crown-display-compare th { font-weight:500; color:var(--muted-foreground); }
 .crown-display-compare td:nth-child(2), .crown-display-compare td:nth-child(3) { font-family:var(--font-mono,monospace); }
+
+/* UI completion: use the compact, softly rounded setup controls from atlas pp. 25–27.
+   Keep the app's validated calibration and theme tokens; these are presentation rules only. */
+.crown-reference-setup .crown-setup-automation {
+  border: 1px solid var(--border);
+  border-radius: .65rem;
+  padding: .8rem 1rem;
+}
+.crown-reference-setup .crown-setup-automation .crown-cta,
+.crown-reference-setup .crown-step-panel button[data-slot="button"] {
+  border-radius: .45rem;
+  min-height: 2.25rem;
+  padding-inline: .85rem;
+}
+.crown-reference-setup .crown-step { min-height: 0; padding: .65rem .75rem; }
+.crown-reference-setup .crown-step-panel { min-height: 0; padding: clamp(1rem, 2vw, 1.5rem); }
+.crown-reference-setup .crown-step[data-state="fail"] .text-muted-foreground { color: var(--destructive); }
+.crown-display-compare th, .crown-display-compare td { padding: .65rem .4rem; }
+.crown-display-compare tbody th { color: var(--foreground); font-weight: 400; }
+.crown-display-compare td:last-child { white-space: nowrap; }
+.crown-compact [role="tabpanel"] > * { max-width: 100%; }
+@media (max-width: 640px) {
+  .crown-reference-setup .crown-setup-automation > p { flex-basis: 100%; }
+  .crown-reference-setup .crown-step-panel { padding: 1rem; }
+  .crown-display-compare { min-width: 22rem; }
+}
