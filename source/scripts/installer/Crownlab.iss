@@ -15,10 +15,10 @@
 
 [Setup]
 AppId={#PackageId}
-AppName=Crownlab Preview
+AppName=Crownlab
 AppVersion={#PackageVersion}
 DefaultDirName={localappdata}\Programs\Crownlab
-DefaultGroupName=Crownlab Preview
+DefaultGroupName=Crownlab
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir={#OutputDir}
@@ -40,7 +40,7 @@ Source: "{#StageDir}\runtime\python\*"; DestDir: "{app}\runtime\python"; Flags: 
 Source: "{#StageDir}\LICENSES\*"; DestDir: "{app}\LICENSES"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Crownlab Preview"; Filename: "{app}\Crownlab.exe"; WorkingDir: "{app}"
+Name: "{autoprograms}\Crownlab"; Filename: "{app}\Crownlab.exe"; WorkingDir: "{app}"
 
 [Code]
 function PrepareToInstall(var NeedsRestart: Boolean): String;
