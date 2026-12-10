@@ -33,9 +33,48 @@ export function deckReceipt(account: string | null | undefined,
 }
 export const emptyDraft = (): DeckDraft => ({ name: "", slots: Array(8).fill(null), flex: "evo" })
 
+const record = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === "object" && !Array.isArray(value)
+const cardKey = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0
+const formValue = (value: unknown): value is Variant | null =>
+  value === null || value === "base" || value === "evo" || value === "hero"
+
+function readSnapshot(value: unknown): DeckSnapshot | null {
+  if (!record(value) || typeof value.name !== "string" || !Array.isArray(value.slots) ||
+      value.slots.length !== 8 || !value.slots.every(slot => slot === null || cardKey(slot))) return null
+  if (value.flex !== undefined && value.flex !== "evo" && value.flex !== "hero") return null
+  if (value.presetId !== undefined && !cardKey(value.presetId)) return null
+  if (value.forms !== undefined && (!Array.isArray(value.forms) || value.forms.length > 8 || !value.forms.every(formValue))) return null
+  const result: DeckSnapshot = { name: value.name, slots: [...value.slots], flex: value.flex === "hero" ? "hero" : "evo" }
+  if (typeof value.presetId === "string") result.presetId = value.presetId
+  if (Array.isArray(value.forms)) result.forms = [...value.forms] as (Variant | null)[]
+  return result
+}
+
+/** Parse known storage keys before consumers assume array or string fields.
+ *  Never delete or overwrite stored data during a read; a rejected record remains available for recovery.
+ */
 export function readDeckValue<T>(key: string): T | null {
-  try { return JSON.parse(localStorage.getItem(key) ?? "null") as T | null }
-  catch { return null }
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(key) ?? "null")
+    if (key === DRAFT) {
+      const snapshot = readSnapshot(value)
+      if (!snapshot || !record(value)) return null
+      const draft: DeckDraft = snapshot
+      if (typeof value.dirty === "boolean") draft.dirty = value.dirty
+      else if (value.dirty !== undefined) draft.dirty = true
+      const original = readSnapshot(value.original)
+      if (original) draft.original = original
+      else if (value.original !== undefined) draft.dirty = true
+      return draft as T
+    }
+    if (key === ACTIVE) {
+      if (!record(value) || typeof value.name !== "string" || !Array.isArray(value.cards) ||
+          value.cards.length !== 8 || !value.cards.every(cardKey)) return null
+      return { name: value.name, cards: [...value.cards], playable: value.playable === true } as T
+    }
+    return value as T | null
+  } catch { return null }
 }
 
 export function draftFromDeck(name: string, cards: string[], presetId?: string): DeckDraft {
