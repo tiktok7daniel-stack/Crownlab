@@ -137,7 +137,13 @@ export default function Decks({ go }: { go: (p: PageKey) => void }) {
         </Panel>
         <DeckBuilder key={editorKey} levels={profile?.levels}
           initialDeck={presetId ? state?.active_deck : null}
-          onDiscard={() => loadEditor(preset?.name, preset?.cards, preset?.id)}
+          onDiscard={(original) => {
+            if (!original) { loadEditor(preset?.name, preset?.cards, preset?.id); return }
+            localStorage.setItem(DRAFT, JSON.stringify(original))
+            setPresetId(original.presetId ?? "")
+            setRestored(false)
+            setEditorKey(key => key + 1)
+          }}
           onSaved={(id) => { setPresetId(id); setRestored(false); reload() }} onUse={() => go("play")} />
         <Button variant="link" onClick={() => go("cards")}>{t("Open card stats and provenance", "افتح إحصائيات ومصادر الكروت")}</Button>
       </>}
