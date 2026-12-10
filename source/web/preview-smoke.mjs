@@ -20,12 +20,21 @@ try {
       req.name === 'history' ? { rows: [], totals: { sessions: 1, with_result: 4, wins: 3, losses: 1, draws: 0, win_rate: 0.75, crowns_for: 0, crowns_against: 0, plays: 0 } } : null;
     await route.fulfill({ json: data === null ? { error: 'needs the app', app: false } : { data, app: false } });
   });
-  for (const hash of ['models', 'firstlight', 'crforge', 'training', 'simulation']) {
+  // Each research route has its own page; legacy URLs must resolve to the matching page.
+  for (const [hash, heading] of [
+    ['models', 'AI Models'],
+    ['firstlight', 'Training Lab'],
+    ['crforge', 'CRForge Simulator'],
+    ['training', 'Training Lab'],
+    ['simulation', 'CRForge Simulator'],
+  ]) {
     await page.goto('http://127.0.0.1:4173/#/' + hash);
-    await page.getByRole('heading', { name: 'AI Models', exact: true }).waitFor();
-    await page.getByText('RoyaleMind integration status', { exact: true }).waitFor();
-    assert.equal(await page.getByRole('button', { name: 'FirstLight', exact: true }).count(), 0);
-    assert.equal(await page.getByRole('button', { name: 'CRForge', exact: true }).count(), 0);
+    await page.getByRole('heading', { name: heading, exact: true }).waitFor();
+    if (hash === 'models') {
+      await page.getByText('RoyaleMind integration status', { exact: true }).waitFor();
+      assert.equal(await page.getByRole('button', { name: 'FirstLight', exact: true }).count(), 0);
+      assert.equal(await page.getByRole('button', { name: 'CRForge', exact: true }).count(), 0);
+    }
   }
   await page.evaluate(names => localStorage.setItem('crownlab-active-deck', JSON.stringify({name:'Visual fixture',cards:names,playable:false})), fixtureNames);
   await page.goto('http://127.0.0.1:4173/#/play');
