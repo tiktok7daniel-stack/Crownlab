@@ -59,6 +59,8 @@ def available():
 
 
 class WebWindow(UltimateWindow):
+    defer_workbench_pages = True
+
     def __init__(self, api, pipe=None, theme="light"):
         super().__init__(api, pipe, theme)
         self.setWindowTitle(NAME)
@@ -339,11 +341,14 @@ class WebWindow(UltimateWindow):
         """GPU details are requested from Settings, without an unsolicited startup banner."""
 
     def show_web(self):
+        self._status_timer.stop()
         self.faces.setCurrentIndex(0)
 
     def show_workbench(self, page):
         self.go(WORKBENCH.get(page, page) if WORKBENCH.get(page, page) in self.pages else "dashboard")
         self.faces.setCurrentIndex(1)
+        self.refresh_status()
+        self._status_timer.start()
 
     def save_theme(self, mode):
         """The web page switched itself; the Qt workbench follows and the choice is kept."""

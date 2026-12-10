@@ -52,6 +52,10 @@ def theme_setting(app):
 
 
 class UltimateWindow(MainWindow):
+    # The classic/Ultimate face keeps its normal eager startup. Only WebWindow
+    # defers optional workbench widgets; shared controller screens stay intact.
+    defer_workbench_pages = False
+
     def __init__(self, api, pipe=None, theme="light"):
         self.theme = theme
         self.started_at = time.perf_counter()
@@ -63,7 +67,7 @@ class UltimateWindow(MainWindow):
         self.manager = self.screens["royale_ai"].model_manager
         self._build_shell()
         self._u_ready = True
-        self.go("dashboard")
+        self.go("dashboard", refresh=not self.defer_workbench_pages)
         self.build_seconds = time.perf_counter() - self.started_at
 
     # ----------------------------------------------------------------- the classic window's hooks, kept on Royale
@@ -205,20 +209,21 @@ class UltimateWindow(MainWindow):
         h.addWidget(main, 1)
 
         live = self._take("royale_ai")
+        self._deferred_pages = {}
         self.pages = {
-            "dashboard": DashboardPage(self),
-            "cards": CardsPage(self),
-            "replays": ReplayPage(self),
-            "knowledge": KnowledgePage(self),
-            "performance": PerformancePage(self),
+            "dashboard": self._optional_page("dashboard", DashboardPage),
+            "cards": self._optional_page("cards", CardsPage),
+            "replays": self._optional_page("replays", ReplayPage),
+            "knowledge": self._optional_page("knowledge", KnowledgePage),
+            "performance": self._optional_page("performance", PerformancePage),
             "play": PlayPage(self),
-            "decks": DecksPage(self),
-            "models": ModelsPage(self),
+            "decks": self._optional_page("decks", DecksPage),
+            "models": self._optional_page("models", ModelsPage),
             "training": HostPage(self, [self._take("royale_training")]),
             "simulation": HostPage(self, [self._take("royale_crforge"), self._take("royale_firstlight")],
                                    ["CRForge", "FirstLight"]),
             "live": HostPage(self, [live]),
-            "history": HistoryPage(self),
+            "history": self._optional_page("history", HistoryPage),
             "device": DevicePage(self, diagnostics=self._take("log"), settings_screen=self._take("royale")),
         }
         for key, _, _ in NAV:
@@ -232,8 +237,31 @@ class UltimateWindow(MainWindow):
         self._status_timer = QTimer(self)
         self._status_timer.setInterval(1000)
         self._status_timer.timeout.connect(self.refresh_status)
-        self._status_timer.start()
-        self.refresh_status()
+        if not self.defer_workbench_pages:
+            self._status_timer.start()
+            self.refresh_status()
+
+    def _optional_page(self, key, factory):
+        if not self.defer_workbench_pages:
+            return factory(self)
+        self._deferred_pages[key] = factory
+        return QWidget()
+
+    def _materialize_page(self, key):
+        factory = self._deferred_pages.get(key)
+        if factory is None:
+            return self.pages[key]
+        old = self.pages[key]
+        # Construct before replacing the placeholder, so a failed constructor
+        # does not lose the route or mark the page as successfully loaded.
+        page = factory(self)
+        index = self.u_stack.indexOf(old)
+        self.u_stack.insertWidget(index, page)
+        self.u_stack.removeWidget(old)
+        self.pages[key] = page
+        self._deferred_pages.pop(key)
+        old.deleteLater()
+        return page
 
     def _version_text(self):
         try:
@@ -246,10 +274,10 @@ class UltimateWindow(MainWindow):
                 v = ""
         return f"v{v} Ultimate" if v else "Ultimate"
 
-    def go(self, key):
+    def go(self, key, *, refresh=True):
         if key not in self.pages:
             return
-        page = self.pages[key]
+        page = self._materialize_page(key) if refresh else self.pages[key]
         self.current_page = key
         self.u_stack.setCurrentWidget(page)
         self.nav_buttons[key].setChecked(True)
@@ -257,7 +285,8 @@ class UltimateWindow(MainWindow):
         self.crumb.setText(f"Clash Farmer  /  {name}")
         self.page_title.setText(name)
         self.page_sub.setText(SUBTITLES.get(key, ""))
-        page.on_show()
+        if refresh:
+            page.on_show()
 
     def refresh_status(self):
         m = self.manager

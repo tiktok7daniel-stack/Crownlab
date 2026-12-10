@@ -201,12 +201,25 @@ function Shell() {
 
   const Page = pages[page]
   useEffect(() => {
-    // Warm at most two common routes after first paint; do not load all laboratory pages.
-    const candidates = (["play", "decks", "setup"] as const).filter((key) => key !== page).slice(0, 2)
+    // Speculative imports must not compete with first paint or navigation.
+    // Hover/focus and direct navigation still load a route immediately.
+    const candidates = (["play", "decks", "setup"] as const).filter((key) => key !== page && !pending.has(key))
     let stopped = false
-    const warm = () => { if (!stopped && document.visibilityState === "visible") for (const key of candidates) prefetchPage(key) }
-    const timer = window.setTimeout(() => { if ("requestIdleCallback" in window) window.requestIdleCallback(warm, { timeout: 3000 }); else warm() }, 900)
-    return () => { stopped = true; window.clearTimeout(timer) }
+    let idle: number | undefined
+    const warm = () => {
+      if (stopped || document.visibilityState !== "visible") return
+      const next = candidates.shift()
+      if (next && !pending.has(next)) prefetchPage(next)
+      if (candidates.length && "requestIdleCallback" in window) idle = window.requestIdleCallback(warm)
+    }
+    const timer = window.setTimeout(() => {
+      if ("requestIdleCallback" in window) idle = window.requestIdleCallback(warm)
+    }, 2500)
+    return () => {
+      stopped = true
+      window.clearTimeout(timer)
+      if (idle !== undefined && "cancelIdleCallback" in window) window.cancelIdleCallback(idle)
+    }
   }, [page])
   const current = ALL.find((i) => i.key === page)
   void SYSTEM
