@@ -39,9 +39,9 @@ export default function Device() {
       <PageHeader title="Device" description="The emulator the app plays on, found by itself. Read-only checks: nothing on the emulator is changed here."
         actions={<>
           <Button variant="outline" disabled={loading} onClick={reload}><RefreshCw /> {loading ? "Detecting…" : "Detect again"}</Button>
-          <Button disabled={!app || Boolean(state?.running || state?.analyzing)} aria-expanded={choosing} onClick={() => setChoosing(!choosing)}><Usb /> Choose emulator</Button>
+          <Button disabled={!app || !state?.account || Boolean(state?.running || state?.analyzing)} aria-expanded={choosing} onClick={() => setChoosing(!choosing)}><Usb /> Choose emulator</Button>
         </>} />
-      {choosing && app && !state?.running && !state?.analyzing && <DeviceChoices />}
+      {choosing && app && state?.account && !state.running && !state.analyzing && <DeviceChoices />}
       <Panel className="flex-row flex-wrap items-center gap-4" aria-live="polite">
         <div className="flex items-center gap-2"><Dot tone={state?.device?.adb_ready ? "good" : "warn"} /><span className="text-[13px]">Play uses: <b>{state?.device ? (state.device.title || state.device.name || state.device.emulator) : app ? "not chosen" : "–"}</b></span></div>
         {data && <>
