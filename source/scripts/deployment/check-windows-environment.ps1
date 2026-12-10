@@ -9,11 +9,11 @@ function Add-Result($Name,$Status,$Detail,$Action) {
 function Probe($Name,[scriptblock]$Body) {
     try { & $Body } catch { Add-Result $Name 'UNKNOWN' 'Probe unavailable' 'Review manually; do not assume compatibility.' }
 }
-function ExistsFile($Path) { if (!$Path) { return $false }; Test-Path -LiteralPath $Path -PathType Leaf }
+function ExistsFile($Path) { if (!$Path) { return $false }; $f=Get-Item -LiteralPath $Path -ErrorAction SilentlyContinue; return ($null -ne $f -and $f.PSProvider.Name -eq 'FileSystem' -and !$f.PSIsContainer -and !($f.Attributes -band [IO.FileAttributes]::ReparsePoint)) }
 if ($env:OS -ne 'Windows_NT') { throw 'Windows required' }
 Probe 'OS' {
     $o=Get-CimInstance Win32_OperatingSystem
-    $s=if ([int]$o.BuildNumber -ge 22000) {'PASS'} else {'REVIEW'}
+    $s=if ([int]$o.BuildNumber -ge 22000 -and $o.ProductType -eq 1) {'PASS'} else {'REVIEW'}
     Add-Result 'OS' $s ("Windows build "+$o.BuildNumber) 'Windows 11 x64 is proposed review target; older Windows requires separate acceptance.'
 }
 Probe 'Architecture' {
@@ -37,10 +37,11 @@ Probe 'CPU/VT' {
 Probe 'Disk' {
     if($TargetDrive -notmatch '^[A-Za-z]:$'){throw 'Expected drive letter, e.g. C:'}
     $d=Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$TargetDrive'"
-    if(!$d){throw 'Drive unavailable'}
+    if(!$d -or $null -eq $d.FreeSpace){throw 'Drive unavailable'}
     $g=[math]::Round($d.FreeSpace/1GB,1)
     Add-Result 'Target disk' $(if($g -ge 20){'PASS'}else{'REVIEW'}) "$g GiB free; provisional 20 GiB planning threshold" 'Use actual signed package + expanded stage + rollback + emulator space before approval.'
     $system=Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$($env:SystemDrive)'"
+    if(!$system -or $null -eq $system.FreeSpace){throw 'System drive unavailable'}
     Add-Result 'System disk' $(if($system.FreeSpace -ge 1.5GB){'PASS'}else{'FAIL'}) 'Vendor system disk threshold: 1.5 GiB' 'Free space safely; preserve rollback.'
 }
 Probe 'VC++' {
@@ -70,7 +71,7 @@ Probe 'Runtime' {
 Add-Result 'Graphics' 'UNKNOWN' 'DirectX/OpenGL runtime not exercised' 'Check vendor graphics requirements and installed GUI test.'
 Add-Result 'Network' 'UNKNOWN' 'No network requests sent' 'Verify authorized HTTPS access and private asset permissions separately.'
 Add-Result 'External engines' 'UNKNOWN' 'Not inventoried or executed' 'Review package manifest; fresh-source candidate excludes historical external bundles.'
-if($Json){$rows | ConvertTo-Json -Depth 4}else{$rows | Format-Table -Wrap -AutoSize}
+if($Json){ConvertTo-Json -InputObject @($rows.ToArray()) -Depth 4}else{$rows | Format-Table -Wrap -AutoSize}
 if(@($rows | Where-Object Status -eq 'FAIL').Count){exit 2}
 if(@($rows | Where-Object {$_.Status -in @('UNKNOWN','REVIEW')}).Count){exit 1}
 exit 0
