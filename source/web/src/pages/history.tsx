@@ -1,3 +1,5 @@
+import { useRef, useState } from "react"
+import { useApp } from "@/lib/app-state"
 import { toast } from "sonner"
 import { Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -27,16 +29,22 @@ const cols: Col<HistoryRow>[] = [
 
 export default function History() {
   const { data, error, loading, reload } = useCall<{ rows: HistoryRow[]; totals: Totals }>("history")
+  const { app } = useApp()
+  const [exporting, setExporting] = useState("")
+  const pending = useRef(false)
   const exp = async (kind: string) => {
-    try { const r = await call<{ path: string }>("history_export", kind); toast.success(`Saved ${r.path}`) } catch (e) { toast.error((e as Error).message) }
+    if (!app || pending.current) return
+    pending.current = true; setExporting(kind)
+    try { const r = await call<{ path?: string; error?: string }>("history_export", kind); if (!r?.path || r.error) throw new Error(r?.error || "Export was not confirmed."); toast.success(`Saved ${r.path}`) }
+    catch (e) { toast.error((e as Error).message) } finally { pending.current = false; setExporting("") }
   }
   return (
     <div className="space-y-6">
       <PageHeader title="Match History" description="Sessions played from this app. A result is shown only when the result screen was read."
-        actions={<><Button variant="outline" onClick={() => exp("csv")}><Download /> CSV</Button><Button variant="outline" onClick={() => exp("json")}><Download /> JSON</Button></>} />
+        actions={<><Button variant="outline" disabled={!app || Boolean(exporting)} onClick={() => void exp("csv")}><Download /> {exporting === "csv" ? "Saving…" : "CSV"}</Button><Button variant="outline" disabled={!app || Boolean(exporting)} onClick={() => void exp("json")}><Download /> {exporting === "json" ? "Saving…" : "JSON"}</Button></>} />
       {error ? <ErrorState error={error} retry={reload} /> : loading && !data ? <Loading rows={6} /> : data && (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
             <Stat label="Sessions" value={data.totals.sessions} />
             <Stat label="With a result" value={data.totals.with_result} />
             <Stat label="Wins" value={data.totals.wins} tone={data.totals.wins ? "good" : undefined} />
