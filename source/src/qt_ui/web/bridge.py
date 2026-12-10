@@ -187,13 +187,15 @@ class Bridge(QObject):
         from royale.github_release_check import RELEASES_URL
         return {"ok": bool(QDesktopServices.openUrl(QUrl(RELEASES_URL)))}
 
-    def update_apply(self):
+    def update_apply(self, target=None):
         """Hand the update to its own process (royale.updater), then close: it opens Crownlab again when done."""
         from PySide6.QtCore import QTimer
         from royale import updater
         if self.m.autoplay is not None and getattr(self.m.autoplay, "running", False):
             return {"error": "Stop the session first."}
-        out = updater.start()
+        if self.m.analyzing or self.recorder.running:
+            return {"error": "Stop recording or analysis first."}
+        out = updater.start(target)
         if out.get("ok"):
             QTimer.singleShot(400, self.w.close)         # after this answer has gone back to the page
         return out

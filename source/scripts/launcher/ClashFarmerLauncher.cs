@@ -89,6 +89,24 @@ static class Launcher
             if (File.Exists(path) || Directory.Exists(path)) env[External[i, 0]] = path;
         }
 
+        string supervisor = Path.Combine(app, @"src\royale\update_supervisor.py");
+        if (File.Exists(supervisor))
+        {
+            // The supervisor owns the app lifetime and the exclusive update lock.
+            // Reuse the sanitized environment configured above.
+            info.Arguments = "-I \"" + supervisor + "\"" + (Array.IndexOf(args, "--qt") >= 0 ? " --qt" : "");
+            try
+            {
+                using (var process = Process.Start(info))
+                {
+                    if (process == null) return Fail(Name + " supervisor could not start.");
+                    process.WaitForExit();
+                    if (process.ExitCode != 0) return Fail(Name + " supervisor stopped. See crownlab-update.log in the installation folder.");
+                    return 0;
+                }
+            }
+            catch (Exception ex) { return Fail(Name + " supervisor could not start. " + ex.Message); }
+        }
         try
         {
             using (var child = Process.Start(info))

@@ -97,7 +97,7 @@ def list_releases():
         raise ValueError("Release response too large")
     return json.loads(result.stdout)
 
-def status(info, fetch=list_releases):
+def status(info, fetch=list_releases, allow_apply=False):
     out = {"packaged": True, "channel": "github-preview", "available": False,
            "rebuild": False, "auto_apply": False, "remote_available": False,
            "releases_url": RELEASES_URL, "check_state": "unknown"}
@@ -106,9 +106,19 @@ def status(info, fetch=list_releases):
         out["version"] = tag or info.get("version")
         if tag is None:
             return {**out, "why": "Installed release identity is unknown. Use a versioned bootstrap package.", "check_state": "identity_unknown"}
-        candidate = select_release(fetch(), tag)
+        releases = fetch()
+        candidate = select_release(releases, tag)
         if candidate is None:
             return {**out, "check_state": "current", "why": "No newer eligible preview found."}
+        if allow_apply:
+            from royale.signed_setup_download import candidate as signed_candidate
+            try:
+                signed_candidate(releases,tag,candidate["release"])
+                return {**out,"check_state":"update_available","remote_available":True,"auto_apply":True,
+                        "new_version":candidate["release"],"download_size":candidate["size"],
+                        "why":"Signed release assets available. Confirm to close, verify, install and restart."}
+            except ValueError:
+                pass
         return {**out, "check_state": "update_available", "remote_available": True,
                 "new_version": candidate["release"], "download_size": candidate["size"],
                 "sha256": candidate["sha256"],

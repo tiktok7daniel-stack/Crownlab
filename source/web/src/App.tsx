@@ -377,12 +377,21 @@ function UpdateButton() {
   if (app && info?.channel === "github-preview") {
     const label = info.remote_available ? "New release" : info.check_state === "current" ? "Up to date" : "Check updates"
     const open = () => {
+      if (info.auto_apply && info.remote_available && info.new_version) {
+        if (!window.confirm("Install " + info.new_version + "? Crownlab will close, verify the update and restart.")) return
+        setBusy(true)
+        call<{ ok?: boolean; error?: string }>("update_apply", info.new_version).then(r => {
+          if (!r?.ok) { toast.error(r?.error ?? "Update request failed."); setBusy(false) }
+          else toast.message("Update requested. Crownlab will close and restart.")
+        }).catch(e => { toast.error(String(e)); setBusy(false) })
+        return
+      }
       if (info.why) toast.message(info.why)
       call<{ ok?: boolean; error?: string }>("open_update_releases").then(r => {
         if (!r?.ok) toast.error(r?.error ?? "Could not open GitHub Releases.")
       }).catch(e => toast.error(String(e)))
     }
-    return <button type="button" className="crown-update" onClick={open} title={info.why}><Download className="size-3.5" />{label}</button>
+    return <button type="button" className="crown-update" disabled={busy} onClick={open} title={info.why}><Download className="size-3.5" />{busy ? "Updating…" : label}</button>
   }
   if (!info?.packaged || !(info.available || info.rebuild)) return <span>Screen-only AI</span>
   const apply = () => {
