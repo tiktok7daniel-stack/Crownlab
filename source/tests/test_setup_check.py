@@ -88,5 +88,33 @@ class SetupCheckTest(unittest.TestCase):
         self.assertIsNone(out["chosen"])
 
 
+
+    def test_package_name_must_match_exactly(self):
+        def answer(cmd, timeout=10, binary=False):
+            if "pm list" in " ".join(cmd):
+                return "package:com.supercell.clashroyale.other\n"
+            return fake_shell(cmd, timeout, binary)
+        with mock.patch.object(S, "_out", side_effect=answer):
+            row = S.probe("adb", "serial")
+        self.assertFalse(row["royale"])
+        self.assertIsNone(row["game_version_code"])
+
+    def test_installed_version_code_can_be_unknown(self):
+        def answer(cmd, timeout=10, binary=False):
+            if "dumpsys package" in " ".join(cmd):
+                return "versionName=10.4.3\n"
+            return fake_shell(cmd, timeout, binary)
+        with mock.patch.object(S, "_out", side_effect=answer):
+            row = S.probe("adb", "serial")
+        self.assertTrue(row["royale"])
+        self.assertEqual(row["game_version"], "10.4.3")
+        self.assertIsNone(row["game_version_code"])
+
+    def test_command_error_output_is_not_used(self):
+        with mock.patch.object(S.subprocess, "run", return_value=mock.Mock(returncode=1, stdout="stale")):
+            self.assertEqual(S._out(["adb"]), "")
+            self.assertEqual(S._out(["adb"], binary=True), b"")
+
+
 if __name__ == "__main__":
     unittest.main()
