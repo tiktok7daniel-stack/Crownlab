@@ -3,6 +3,7 @@ import { ExternalLink, Keyboard, Moon, ShieldCheck, Sun, Image as ImageIcon, Wre
 import { Button } from "@/components/ui/button"
 import { Panel, PageHeader, Section, Pill, ErrorState, Loading, Seg } from "@/components/cf/kit"
 import { useApp } from "@/lib/app-state"
+import type { PageProps } from "@/lib/nav"
 import { call } from "@/lib/bridge"
 import { useCall } from "@/lib/use-call"
 import { useWindowState } from "@/components/cf/titlebar"
@@ -23,7 +24,7 @@ function PowerSettings() {
   </Section>
 }
 
-export default function Settings({ embedded = false }: { embedded?: boolean } = {}) {
+export default function Settings({ embedded = false }: Partial<PageProps> & { embedded?: boolean } = {}) {
   const { app, state, refresh } = useApp()
   const windowState = useWindowState()
   const [windowBusy, setWindowBusy] = useState(false)
@@ -92,14 +93,9 @@ export default function Settings({ embedded = false }: { embedded?: boolean } = 
         </Panel>
         <Panel className="flex-row items-center justify-between gap-3"><div><p className="font-medium">Full screen</p><p className="text-sm text-muted-foreground">Change the actual desktop window, or press F11.</p></div><button type="button" className="crown-switch" role="switch" aria-label="Full screen" aria-checked={windowState.fullscreen} disabled={!app || windowBusy} onClick={() => void toggleFullScreen()}><span aria-hidden /></button></Panel>
       </Section>
-      <Section title="Leaderboard" id="settings-leaderboard"><Panel className="gap-2"><div className="flex items-center justify-between gap-3"><p className="font-medium">Public rankings</p><Pill tone="idle">Not connected</Pill></div><p className="text-sm text-muted-foreground">A Crownlab leaderboard service is not configured. No results are published from this section.</p></Panel></Section>
-      <Section title="Streamer Mode" id="settings-streamer"><Panel className="gap-2"><div className="flex items-center justify-between gap-3"><p className="font-medium">OBS overlay</p><Pill tone="idle">Not configured</Pill></div><p className="text-sm text-muted-foreground">A streaming overlay integration is not configured in this build.</p></Panel></Section>
-      <Section title="Notifications" id="settings-notifications"><Panel className="gap-3"><div className="flex items-center justify-between gap-3"><div><p className="font-medium">Notice when a session ends</p><p className="text-sm text-muted-foreground">Show a local notification. Errors and critical notices stay enabled.</p></div><button type="button" className="crown-switch" role="switch" aria-label="Notice when a session ends" aria-checked={sessionNotice} onClick={() => { const next = !sessionNotice; setSessionNotice(next); applyPreference("cf-session-notice", next ? "1" : "0") }}><span aria-hidden /></button></div><p className="text-sm text-muted-foreground">External notification delivery is not configured.</p></Panel></Section>
       <Section title="Display performance" id="settings-performance"><FrameDiagnostics /></Section>
       {app && <PowerSettings />}
-      <Section title="Updates & component versions" id="settings-updates" description="Statuses: Available, Compatible, Verified, Unsupported, Update required, Not tested.">
-        <Versions />
-      </Section>
+      <Section title="Notifications" id="settings-notifications"><Panel className="gap-3"><div className="flex items-center justify-between gap-3"><div><p className="font-medium">Notice when a session ends</p><p className="text-sm text-muted-foreground">Show a local notification. Errors and critical notices stay enabled.</p></div><button type="button" className="crown-switch" role="switch" aria-label="Notice when a session ends" aria-checked={sessionNotice} onClick={() => { const next = !sessionNotice; setSessionNotice(next); applyPreference("cf-session-notice", next ? "1" : "0") }}><span aria-hidden /></button></div><p className="text-sm text-muted-foreground">External notification delivery is not configured.</p></Panel></Section>
       <Section title="Playing" id="settings-playing" description="Unavailable options are clearly marked; no inactive controls pretend to change session behavior.">
         <Panel className="gap-0 divide-y divide-border">
           {[["Switch mode to match the deck", "Not connected to session logic."], ["Auto-replay challenge", "Not available in this build."], ["Remember my last limits", "Not connected to session limits."]].map(([label, detail]) =>
@@ -113,6 +109,9 @@ export default function Settings({ embedded = false }: { embedded?: boolean } = 
         <Panel className="gap-2.5">
           {KEYS.map(([k, v]) => <div key={k} className="flex items-center gap-3 text-[13px]"><Keyboard className="size-4 text-muted-foreground" /><kbd className="min-w-24 rounded border bg-muted px-2 py-0.5 text-center text-[12px] font-medium">{k}</kbd><span className="text-muted-foreground">{v}</span></div>)}
         </Panel>
+      </Section>
+      <Section title="Updates & component versions" id="settings-updates" description="Statuses: Available, Compatible, Verified, Unsupported, Update required, Not tested.">
+        <Versions />
       </Section>
       <Section title="Advanced tools" id="settings-advanced" description="The complete engineering screens: every option of the bot, logs and diagnostics.">
         <Panel className="flex-row flex-wrap gap-2">
@@ -134,6 +133,8 @@ export default function Settings({ embedded = false }: { embedded?: boolean } = 
         )}
       </Section>
       <Section title="Access" id="settings-access"><Panel className="gap-2"><p className="font-medium">Model service access</p><Pill tone="idle">{state?.memory_backend?.access.enabled ? "Configured" : state?.memory_backend ? "Disabled" : "Not checked"}</Pill><p className="text-sm text-muted-foreground">{state?.memory_backend?.access.reason ?? "Open Crownlab on Windows to check local access status."}</p><p className="text-sm text-muted-foreground">Use only a service and model you are authorized to access.</p></Panel></Section>
+      <Section title="Leaderboard" id="settings-leaderboard"><Panel className="gap-2"><div className="flex items-center justify-between gap-3"><p className="font-medium">Public rankings</p><Pill tone="idle">Not connected</Pill></div><p className="text-sm text-muted-foreground">A Crownlab leaderboard service is not configured. No results are published from this section.</p></Panel></Section>
+      <Section title="Streamer Mode" id="settings-streamer"><Panel className="gap-2"><div className="flex items-center justify-between gap-3"><p className="font-medium">OBS overlay</p><Pill tone="idle">Not configured</Pill></div><p className="text-sm text-muted-foreground">A streaming overlay integration is not configured in this build.</p></Panel></Section>
       <Section title="Privacy and fair play">
         <Panel className="flex-row items-start gap-3">
           <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" />
