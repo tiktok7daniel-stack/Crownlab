@@ -12,4 +12,4 @@ if($s.Status -ne 'Valid'){
 } elseif(!$ExpectedSignerThumbprint -or $s.SignerCertificate.Thumbprint -ne ($ExpectedSignerThumbprint -replace '\s','')){
     throw 'Trusted signer thumbprint required and must match'
 }
-[pscustomobject]@{SHA256=$actual;Bytes=$f.Length;Authenticode=[string]$s.Status;ProductionEligible=($s.Status -eq 'Valid' -and !$ReviewUnsigned);Executed=$false}
+[pscustomobject]@{SHA256=$actual;Bytes=$f.Length;Authenticode=[string]$s.Status;AuthenticodeAndHashVerified=($s.Status -eq 'Valid' -and !$ReviewUnsigned);Executed=$false}
