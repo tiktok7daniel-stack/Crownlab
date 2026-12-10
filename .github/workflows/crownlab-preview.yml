@@ -1,7 +1,7 @@
 name: Crownlab Windows UI preview
 on:
   push:
-    branches: [codex/windows-ui-preview]
+    branches: [codex/windows-ui-preview, codex/royalemind-ui-parity]
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,13 +10,31 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            source/web
-            source/scripts/launcher
-            source/src/qt_ui/assets
-          persist-credentials: false
+      # Only UI files are needed. Do not initialize or enumerate legacy submodules.
+      - name: Fetch UI source without legacy submodules
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:GH_TOKEN"))
+          Write-Output "::add-mask::$auth"
+          $env:GIT_CONFIG_COUNT = '1'
+          $env:GIT_CONFIG_KEY_0 = 'http.https://github.com/.extraheader'
+          $env:GIT_CONFIG_VALUE_0 = "AUTHORIZATION: basic $auth"
+          $env:GIT_LFS_SKIP_SMUDGE = '1'
+          try {
+            git init
+            git remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
+            git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 --filter=blob:none origin $env:GITHUB_SHA
+            git sparse-checkout init --cone
+            git sparse-checkout set source/web source/scripts/launcher source/src/qt_ui/assets
+            git -c submodule.recurse=false checkout --detach FETCH_HEAD
+            if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Unexpected checkout commit' }
+          } finally {
+            Remove-Item Env:GIT_CONFIG_COUNT, Env:GIT_CONFIG_KEY_0, Env:GIT_CONFIG_VALUE_0, Env:GH_TOKEN -ErrorAction SilentlyContinue
+          }
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -53,6 +71,7 @@ jobs:
           Apply to a separate copy of the installation only: replace Crownlab.exe and app/web/dist (remove the old dist first).
           Does not include Python, model weights, user data or third-party runtime.
           The CI smoke test uses a mocked read-only bridge. Desktop runtime and live integration have not been tested.
+          Python backend changes are not included in this UI-only package.
           '@ | Set-Content "$dir\README.txt"
           Get-FileHash "$dir\Crownlab.exe" -Algorithm SHA256 | Format-List | Out-File "$dir\SHA256.txt"
       - uses: actions/upload-artifact@v4
