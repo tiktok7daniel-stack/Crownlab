@@ -16,7 +16,7 @@ import time
 
 GAME = "com.supercell.clashroyale"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-SIZE = (720, 1280, 240)                                       # the screen the vision is made for (portrait 9:16)
+from royale.display_profile import REQUIRED_DISPLAY as SIZE, display_matches
 MIN_ANDROID = 7
 
 
@@ -54,18 +54,26 @@ def display_ok(w, h):
 
 
 def game_focused(shell):
-    return any("mCurrentFocus=" in line and f" {GAME}/" in line
-               for line in shell("dumpsys window").splitlines())
+    """True/False for an identified focused app; None when focus is unknown."""
+    lines = [line for line in shell("dumpsys window").splitlines()
+             if "mCurrentFocus=" in line and re.search(r"\b[\w.]+/[\w.$]+", line)]
+    if not lines:
+        return None
+    return any(f" {GAME}/" in line for line in lines)
 
 
 def probe(adb, addr, *, preview=False):
     """What one running copy answers: Android version, screen, game installed/version/open, a screenshot."""
     shell = lambda cmd, t=8: _out([adb, "-s", addr, "shell", cmd], t)
     row = {"android": shell("getprop ro.build.version.release").strip() or None}
-    sizes = re.findall(r"(\d+)x(\d+)", shell("wm size"))
-    row["size"] = list(map(int, sizes[-1])) if sizes else None
-    dpi = re.findall(r"(\d+)", shell("wm density"))
-    row["dpi"] = int(dpi[-1]) if dpi else None
+    size_text = shell("wm size")
+    size = (re.search(r"^\s*Override size:\s*(\d+)x(\d+)\s*$", size_text, re.M)
+            or re.search(r"^\s*Physical size:\s*(\d+)x(\d+)\s*$", size_text, re.M))
+    row["size"] = [int(size[1]), int(size[2])] if size else None
+    density_text = shell("wm density")
+    dpi = (re.search(r"^\s*Override density:\s*(\d+)\s*$", density_text, re.M)
+           or re.search(r"^\s*Physical density:\s*(\d+)\s*$", density_text, re.M))
+    row["dpi"] = int(dpi[1]) if dpi else None
     ram = re.search(r"^MemTotal:\s+(\d+)\s+kB", shell("cat /proc/meminfo"), re.M)
     row["ram_mb"] = round(int(ram.group(1)) / 1024) if ram else None
     row["abi"] = shell("getprop ro.product.cpu.abi").strip() or None
@@ -84,7 +92,8 @@ def probe(adb, addr, *, preview=False):
     else:
         row["game_version"], row["game_open"] = None, False
         row["game_version_code"], row["game_updated"] = None, None
-    focused = preview and row["game_open"] and game_focused(shell)
+    row["game_foreground"] = game_focused(shell) if row["game_open"] else None
+    focused = preview and row["game_foreground"] is True
     started = time.perf_counter()
     image = _out([adb, "-s", addr, "exec-out", "screencap", "-p"], 15, binary=True)
     shot = png_size(image)
@@ -125,11 +134,11 @@ def run(account="", *, preview=False):
                     raise RuntimeError("ADB endpoint changed during checks")
         for row in rows:
             row["chosen"]=row is chosen
-            row["ok"]=bool(row.get("boot_ready") and row["adb"]=="device" and display_ok(*(row.get("size") or (0,0))))
+            row["ok"]=bool(row.get("boot_ready") and row["adb"]=="device" and display_matches(*(row.get("size") or (0,0)), row.get("dpi")))
     except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as e:
         discovery_error=str(e)
         if chosen is not None:
-            chosen.update(adb=None,address=None,boot_ready=False,connection="Check failed",root_status="Not checked",android=None,size=None,dpi=None,ram_mb=None,abi=None,device_id=None,game_package_status="unknown",game_version=None,game_version_code=None,game_open=False,royale=False,screenshot=None,preview=None,ok=False)
+            chosen.update(adb=None,address=None,boot_ready=False,connection="Check failed",root_status="Not checked",android=None,size=None,dpi=None,ram_mb=None,abi=None,device_id=None,game_package_status="unknown",game_version=None,game_version_code=None,game_open=False,game_foreground=None,royale=False,screenshot=None,preview=None,ok=False)
         else:
             rows=[]
             installed=[]
@@ -166,10 +175,10 @@ def run(account="", *, preview=False):
                            f"Android {version}." if version else "Android version not read.",
                            "This setup profile requires Android 12 or 15; compatibility still needs validation."))
         w, h = live.get("size") or (None, None)
-        good = display_ok(w, h) and live.get("dpi") is not None
+        good = display_matches(w, h, live.get("dpi"))
         steps.append(_step("display", "Display settings", "pass" if good else "fail",
                            f"{w} × {h} · {live.get('dpi') or '–'} DPI." if w else "Screen size not read.",
-                           "Portrait 9:16, like the phone game. Recommended: "
+                           "Required portrait display profile: "
                            f"{SIZE[0]} × {SIZE[1]} at {SIZE[2]} DPI." + ("" if good else
                            " Use Apply display settings and verify the result.")))
         if live.get("game_package_status") == "unknown":
@@ -179,12 +188,13 @@ def run(account="", *, preview=False):
             steps.append(_step("game", "Clash Royale", "todo", "Clash Royale is not installed on this copy.",
                                "Install it from Google Play inside the emulator and sign in yourself."))
         else:
-            steps.append(_step("game", "Clash Royale", "pass" if live.get("game_open") and live.get("game_version") and live.get("game_version_code") else "todo",
+            steps.append(_step("game", "Clash Royale", "pass" if live.get("game_open") and live.get("game_foreground") is True and live.get("game_version") and live.get("game_version_code") else "todo",
                                f"Installed{', version ' + live['game_version'] if live.get('game_version') else ''}"
                                f"{' and open' if live.get('game_open') else ', not open'}.",
                                ("Open the game in the emulator and wait for the main screen." if not live.get("game_open") else
                                 "Package version could not be read; check again." if not live.get("game_version") or not live.get("game_version_code") else
-                                "Package metadata read. Runtime compatibility is not established by this check."),
+                                "Bring Clash Royale to the foreground on the selected emulator and check again." if live.get("game_foreground") is not True else
+                                "Package, process and foreground verified. Runtime compatibility is not established by this check."),
                                version=live.get("game_version"), version_code=live.get("game_version_code")))
 
     # Observer helpers: screenshot capture (device-bound) + memory modules (host-side)
@@ -213,7 +223,7 @@ def run(account="", *, preview=False):
         obs_detail = "Screenshot capture runs on the connected emulator; memory modules run on this PC."
     else:
         shot = live.get("screenshot") or {}
-        same = shot.get("size") and live.get("size") and list(shot["size"]) == list(live["size"]) and display_ok(*shot["size"])
+        same = shot.get("size") and live.get("size") and list(shot["size"]) == list(live["size"]) and display_matches(*shot["size"], live.get("dpi"))
         screen_ok = bool(shot.get("ok") and same)
         obs_state = "pass" if screen_ok and mem_ok else "fail"
         screen_part = (f"Screenshot {shot.get('ms')} ms" if shot.get("ok") else "Screenshot failed")
@@ -221,7 +231,7 @@ def run(account="", *, preview=False):
         if shot.get("ok") and not same:
             obs_sum += " Size mismatch."
         obs_detail = ("Screenshot capture and bundled module files are checked; a live memory attachment is not verified here. "
-                      "Portrait 9:16 display required for screenshot. "
+                      "The required display profile and screenshot dimensions must match. "
                       "Memory modules run on this PC and are needed for memory observer mode.")
     steps.append(_step("observer", "Observer helpers", obs_state, obs_sum, obs_detail,
                        module_files_present=ready_mods, module_files_expected=total_mods,

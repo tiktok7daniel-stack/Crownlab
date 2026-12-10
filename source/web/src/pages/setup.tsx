@@ -35,6 +35,7 @@ const PLAN: [string, string, string][] = [
   ["deck", "Your deck", "Not checked yet."], ["ready", "Readiness", "Not checked yet."],
 ]
 const WORD: Record<State, string> = { pass: "Passed", todo: "Your turn", wait: "Waiting", fail: "Fix this", idle: "To do", busy: "Checking" }
+const DISPLAY_PROFILE = [1080, 1920, 270] as const
 const REFERENCE_BUILD = 172612006 // Historical version from the supplied reference package; not a current compatibility claim.
 let keptTab = "setup"
 
@@ -75,7 +76,7 @@ function Checks({ go }: PageProps) {
   const [action, setAction] = useState("")
   const actionRef = useRef(false)
   const [autoMessage,setAutoMessage] = useState("")
-  const [display, setDisplay] = useState(["720","1280","240"])
+  const [display, setDisplay] = useState(DISPLAY_PROFILE.map(String))
   const [previewError, setPreviewError] = useState(false)
   const [previewAccount, setPreviewAccount] = useState<string | null>(null)
   const [shown, setShown] = useState(0)
@@ -165,14 +166,14 @@ function Checks({ go }: PageProps) {
   const selected = answerScope === scope && answer?.chosen ? answer.devices.find(d => d.emulator === answer.chosen?.emulator && String(d.index) === String(answer.chosen?.index)) : undefined
 
   const displayRows = [
-    { label: "Resolution", needed: "720 × 1280", value: selected?.size?.join(" × "), match: selected?.size ? selected.size[0] === 720 && selected.size[1] === 1280 : null },
-    { label: "DPI", needed: "240", value: selected?.dpi, match: selected?.dpi == null ? null : Number(selected.dpi) === 240 },
+    { label: "Resolution", needed: `${DISPLAY_PROFILE[0]} × ${DISPLAY_PROFILE[1]}`, value: selected?.size?.join(" × "), match: selected?.size ? selected.size[0] === DISPLAY_PROFILE[0] && selected.size[1] === DISPLAY_PROFILE[1] : null },
+    { label: "DPI", needed: String(DISPLAY_PROFILE[2]), value: selected?.dpi, match: selected?.dpi == null ? null : Number(selected.dpi) === DISPLAY_PROFILE[2] },
     { label: "RAM", needed: "Report available", value: selected?.ram_mb == null ? null : selected.ram_mb + " MiB", match: null },
     { label: "Root", needed: "Status only", value: selected?.root_status, match: null },
     { label: "Android", needed: "12 or 15", value: selected?.android, match: selected?.android == null ? null : /^(12|15)(?:\.|$)/.test(String(selected.android)) },
     { label: "Hyper-V", needed: "Not required by this check", value: "Not checked", match: null },
   ]
-  const validDisplay = display.every(x => /^\d+$/.test(x) && Number.isSafeInteger(Number(x)) && Number(x) > 0)
+  const validDisplay = display.length === DISPLAY_PROFILE.length && display.every((x, i) => /^\d+$/.test(x) && Number(x) === DISPLAY_PROFILE[i])
 
   return (
     <div className="crown-reference-setup max-w-[1400px] space-y-5">
@@ -260,6 +261,7 @@ function Checks({ go }: PageProps) {
             {current.key === "game" && <dl className="crown-setup-facts mt-5">
               <dt>Package detection</dt><dd>{selected?.game_package_status === "installed" ? "Installed" : selected?.game_package_status === "missing" ? "Not installed" : "Not verified"}</dd>
               <dt>Game process</dt><dd>{selected?.game_open ? "Running" : selected?.game_package_status === "installed" ? "Not detected" : "Not checked"}</dd>
+              <dt>Game foreground</dt><dd>{selected?.game_foreground === true ? "Verified" : selected?.game_foreground === false ? "Not in foreground" : "Not verified"}</dd>
               <dt>Installed version</dt><dd>{selected?.game_version ?? "Not detected"}</dd>
               <dt>Installed build code</dt><dd>{selected?.game_version_code ?? "Not detected"}</dd>
               <dt>Historical reference build</dt><dd>{REFERENCE_BUILD}</dd>
@@ -283,8 +285,9 @@ function Checks({ go }: PageProps) {
                   </tr>)}</tbody>
                 </table>
               </div>
-              <p className="text-xs text-muted-foreground">Values are read from the selected device. Crownlab's reviewed default differs from the reference; other sizes need runtime validation. Root is reported, not enabled.</p>
+              <p className="text-xs text-muted-foreground">Values are read from the selected device. Required profile: 1080 × 1920, 270 DPI (portrait), matching the supplied reference. Game compatibility still needs runtime validation. Root is reported, not enabled.</p>
               <div className="grid grid-cols-3 gap-2">{["Width","Height","DPI"].map((label,i) => <label key={label} className="text-sm">{label}<input type="number" min={1} value={display[i]} disabled={locked || !selected?.boot_ready} className="mt-1 w-full rounded-md border bg-background p-2" onChange={e => setDisplay(v => v.map((x,j)=>i===j?e.target.value:x))}/></label>)}</div>
+              {!validDisplay && <p role="status" className="text-sm text-destructive">Required: 1080 × 1920 at 270 DPI.</p>}
               <Button disabled={locked || !selected?.boot_ready || !validDisplay} onClick={() => { if (window.confirm("Apply display settings to the selected MuMu device?")) void perform("setup_apply_display",...display.map(Number)) }}>Apply display settings</Button>
             </div>}
             {current.key === "observer" && <dl className="crown-setup-facts mt-5"><dt>Memory reader files</dt><dd>{current.state === "idle" || current.state === "busy" ? "Not checked" : "See file inventory above"}</dd><dt>Live memory validation</dt><dd>Not verified by Setup</dd></dl>}

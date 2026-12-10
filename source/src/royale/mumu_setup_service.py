@@ -12,7 +12,7 @@ from pathlib import Path
 from mumu_runtime import MuMuRuntime, find_manager, _manager_from, adb_address, external_env
 
 NO_WINDOW=getattr(subprocess,"CREATE_NO_WINDOW",0)
-DEFAULT_DISPLAY=(720,1280,240)
+from royale.display_profile import REQUIRED_DISPLAY as DEFAULT_DISPLAY, display_matches
 
 class DeviceIdentityError(RuntimeError):
     """A selected device was replaced or its identity changed; never retry on another device."""
@@ -194,8 +194,8 @@ def display_values(size,density):
 def validate_display(width,height,dpi):
     if any(type(x) is not int for x in (width,height,dpi)):
         raise ValueError("Width, height and DPI must be whole numbers")
-    if not 540<=width<=2160 or not width<height<=3840 or abs(height/width-16/9)>=.03 or not 120<=dpi<=640:
-        raise ValueError("Choose portrait 9:16 resolution and DPI 120–640")
+    if not display_matches(width,height,dpi):
+        raise ValueError("Setup requires portrait 1080 × 1920 at 270 DPI.")
     return width,height,dpi
 
 def apply_display(app,account,width,height,dpi,runtime_factory=MuMuRuntime,run=adb_run):
