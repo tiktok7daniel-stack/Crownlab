@@ -95,3 +95,21 @@ ok 5 - deck receipt binds account and device
 New tests: 13 top-level, 6 PASS, 7 FAIL/error. Combined rerun: 27 top-level, 16 PASS, 11 FAIL/error. These are isolated contract tests, not coverage of all product functions.
 
 Deployment static source check: verify-installer.ps1 blob 67c3c7237320d4e9659237cbca7f7108cc7dd7c3. Raw and contents fetch agree: malformed parameter on line 3, duplicate body starts line 18, two Get-AuthenticodeSignature occurrences, two ErrorActionPreference assignments. No actual PowerShell parsing or execution; deployment-contract.ps1 supplied for Windows. No full checkout/CI runner execution, dependency scan, performance measurement or installed candidate. See QA-PHASE2-ACCEPTANCE.md.
+
+### Phase II additional signing tests
+
+Linux Python 3.13.5, cryptography 46.0.4. Used manually copied actual canonical, manifest_identity, metadata and validate_package function bodies from pinned Core; no full source module hash claimed. Test source local Git blob b91a0b30295b1fcae550363eddbf7e678f146480.
+
+```text
+python -m unittest discover -s source/tests/qa_independent -p test_signed_acceptance_edges.py -v
+test_signed_boolean_size_rejected ... ok
+test_signed_noncanonical_metadata_rejected ... ok
+test_signed_wrong_repository_rejected ... ok
+test_staged_candidate_requires_build_manifest ... FAIL
+  AssertionError: ValueError not raised
+test_valid_signed_metadata ... ok
+Ran 5 tests in 0.056s
+FAILED (failures=1)
+```
+
+All signing keys were generated in memory for synthetic tests. No production key, signed installer or network was used. Final Phase II new count: 18 cases (10 PASS, 8 FAIL/error); combined with previous rerun: 32 cases (20 PASS, 12 FAIL/error). Actual signed update, rollback, Authenticode and installed-tree verification remain NOT TESTED/BLOCKED. QA-013 is separate static failure.

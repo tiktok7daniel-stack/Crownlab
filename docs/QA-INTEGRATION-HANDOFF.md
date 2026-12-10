@@ -23,3 +23,5 @@ Agent 02: QA-014 plus unchanged QA-001/002/007. Validate persisted draft/active 
 Agent 04: QA-013; see QA-PHASE2-DEPLOYMENT-REVIEW.md. Run deployment-contract.ps1 on authorized Windows and supply parser and fixture results. Do not treat preview or inventory as real acceptance.
 
 Agent 03: centralized independent runner and instructions in QA-PHASE2-ACCEPTANCE.md. Red regressions intentionally remain red until responsible agents repair code. No production workflow or source modification by QA.
+
+Additional Agent 01 gate QA-015: ensure source commit and independently trusted BUILD-MANIFEST.json are bound to verified release metadata and checked against the installed tree before activation, including negative test and rollback. Existing signature checks must remain intact. Central runner includes the new signed acceptance tests and requires cryptography from reviewed test dependencies.

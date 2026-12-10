@@ -39,3 +39,9 @@ Local evidence is recorded in QA-TEST-EVIDENCE.md. The TypeScript file and harne
 - Phase II examined settings merge/save, deck persistence, startup relay, supervisor/update transaction, MuMu display validation, UI storage and all four deployment scripts. Additional eight Python and five Node cases executed locally: 6 PASS, 7 FAIL (including Python errors). Four old failed cases remain open. See QA-TEST-EVIDENCE.md.
 - QA-013 static FAIL: deployment verifier source malformed. PowerShell parser/runtime NOT TESTED. The new central runner and PowerShell harness are supplied, not executed on a full integrated checkout.
 - Review remains PARTIAL; installed candidate, Windows/MuMu, signing, resolved dependency scan, performance and full integration BLOCKED/NOT TESTED. Release BLOCKED. See QA-PHASE2-DEPLOYMENT-REVIEW.md and QA-PHASE2-ACCEPTANCE.md.
+
+### Phase II signing and artifact follow-up
+
+Additional five isolated tests: 4 PASS, 1 FAIL (QA-015). The Ed25519 validation function accepted a valid synthetic signature and rejected signed noncanonical, wrong-repository and boolean-size metadata. It did not use an owner private key or actual release assets. The staged package acceptance function did not reject a fixture without BUILD-MANIFEST.json. Phase II new total is now 18 cases: 10 PASS / 8 FAIL. Combined Phase I rerun plus Phase II: 32 top-level cases, 20 PASS / 12 FAIL/error. Static deployment finding is separate.
+
+Release listing inspected: visible review drafts review-8.1.0-48533595462-1, review-8.1.0-48524922887-1, review-8.1.0-48521988272-1 each list Crownlab-Setup.exe plus .sha256; no signed metadata assets in those listed drafts. No workflow_dispatch runs returned for pinned Core SHA. No installer independently matched to that SHA was verified, and no older draft downloaded or executed. New issue and evidence documented below in QA-BUG-REGISTER.md and QA-TEST-EVIDENCE.md.

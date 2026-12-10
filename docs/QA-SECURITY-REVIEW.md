@@ -12,3 +12,7 @@ Baseline 865b34d340de5b1e2cb3b7c1f1d6d5542e8dd0bb. This review records code evid
 ## Phase II security follow-up
 
 QA-013 is a deployment-verifier availability/integrity gate: malformed script must be fixed and parsed before use; no Authenticode result obtained. QA-011 is strict readiness schema validation (no identity bypass proven). QA-012 malformed metadata handling is a fail-closed error-contract issue. Agent 04's reporting/backup/environment scripts have useful safeguards but actual ACLs, signatures, reparse behavior and system compatibility are NOT TESTED. Local fixed disk does not exclude sync software; use private nonsynced folders for sensitive backup. No secret values read or logged. Full dependency CVE scan and actual release signature verification remain open. See QA-PHASE2-DEPLOYMENT-REVIEW.md.
+
+### Signing follow-up
+
+Pinned source uses owner public-key fingerprint validation, Ed25519 canonical metadata verification, bounded downloads, asset size and SHA-256 validation, and signature recheck before staging. Synthetic key tests for canonical encoding, repository scope and integer size succeeded. These are isolated contract tests, not actual release trust or Authenticode validation. QA-015 records the missing extracted-tree manifest gate; signed installer bytes alone do not prove installed tree identity. No owner private key accessed.

@@ -60,7 +60,7 @@ def main():
         rows.append(row)
         print(row["status"], name, flush=True)
 
-    for name in ("test_candidate_verifier.py", "test_baseline_regressions.py", "test_phase2_core.py"):
+    for name in ("test_candidate_verifier.py", "test_baseline_regressions.py", "test_phase2_core.py", "test_signed_acceptance_edges.py"):
         record(name, [sys.executable, "-m", "unittest", "discover", "-s",
                       "source/tests/qa_independent", "-p", name, "-v"])
     node = shutil.which("node")

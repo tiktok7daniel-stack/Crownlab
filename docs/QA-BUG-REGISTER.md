@@ -49,3 +49,9 @@ Executed isolated evidence: QA-001 returned pending instead of rejected; QA-002 
 - QA-014: localStorage returns valid JSON missing draft.slots or active.cards as an object; readDeckValue trusts the TypeScript cast, while callers assume arrays. Validate known storage keys against expected schema, recover safely from older/corrupted values and preserve valid draft. Run deck-storage-regression.mjs; both negative cases failed.
 
 QA-001–004 rerun: same failure outcomes, no changes to affected Core/UI blobs at pinned snapshots. QA-005 still release gate; QA-006 and QA-007 remain investigate. No item closed. No claim of full application execution.
+
+### QA-015 — HIGH — Agent 01 — update package acceptance gap
+
+Status: OPEN; isolated reproduction. At Core 865b34d340de5b1e2cb3b7c1f1d6d5542e8dd0bb, source/src/royale/update_transaction.py:64-70 validates release tag and presence of four files but not BUILD-MANIFEST.json, full source commit identity or the hashes of the extracted payload. update_supervisor.py:176-188 re-verifies the downloaded installer signature and bytes, then checks the installer exit code. This is separate from verifying the extracted files. The fresh-source acceptance contract requires both.
+
+Reproduction: test_signed_acceptance_edges.py::test_staged_candidate_requires_build_manifest creates a harmless synthetic directory with the expected release tag and placeholder required files but no build manifest. validate_package accepts it. This is not a demonstration of unsigned installer execution or a signature bypass. Proposed repair: bind the reviewed build manifest/source commit to trusted release metadata and check the installed inventory against it before activation/health, keeping previous version on failure. If implemented in a distinct stage, replace this gate-level regression with an equivalent end-to-end isolated transaction test.
