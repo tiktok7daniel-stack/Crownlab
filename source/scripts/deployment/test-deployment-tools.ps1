@@ -13,7 +13,14 @@ foreach($sid in @($me,([Security.Principal.SecurityIdentifier]'S-1-5-18'),([Secu
 Set-Acl -LiteralPath $root -AclObject $acl
 $pass=0;$fail=0
 function Assert($Condition,[string]$Message){if(!$Condition){throw $Message}}
-function Reject([scriptblock]$Action){$rejected=$false;try{& $Action | Out-Null}catch{$rejected=$true};Assert $rejected 'Expected rejection'}
+function Reject([scriptblock]$Action,[string]$Expected){
+    $rejected=$false
+    try{& $Action | Out-Null}catch{
+        if($_.Exception.Message -notmatch $Expected){throw ('Wrong rejection: '+$_.Exception.Message)}
+        $rejected=$true
+    }
+    Assert $rejected 'Expected rejection'
+}
 function Case([string]$Name,[scriptblock]$Test){
     try{& $Test; $script:pass++;Write-Host "PASS $Name"}
     catch{$script:fail++;Write-Host "FAIL $Name : $($_.Exception.Message)"}
@@ -49,6 +56,7 @@ try{
             Assert ($errors.Count -eq 0) ('Parser error: '+($errors -join '; '))
         }
     }
+    if($fail){throw 'Parser gate failed; subsequent tests would be misleading'}
     Case 'environment valid JSON and explicit unknown' {
         $exe=(Get-Process -Id $PID).Path
         $result=& $exe -NoProfile -NonInteractive -File $envTool -Json -TargetDrive '?:'
@@ -58,13 +66,13 @@ try{
         Assert (@($rows|Where-Object {$_.Check -eq 'Disk' -and $_.Status -eq 'UNKNOWN'}).Count -eq 1) 'Invalid disk must be unknown'
         Assert (@($rows|Where-Object {$_.Status -eq 'UNKNOWN'}).Count -gt 0) 'Unknown missing'
     }
-    Case 'hash rejects wrong digest' {Reject {& $verify -Installer $pe -ExpectedSha256 ('0'*64) -ReviewUnsigned}}
-    Case 'unsigned production rejected' {Reject {& $verify -Installer $pe -ExpectedSha256 $hash}}
+    Case 'hash rejects wrong digest' {Reject {& $verify -Installer $pe -ExpectedSha256 ('0'*64) -ReviewUnsigned} 'SHA-256 mismatch'}
+    Case 'unsigned production rejected' {Reject {& $verify -Installer $pe -ExpectedSha256 $hash} 'Authenticode verification failed: NotSigned'}
     Case 'unsigned review is not signed approval' {
         $v=& $verify -Installer $pe -ExpectedSha256 $hash -ReviewUnsigned
         Assert ($v.SHA256 -eq $hash -and !$v.AuthenticodeAndHashVerified -and !$v.Executed) 'Invalid review result'
     }
-    Case 'directory rejected as installer' {Reject {& $verify -Installer $install -ExpectedSha256 $hash -ReviewUnsigned}}
+    Case 'directory rejected as installer' {Reject {& $verify -Installer $install -ExpectedSha256 $hash -ReviewUnsigned} 'Expected regular installer file'}
     Case 'report root identity' {
         $j=& $report -InstallRoot $install | ConvertFrom-Json
         Assert ($j.Activation -eq 'Root' -and $j.Package.Commit -eq $id -and $j.Package.FullCommit) 'Wrong root identity'
@@ -93,8 +101,8 @@ try{
         $b=& $backup -DataRoot $data -RelativeFile @('app_settings.json','settings/fixture.json') -Destination $dest
         Assert ($b.Files -eq 2 -and !$b.Written -and !(Test-Path -LiteralPath $dest)) 'Preview wrote data'
     }
-    Case 'backup rejects traversal' {Reject {& $backup -DataRoot $data -RelativeFile '../app_settings.json' -Destination $dest}}
-    Case 'backup rejects duplicate' {Reject {& $backup -DataRoot $data -RelativeFile @('settings/fixture.json','settings\fixture.json') -Destination $dest}}
+    Case 'backup rejects traversal' {Reject {& $backup -DataRoot $data -RelativeFile '../app_settings.json' -Destination $dest} 'Only selected'}
+    Case 'backup rejects duplicate' {Reject {& $backup -DataRoot $data -RelativeFile @('settings/fixture.json','settings\fixture.json') -Destination $dest} 'Duplicate selection'}
     Case 'backup WhatIf writes nothing' {
         & $backup -DataRoot $data -RelativeFile 'app_settings.json' -Destination $dest -Execute -WhatIf
         Assert (!(Test-Path -LiteralPath $dest)) 'WhatIf wrote data'
@@ -106,7 +114,7 @@ try{
             Assert ((Get-FileHash -LiteralPath (Join-Path $data $rel)).Hash -eq (Get-FileHash -LiteralPath (Join-Path $dest $rel)).Hash) 'Copied bytes differ'
         }
     }
-    Case 'backup refuses overwrite' {Reject {& $backup -DataRoot $data -RelativeFile 'app_settings.json' -Destination $dest -Execute -Confirm:$false}}
+    Case 'backup refuses overwrite' {Reject {& $backup -DataRoot $data -RelativeFile 'app_settings.json' -Destination $dest -Execute -Confirm:$false} 'Destination exists'}
     Case 'backup refuses shared destination ACL' {
         $shared=Join-Path $root 'shared'
         $null=New-Item -ItemType Directory -Path $shared
@@ -115,7 +123,7 @@ try{
         $a.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($everyone,'ReadAndExecute','ContainerInherit,ObjectInherit','None','Allow')))
         Set-Acl -LiteralPath $shared -AclObject $a
         $unsafe=Join-Path $shared 'copy'
-        Reject {& $backup -DataRoot $data -RelativeFile 'app_settings.json' -Destination $unsafe -Execute -Confirm:$false}
+        Reject {& $backup -DataRoot $data -RelativeFile 'app_settings.json' -Destination $unsafe -Execute -Confirm:$false} 'Destination ACL grants access'
         Assert (!(Test-Path -LiteralPath $unsafe)) 'Shared backup written'
     }
     Write-Host "RESULT: $pass passed, $fail failed; PowerShell $($PSVersionTable.PSVersion)"
