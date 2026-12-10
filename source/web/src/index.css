@@ -596,3 +596,10 @@ html[data-motion="reduced"] button[data-slot="button"]:active { scale: 1; }
 @keyframes crown-frame-probe { from { transform: translateX(0); } to { transform: translateX(300%); } }
 .crown-frame-probe { animation: crown-frame-probe 1.1s linear infinite alternate; will-change: transform; }
 html[data-motion="reduced"] .crown-frame-probe { animation: none; will-change: auto; }
+
+/* Settings: shared spacing, responsive navigation and explicit unavailable states. */
+.crown-settings-nav { padding: .5rem; border: 1px solid var(--border); border-radius: .85rem; background: var(--card); }
+.crown-settings section[id] { scroll-margin-top: 1rem; }
+.crown-settings [role="radiogroup"] { flex-shrink: 0; flex-wrap: wrap; }
+.crown-settings [role="switch"]:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 640px) { .crown-settings [data-slot="card"] { flex-wrap: wrap; } }
