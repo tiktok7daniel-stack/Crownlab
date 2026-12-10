@@ -1,7 +1,6 @@
 // FirstLight inside Crownlab: its released models (FirstLight V4, Everlight, RoyaleFish), battles and evaluation on
 // CRForge, training (imitation-learned start + PPO self-play, frozen rival, league) with save / resume, checkpoints,
-// comparisons and replays. FirstLight's own logic and model inputs/outputs are kept: they run in firstlight_sim, which
-// translates CRForge's seat view into FirstLight's contracts. No external window.
+// comparisons and replays. FirstLight runs in the local simulator only; its visualizer opens separately.
 import { useState } from "react"
 import { Brain, Dumbbell, FlaskConical, History, Swords } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -14,6 +13,7 @@ import { ReadinessTable } from "@/components/cf/readiness"
 import { JobStatus, type SimOptions } from "@/components/cf/sim-runner"
 import { CRForgeWindow } from "@/components/cf/crforge-window"
 import { useCall } from "@/lib/use-call"
+import { inApp } from "@/lib/bridge"
 import { useJob } from "@/lib/use-job"
 import type { PageProps } from "@/lib/nav"
 
@@ -39,7 +39,7 @@ export default function FirstLight(_: PageProps) {
   const pick = (t: string) => { tabKept = t; setTab(t) }
   return (
     <div className="space-y-5">
-      <PageHeader title="FirstLight" description="FirstLight V4, Everlight and RoyaleFish models: battles, evaluation, training and checkpoints, on CRForge inside Crownlab. Simulator results are not live results." />
+      <PageHeader title="Training Lab" description="FirstLight V4, Everlight and RoyaleFish: local simulator models, training, evaluation and checkpoints. No connection to the official game." />
       <Seg label="FirstLight sections" value={tab} set={pick} items={[
         { k: "models", n: "Models" }, { k: "battle", n: "Battles & evaluation" }, { k: "train", n: "Training" },
         { k: "results", n: "Checkpoints & results" }, { k: "replays", n: "Replays" }]} />
@@ -77,6 +77,11 @@ function Training() {
   if (opts.error) return <ErrorState error={opts.error} retry={opts.reload} />
   if (!opts.data) return <Loading rows={4} />
   const fl = opts.data.policies.filter((p) => p.firstlight || p.key === "board")
+  const selected = fl.find(p => p.key === o.policy)
+  const valid = inApp() && Boolean(selected && !selected.why) && opts.data.engines.includes("crforge") &&
+    opts.data.decks.some(d => d.key === o.deck && d.cards.length === 8) &&
+    /^[A-Za-z0-9_-]+$/.test(o.run.trim()) && /^\d+$/.test(o.iterations) && Number(o.iterations) >= 1 && Number(o.iterations) <= 100000 &&
+    /^\d+$/.test(o.minutes) && Number(o.minutes) >= 1 && Number(o.minutes) <= 1440
   const set = (k: string) => (v: string | boolean) => setO((s) => ({ ...s, [k]: v }))
   const rounds = log.filter((e) => ["iteration", "progress", "status", "training", "comparison", "skipped", "memory"].includes(e.event)).slice(-10)
   return (
@@ -100,9 +105,11 @@ function Training() {
         </div>
         <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={o.resume} onChange={(e) => set("resume")(e.target.checked)} /> Resume this run</label>
         <div className="flex gap-2">
-          {!live ? <Button disabled={!o.run} onClick={() => start("train", { ...o, iterations: Number(o.iterations), minutes: Number(o.minutes), opponent_deck: o.deck, speed: 0 }, `train ${o.run}`)}>Start training</Button>
+          {!live ? <Button disabled={!valid} onClick={() => start("train", { ...o, run: o.run.trim(), engine: "crforge", iterations: Number(o.iterations), minutes: Number(o.minutes), opponent_deck: o.deck, speed: 0 }, `train ${o.run.trim()}`)}>Start local training</Button>
             : <Button variant="destructive" onClick={stop}>Stop (keeps the last saved round)</Button>}
         </div>
+        {!inApp() && <p className="text-sm text-muted-foreground">Training requires the desktop application.</p>}
+        {selected?.why && <p role="status" className="text-sm text-muted-foreground">{selected.why}</p>}
         <JobStatus job={job} />
         {error && <p className="text-[12px] text-destructive">{error.message}</p>}
         {job?.error && <p className="break-words text-[12px] text-destructive">{job.error}</p>}
@@ -140,7 +147,7 @@ export function Replays({ section }: { section: string }) {
         <div className="text-[14px] font-semibold">Play a battle again</div>
         <Select value={file} onValueChange={setFile}><SelectTrigger className="h-9 w-full" aria-label="Replay"><SelectValue placeholder="Choose a replay" /></SelectTrigger>
           <SelectContent>{opts.data.replays.map((r) => <SelectItem key={r.path} value={r.path}>{r.name}</SelectItem>)}</SelectContent></Select>
-        <div className="flex gap-2">{!live ? <Button disabled={!file} onClick={() => start("replay", { file, speed: 2, observe: true }, "replay")}>Play replay</Button> : <Button variant="destructive" onClick={stop}>Stop</Button>}</div>
+        <div className="flex gap-2">{!live ? <Button disabled={!inApp() || !file} onClick={() => start("replay", { file, speed: 2, observe: true }, "replay")}>Play replay</Button> : <Button variant="destructive" onClick={stop}>Stop</Button>}</div>
         <JobStatus job={job} />
         {job?.result && <p className="text-[12.5px]">Same result as recorded: <b>{String((job.result as { same_as_recorded?: boolean }).same_as_recorded ?? "–")}</b></p>}
       </Panel>

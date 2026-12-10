@@ -120,6 +120,8 @@ class CRForgeEmbed(QObject):
         self.server = self.viewer = None
         self.slot, self.clip, self.shown = None, None, False
         self.tries = 0
+        self.external = False
+        self.external_hwnd = 0
         self._reset("idle", "")
 
     # ------------------------------------------------------------------ what the page reads
@@ -130,7 +132,9 @@ class CRForgeEmbed(QObject):
 
     def status(self):
         return {**self.st, "decisions": list(self.decisions)[-30:], "decision_count": len(self.decisions),
-                "window": bool(self.dock.hwnd), "problem": self.problem()}
+                "window": bool(self.dock.hwnd or (self.external_hwnd and self.viewer is not None
+                               and self.dock.u is not None and self.dock.u.IsWindow(self.external_hwnd))),
+                "external": self.external, "problem": self.problem()}
 
     @staticmethod
     def problem():
@@ -154,8 +158,13 @@ class CRForgeEmbed(QObject):
         why = self.problem()
         if why:
             raise RuntimeError(why)
-        mode = (options or {}).get("mode", "plain")
+        if not isinstance(options, dict) or type(options.get("external", False)) is not bool:
+            raise ValueError("Expected simulator options with a boolean external flag")
+        mode = options.get("mode", "plain")
+        if mode not in ("plain", "battle", "replay"):
+            raise ValueError(f"unknown mode '{mode}'")
         self.close()
+        self.external = options.get("external", False)
         self._reset("starting", "Starting CRForge…", mode, options)
         if mode == "plain":
             program, *rest = crforge_view.command([])
@@ -197,12 +206,18 @@ class CRForgeEmbed(QObject):
         """Its window appears some seconds after its program starts."""
         if p is not self.viewer or p not in self.processes:
             return
-        hwnd = window_of(int(p.processId())) if sys.platform == "win32" else 0
+        pid = int(p.processId())
+        hwnd = window_of(pid) if sys.platform == "win32" and pid > 0 else 0
         self.tries += 1
         if hwnd:
             self.st["pid"] = int(p.processId())
-            self.dock.take(hwnd)
-            self._place()
+            if self.external:
+                # Leave the original top-level window and its title bar untouched.
+                self.external_hwnd = hwnd
+                self.dock.hide()
+            else:
+                self.dock.take(hwnd)
+                self._place()
             self._say("open", "")
         elif self.tries < FIND_TRIES:
             QTimer.singleShot(100, lambda: self._find(p))
@@ -279,6 +294,7 @@ class CRForgeEmbed(QObject):
         self._drop(p)
         if p is self.viewer:
             self.viewer = None
+            self.external_hwnd = 0
             self._end_server()
             if self.st["state"] != "error":
                 self._say("closed", "CRForge's window was closed")
@@ -321,6 +337,9 @@ class CRForgeEmbed(QObject):
         return {"ok": True, "shown": self.shown}
 
     def _place(self):
+        if self.external:
+            self.dock.hide()
+            return
         if self.shown and self.slot is not None and self.dock.hwnd:
             self.dock.inner = (self.slot.x() - self.clip.x(), self.slot.y() - self.clip.y(), self.slot.width(), self.slot.height())
             if self.dock.geometry() != self.clip:
@@ -353,6 +372,7 @@ class CRForgeEmbed(QObject):
             p.kill()
             p.waitForFinished(2000)
         self.viewer = self.server = None
+        self.external_hwnd = 0
         self.dock.hwnd = 0
         self.dock.hide()
         if self.st["state"] not in ("idle",):

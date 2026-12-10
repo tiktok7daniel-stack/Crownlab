@@ -1,8 +1,5 @@
-// CRForge's own visualizer as a part of Crownlab. Nothing of the battle is drawn here: CRForge's window (its arena,
-// hands, overlays, its keys and buttons) is made a child window of Crownlab's own window, in the place this component
-// leaves for it, so it looks and works exactly as CRForge made it and moves, hides and closes with Crownlab.
-// This component only says where that place is, and opens / closes / steers it.
-import { useEffect, useLayoutEffect, useState } from "react"
+// Launch the existing CRForge native visualizer in its own window for local simulation.
+import { useEffect, useRef, useState } from "react"
 import { Pause, Play, Power, RotateCcw, Square } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -15,7 +12,7 @@ import type { SimOptions } from "@/components/cf/sim-runner"
 type Status = {
   state: "idle" | "starting" | "opening" | "open" | "closed" | "error"; note: string; mode: string | null
   battles: number; score: [number, number, number]; results: { crowns: [number, number]; time: string }[]
-  halted: string | null; window: boolean; problem: string
+  halted: string | null; window: boolean; external?: boolean; problem: string
   decisions: { seat: number; tick: number; card: string }[]; decision_count: number
 }
 type Replay = { path: string; name: string; size_kb: number }
@@ -35,34 +32,6 @@ function Pick({ id, label, value, set, items }: { id: string; label: string; val
   )
 }
 
-/** The page's place for CRForge's window: its rectangle goes to the app whenever it moves or changes size. */
-function useSlot(shown: boolean) {
-  // a callback ref: the place appears only after the options have loaded, and the effect must see it then
-  const [el, setEl] = useState<HTMLDivElement | null>(null)
-  useLayoutEffect(() => {
-    if (!inApp()) return
-    const send = () => {
-      if (!el) { call("crforge_place", null, false).catch(() => {}); return }
-      const r = el.getBoundingClientRect()
-      // the part of the place inside the scrolling page: CRForge never covers the header or the title bar
-      const m = (document.getElementById("main") ?? document.body).getBoundingClientRect()
-      const top = Math.max(r.top, m.top), bottom = Math.min(r.bottom, m.bottom)
-      const left = Math.max(r.left, m.left), right = Math.min(r.right, m.right)
-      const clip = { x: left, y: top, w: Math.max(0, right - left), h: Math.max(0, bottom - top) }
-      call("crforge_place", { x: r.left, y: r.top, w: r.width, h: r.height, clip }, shown && clip.w > 0 && clip.h > 0).catch(() => {})
-    }
-    send()
-    if (!el) return
-    const ro = new ResizeObserver(send)
-    ro.observe(el)
-    window.addEventListener("resize", send)
-    document.addEventListener("scroll", send, true)
-    const t = window.setInterval(send, 500)            // the sidebar folding moves it without a resize of its own
-    return () => { ro.disconnect(); window.removeEventListener("resize", send); document.removeEventListener("scroll", send, true); window.clearInterval(t); call("crforge_place", null, false).catch(() => {}) }
-  }, [el, shown])
-  return setEl
-}
-
 export function CRForgeWindow({ section, defaults, seatFilter }: { section: string; defaults?: Record<string, string>; seatFilter?: (p: SimOptions["policies"][number]) => boolean }) {
   const opts = useCall<SimOptions>("sim_options")
   const replays = useCall<Replay[]>("crforge_replays")
@@ -72,6 +41,8 @@ export function CRForgeWindow({ section, defaults, seatFilter }: { section: stri
   useEffect(() => { kept[section] = o }, [o, section])
   const set = (k: string) => (v: string) => setO((s) => ({ ...s, [k]: v }))
   const [paused, setPaused] = useState(false)
+  const [pending, setPending] = useState(false)
+  const pendingRef = useRef(false)
 
   useEffect(() => {
     if (!inApp()) return
@@ -81,11 +52,23 @@ export function CRForgeWindow({ section, defaults, seatFilter }: { section: stri
     const t = window.setInterval(tick, 700)
     return () => { alive = false; window.clearInterval(t) }
   }, [])
-  const slot = useSlot(Boolean(st?.window))
-
   const act = async (name: string, ...args: unknown[]) => {
+    if (pendingRef.current) return false
+    pendingRef.current = true
+    setPending(true)
     setErr(null)
-    try { const s = await call<Status | { ok: boolean }>(name, ...args); if ("state" in (s as Status)) setSt(s as Status) } catch (e) { setErr((e as Error).message) }
+    try {
+      const result = await call<Status | { ok: boolean }>(name, ...args)
+      if (!result || typeof result !== "object") throw new Error("CRForge did not confirm the action.")
+      if ("state" in result) {
+        setSt(result)
+        if (result.state === "error") throw new Error(result.note || result.problem || "CRForge failed.")
+      } else if (result.ok !== true) throw new Error("CRForge did not confirm the action.")
+      return true
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e))
+      return false
+    } finally { pendingRef.current = false; setPending(false) }
   }
   if (opts.error) return <ErrorState error={opts.error} retry={opts.reload} />
   if (!opts.data) return <Loading rows={4} />
@@ -93,12 +76,14 @@ export function CRForgeWindow({ section, defaults, seatFilter }: { section: stri
   const players = [{ k: "human", n: "By hand" }, ...opts.data.policies.filter((p) => !seatFilter || seatFilter(p) || !p.firstlight).map((p) => ({ k: p.key, n: p.name + (p.why ? " (missing files)" : ""), off: Boolean(p.why) }))]
   const decks = opts.data.decks.map((d) => ({ k: d.key, n: d.name }))
   const open = () => {
-    if (o.mode === "plain") return act("crforge_open", { mode: "plain" })
-    if (o.mode === "replay") return act("crforge_open", { mode: "replay", path: o.replay })
-    return act("crforge_open", { mode: "battle", seat0: o.seat0, seat1: o.seat1, deck0: cardsOf(o.deck0), deck1: cardsOf(o.deck1) })
+    if (o.mode === "plain") return act("crforge_open", { mode: "plain", external: true })
+    if (o.mode === "replay") return act("crforge_open", { mode: "replay", path: o.replay, external: true })
+    return act("crforge_open", { mode: "battle", external: true, seat0: o.seat0, seat1: o.seat1, deck0: cardsOf(o.deck0), deck1: cardsOf(o.deck1) })
   }
   const live = st && ["starting", "opening", "open"].includes(st.state)
   const battle = st?.mode === "battle" && st.state === "open"
+  const choicesReady = o.mode !== "battle" || [o.seat0, o.seat1].every(key => players.some(p => p.k === key && !p.off)) &&
+    [o.deck0, o.deck1].every(key => cardsOf(key).length === 8)
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-3">
@@ -115,12 +100,12 @@ export function CRForgeWindow({ section, defaults, seatFilter }: { section: stri
           : <p className="text-[12px] text-muted-foreground">No CRForge replay files on this PC.</p>)}
         {o.mode === "plain" && <p className="max-w-[420px] text-[12px] text-muted-foreground">CRForge's Debug Visualizer as CRForge itself starts it: its own decks, both sides by hand.</p>}
         <div className="ml-auto flex flex-wrap gap-2">
-          <Button size="sm" onClick={open} disabled={!inApp() || Boolean(st?.problem) || (o.mode === "replay" && !o.replay)}><Power /> {live ? "Open again" : "Open CRForge"}</Button>
+          <Button size="sm" onClick={open} disabled={!inApp() || pending || st?.state === "starting" || st?.state === "opening" || Boolean(st?.problem) || !choicesReady || (o.mode === "replay" && !replays.data?.some(r => r.path === o.replay))}><Power /> {live ? "Open again" : "Open external simulator"}</Button>
           {battle && <>
-            <Button size="sm" variant="outline" onClick={() => { act("crforge_command", paused ? "resume" : "pause"); setPaused(!paused) }}>{paused ? <Play /> : <Pause />}{paused ? "Resume" : "Pause"}</Button>
-            <Button size="sm" variant="outline" onClick={() => { act("crforge_command", "restart"); setPaused(false) }}><RotateCcw /> Restart</Button>
+            <Button size="sm" variant="outline" disabled={pending} onClick={async () => { if (await act("crforge_command", paused ? "resume" : "pause")) setPaused(!paused) }}>{paused ? <Play /> : <Pause />}{paused ? "Resume" : "Pause"}</Button>
+            <Button size="sm" variant="outline" disabled={pending} onClick={async () => { if (await act("crforge_command", "restart")) setPaused(false) }}><RotateCcw /> Restart</Button>
           </>}
-          {live && <Button size="sm" variant="destructive" onClick={() => act("crforge_close")}><Square /> Close</Button>}
+          {live && <Button size="sm" variant="destructive" disabled={pending} onClick={() => act("crforge_close")}><Square /> Close</Button>}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
@@ -130,10 +115,13 @@ export function CRForgeWindow({ section, defaults, seatFilter }: { section: stri
         {st?.halted && <Pill tone="warn">Stopped: {st.halted}</Pill>}
         {(err || st?.problem) && <span className="text-destructive">{err || st?.problem}</span>}
       </div>
-      <div ref={slot} data-testid="crforge-slot" aria-label="CRForge's window"
-        className="relative h-[calc(100vh-270px)] min-h-[420px] w-full overflow-hidden rounded-lg border bg-muted/40">
-        {!st?.window && <div className="absolute inset-0 grid place-items-center p-6 text-center text-[13px] text-muted-foreground">
-          {st && ["starting", "opening"].includes(st.state) ? (st.note || "Opening CRForge…") : "CRForge opens here, as a part of Crownlab, exactly as CRForge draws it."}</div>}
+      <div className="rounded-lg border bg-muted/40 p-5 text-sm" role="status">
+        <p className="font-medium">Native CRForge window · local simulator only</p>
+        <p className="mt-1 text-muted-foreground">{st?.state === "open" && st.window
+          ? "CRForge is open in its own window. Use its original controls and arena."
+          : st && ["starting", "opening"].includes(st.state)
+            ? (st.note || "Opening CRForge…")
+            : "Open the separate CRForge window using the controls above. No official game connection is used."}</p>
       </div>
     </div>
   )

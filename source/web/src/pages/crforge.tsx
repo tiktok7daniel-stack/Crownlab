@@ -11,7 +11,7 @@ import { FidelityGrid, JobStatus, StatePanel } from "@/components/cf/sim-runner"
 import { CRForgeWindow } from "@/components/cf/crforge-window"
 import { useJob } from "@/lib/use-job"
 import { useCall } from "@/lib/use-call"
-import { call } from "@/lib/bridge"
+import { call, inApp } from "@/lib/bridge"
 import type { Fidelity, UState } from "@/lib/use-job"
 import type { PageProps } from "@/lib/nav"
 
@@ -46,7 +46,7 @@ export default function CRForge(_: PageProps) {
   const pick = (t: string) => { tabKept = t; setTab(t) }
   return (
     <div className="space-y-5">
-      <PageHeader title="CRForge" description="The battle simulator Crownlab uses: engine, battles between any two players, the unified game state and diagnostics. Simulator results are not live results." />
+      <PageHeader title="CRForge Simulator" description="Local research engine, original external visualizer, recorded game state and diagnostics. Simulator results are not live results." />
       <Seg label="CRForge sections" value={tab} set={pick} items={[
         { k: "engine", n: "Engine" }, { k: "battle", n: "Visualizer" }, { k: "state", n: "Game state" },
         { k: "decks", n: "Decks" }, { k: "diag", n: "Diagnostics" }]} />
@@ -164,7 +164,7 @@ function ObserverBattle({ reload }: { reload: () => void }) {
     <Section title="Game Observer battle" description="Board model against random, Hog 2.6 both sides, at full speed with no window: every 10 ticks the observer's full state is compared with the seat view.">
       <div className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
         <Panel className="gap-3">
-          {!live ? <Button onClick={() => start("watch", { engine: "crforge", policy: "board", opponent: "random", deck: "hog", opponent_deck: "hog", battles: 1, speed: 0, observe: true }, "observer battle")}><Radar /> Run observer battle</Button>
+          {!live ? <Button disabled={!inApp()} onClick={() => start("watch", { engine: "crforge", policy: "board", opponent: "random", deck: "hog", opponent_deck: "hog", battles: 1, speed: 0, observe: true }, "observer battle")}><Radar /> Run observer battle</Button>
             : <Button variant="destructive" onClick={stop}>Stop</Button>}
           <JobStatus job={job} />
           {job?.error && <p className="break-words text-[12px] text-destructive">{job.error}</p>}
