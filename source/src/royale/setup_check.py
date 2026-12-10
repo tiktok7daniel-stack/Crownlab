@@ -66,14 +66,22 @@ def probe(adb, addr, *, preview=False):
     row["size"] = list(map(int, sizes[-1])) if sizes else None
     dpi = re.findall(r"(\d+)", shell("wm density"))
     row["dpi"] = int(dpi[-1]) if dpi else None
+    ram = re.search(r"^MemTotal:\s+(\d+)\s+kB", shell("cat /proc/meminfo"), re.M)
+    row["ram_mb"] = round(int(ram.group(1)) / 1024) if ram else None
+    row["abi"] = shell("getprop ro.product.cpu.abi").strip() or None
     row["royale"] = GAME in shell(f"pm list packages {GAME}")
     if row["royale"]:
         text = shell(f"dumpsys package {GAME}", 12)
         name = re.search(r"versionName=(\S+)", text)
         row["game_version"] = name.group(1) if name else None
+        code = re.search(r"\bversionCode=(\d+)", text)
+        updated = re.search(r"lastUpdateTime=([0-9: -]+)", text)
+        row["game_version_code"] = int(code.group(1)) if code else None
+        row["game_updated"] = updated.group(1).strip() if updated else None
         row["game_open"] = bool(re.fullmatch(r"\d+(?:\s+\d+)*", shell(f"pidof {GAME}").strip()))
     else:
         row["game_version"], row["game_open"] = None, False
+        row["game_version_code"], row["game_updated"] = None, None
     focused = preview and row["game_open"] and game_focused(shell)
     started = time.perf_counter()
     image = _out([adb, "-s", addr, "exec-out", "screencap", "-p"], 15, binary=True)
@@ -161,11 +169,11 @@ def run(account="", *, preview=False):
             steps.append(_step("game", "Clash Royale", "todo", "Clash Royale is not installed on this copy.",
                                "Install it from Google Play inside the emulator and sign in yourself."))
         else:
-            steps.append(_step("game", "Clash Royale", "pass" if live.get("game_open") else "todo",
+            steps.append(_step("game", "Clash Royale", "pass" if live.get("game_open") and live.get("game_version") and live.get("game_version_code") else "todo",
                                f"Installed{', version ' + live['game_version'] if live.get('game_version') else ''}"
                                f"{' and open' if live.get('game_open') else ', not open'}.",
                                "Open the game in the emulator and wait for the main screen.",
-                               version=live.get("game_version")))
+                               version=live.get("game_version"), version_code=live.get("game_version_code")))
 
     # Observer helpers: screenshot capture (device-bound) + memory modules (host-side)
     try:
