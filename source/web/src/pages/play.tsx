@@ -180,8 +180,9 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
             }}><Copy />{t("Copy link", "انسخ الرابط")}</Button>
             <Button variant="ghost" disabled={busy || starting || !canConfirm || !data?.copy_url} onClick={() => act("open_game_deck", cards)}><ExternalLink />{t("Open in game", "افتح في اللعبة")}</Button>
             <Button variant="ghost" disabled={!deck} onClick={() => {
-              if (localStorage.getItem(DRAFT) && !window.confirm(t("Replace the unsaved draft?", "تستبدل المسودة اللي لسه ما اتحفظتش؟"))) return
-              editDeck(deck!.name, cards)
+              const draft = readDeckValue<{ dirty?: boolean }>(DRAFT)
+              if (draft && draft.dirty !== false && !window.confirm(t("Replace the unsaved draft?", "تستبدل المسودة اللي لسه ما اتحفظتش؟"))) return
+              editDeck(deck!.name, cards, state?.active_deck?.id)
               go("decks")
             }}><Pencil />{t("Edit cards", "عدّل الكروت")}</Button>
             <Button variant="outline" disabled={busy || starting || !canConfirm || isConfirmed} onClick={() => { localStorage.setItem(CONFIRM, receipt); setConfirmed(receipt) }}>{t("Confirm deck", "أكّد الديك")}</Button>
