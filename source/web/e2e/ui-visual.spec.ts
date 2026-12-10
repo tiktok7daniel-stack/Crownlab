@@ -10,7 +10,7 @@ const cases = [
 ] as const
 for (const [route, heading] of cases) {
   for (const width of [1440, 850]) {
-    test("Visual " + route + " " + width, async ({ page }) => {
+    test("Visual " + route + " " + width, async ({ page }, testInfo) => {
       await installReviewFixtures(page)
       await page.setViewportSize({width,height:900})
       await page.goto("/#/" + route)
@@ -22,16 +22,18 @@ for (const [route, heading] of cases) {
       if (route === "play") await expect(page.locator(".crown-play-slot").last()).toBeVisible()
       if (route === "matches") await expect(page.getByRole("heading",{name:"No matches yet"})).toBeVisible()
       await page.evaluate(() => document.fonts.ready)
+      await page.screenshot({path:testInfo.outputPath(route+"-"+width+"-actual.png"),animations:"disabled"})
       await expect(page).toHaveScreenshot(route+"-"+width+".png",{animations:"disabled",maxDiffPixelRatio:0.02})
     })
   }
 }
-test("Visual compact window",async({page})=>{
+test("Visual compact window",async({page},testInfo)=>{
   await installReviewFixtures(page)
   await page.goto("/#/play")
   await page.getByRole("button",{name:"Compact",exact:true}).click()
   await page.setViewportSize({width:420,height:540})
   await expect(page.getByRole("tab",{name:"Live",exact:true})).toBeVisible()
   await page.evaluate(()=>document.fonts.ready)
+  await page.screenshot({path:testInfo.outputPath("compact-420-actual.png"),animations:"disabled"})
   await expect(page).toHaveScreenshot("compact-420.png",{animations:"disabled",maxDiffPixelRatio:0.02})
 })
