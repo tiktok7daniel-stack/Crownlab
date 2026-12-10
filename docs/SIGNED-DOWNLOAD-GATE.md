@@ -1,0 +1,5 @@
+# Signed installer download gate
+
+The packaged runtime now has a staged download library. It authenticates to the private repository through the owner's existing GitHub CLI session, requires a newer stable release with unique setup, manifest and signature assets, verifies the pinned Ed25519 signature before downloading the executable, checks both signed and GitHub-provided SHA-256 metadata, streams with a size cap, and removes failed staging directories. Offline tests use fake assets and disposable keys.
+
+This is not yet a user-facing auto-install feature. No executable is launched by this module. Live authenticated download and runtime crypto availability must be verified; the private repository still requires authorized access. The existing installer refuses an occupied destination. A reviewed migration/replacement transaction with a durable recovery journal and real Windows launch health is required before enabling automatic apply. The private key remains on the owner's PC and must be re-encrypted with a new passphrase before signing.
