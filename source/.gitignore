@@ -13,6 +13,7 @@ src/configs_build.py
 scripts/start.sh
 app/data
 *.lock
+!requirements-windows.lock
 
 # web face (Clash Farmer Ultimate 7.1): dependencies and test output are not kept; web/dist is (the app loads it)
 !web/dist/
