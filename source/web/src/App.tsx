@@ -85,8 +85,19 @@ function initialTheme(): "light" | "dark" {
 }
 
 export default function App() {
+  const [motionPreference, setMotionPreference] = useState(() => localStorage.getItem("cf-motion") ?? "system")
+  useEffect(() => {
+    const apply = () => {
+      document.documentElement.classList.toggle("large-text", localStorage.getItem("cf-text-size") === "large")
+      document.documentElement.dataset.deckLayout = localStorage.getItem("cf-deck-layout") === "1" ? "1" : "2"
+      setMotionPreference(localStorage.getItem("cf-motion") ?? "system")
+    }
+    apply()
+    window.addEventListener("cf-ui-preferences", apply)
+    return () => window.removeEventListener("cf-ui-preferences", apply)
+  }, [])
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={motionPreference === "reduced" ? "always" : motionPreference === "full" ? "never" : "user"}>
       <TooltipProvider delayDuration={250}>
         <AppStateProvider>
           <Shell />
@@ -120,6 +131,12 @@ function Shell() {
   }, [state?.notices, rtl])
 
   useEffect(() => { document.documentElement.classList.toggle("dark", theme === "dark") }, [theme])
+  useEffect(() => {
+    const sync = () => setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light")
+    const observer = new MutationObserver(sync)
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
+    return () => observer.disconnect()
+  }, [])
   useEffect(() => {
     init().then((i) => setVersion(i.version)).catch(() => setVersion(""))
     call("page_ready").catch(() => {})
