@@ -42,7 +42,7 @@ export function Section({ title, description, actions, children, className, id }
 }
 
 export function Panel({ className, children, ...rest }: { className?: string; children: ReactNode } & Omit<React.HTMLAttributes<HTMLDivElement>, "className" | "children">) {
-  return <Card className={cn("min-w-0 gap-0 p-4 sm:p-5 shadow-none ring-1 ring-border", className)} {...rest}>{children}</Card>
+  return <Card className={cn("min-w-0 gap-0 p-[clamp(1rem,2vw,1.25rem)] shadow-none ring-1 ring-border", className)} {...rest}>{children}</Card>
 }
 
 // ----------------------------------------------------------------------------------------------- numbers
@@ -255,7 +255,10 @@ export function Seg({ value, set, items, label }: { value: string; set: (v: stri
     <div className="inline-flex max-w-full flex-wrap gap-0.5 rounded-lg bg-muted p-[3px]" role="radiogroup" aria-label={label}>
       {items.map((i, index) => (
         <button key={i.k} type="button" role="radio" aria-checked={value === i.k} tabIndex={value === i.k || (!items.some(item => item.k === value) && index === 0) ? 0 : -1} onClick={() => set(i.k)} onKeyDown={event => {
-          const next = event.key === "ArrowRight" || event.key === "ArrowDown" ? (index + 1) % items.length : event.key === "ArrowLeft" || event.key === "ArrowUp" ? (index + items.length - 1) % items.length : event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : -1
+          const rtl = getComputedStyle(event.currentTarget).direction === "rtl"
+          const forward = event.key === "ArrowDown" || event.key === (rtl ? "ArrowLeft" : "ArrowRight")
+          const backward = event.key === "ArrowUp" || event.key === (rtl ? "ArrowRight" : "ArrowLeft")
+          const next = forward ? (index + 1) % items.length : backward ? (index + items.length - 1) % items.length : event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : -1
           if (next >= 0) { event.preventDefault(); set(items[next].k); (event.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus() }
         }}
           className={cn("relative isolate min-h-7 rounded-md px-2.5 text-[12.5px] font-medium text-muted-foreground transition-colors focus-visible:outline-2 focus-visible:outline-ring", value === i.k && "text-foreground")}>
