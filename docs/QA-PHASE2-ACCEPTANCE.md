@@ -33,3 +33,8 @@ The supplied manifest must be from the exact candidate build; do not copy it out
 Run PowerShell fixture tests directly with `powershell -NoProfile -NonInteractive -File source/scripts/qa/deployment-contract.ps1`. No execution-policy bypass required; use authorized script execution policy. The harness parses all four scripts and uses only temporary synthetic files. It does not test real Authenticode or actual Windows hardware compatibility. The central runner and PowerShell harness have not yet been executed on a full integrated checkout.
 
 Signing follow-up: install the reviewed test dependency cryptography in the isolated QA Python environment (use the approved lock; no unreviewed runtime dependency substitution). The runner includes test_signed_acceptance_edges.py, which creates ephemeral synthetic signing keys. The new QA-015 gate additionally requires an authenticated build manifest and extracted inventory comparison before activation. Do not equate signed metadata tests with the actual installer authenticity gate.
+
+
+## Superseding Phase III protocol
+
+See QA-PHASE3-ACCEPTANCE.md for the expanded integrated runner, pinned separate-ref Windows CI, no-artifact evidence path, signed installer gate, fault matrix and native performance measurement. Phase II history above is retained; no integrated release accepted.
