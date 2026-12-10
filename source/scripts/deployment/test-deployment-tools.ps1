@@ -133,3 +133,6 @@ try{
     # Remove only the uniquely created synthetic fixture tree.
     Remove-Item -LiteralPath $root -Recurse -Force
 }
+
+# GitHub's shell wrapper propagates LASTEXITCODE; expected negative probes must not fail the suite.
+exit 0
