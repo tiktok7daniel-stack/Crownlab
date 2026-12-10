@@ -108,7 +108,7 @@ for (const [route, heading] of pages) {
 // Browser layout coverage only: native Windows/Qt compositing needs a separate live test.
 test("Window shell fills the viewport during repeated grow and shrink", async ({ page }) => {
   await page.goto("/#/setup")
-  await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Setup", exact: true, level: 1 })).toBeVisible()
   for (const dark of [false, true]) {
     const themeButton = page.getByRole("button", { name: dark ? "Dark theme" : "Light theme", exact: true })
     if (await themeButton.isVisible()) await themeButton.click()
