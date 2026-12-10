@@ -88,6 +88,7 @@ class RoyaleModelManager(GlassCard):
         self.info = label("", "sub", wrap=True)
         self.player = CrBotPlayer(self._no_input)
         self.player.background = True
+        self.session_log = None
         # 6.9.62: one button - lobby -> Training Camp -> the model plays -> result -> again (royale.autoplay)
         self.auto_button = IconButton("play", "rm_autoplay", kind="go")
         self.auto_button.setToolTip(tr("rm_autoplay_tip"))
