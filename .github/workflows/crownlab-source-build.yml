@@ -190,7 +190,7 @@ jobs:
           $output=Join-Path $PWD 'unsigned-review'
           New-Item -ItemType Directory -Path $output | Out-Null
           $iss=(Resolve-Path 'source/scripts/installer/Crownlab.iss').Path
-          & $iscc "/DStageDir=$stage" "/DOutputDir=$output" "/DPackageVersion=$version" '/DIncludeBuildManifest=1' $iss
+          & $iscc "/DStageDir=$stage" "/DOutputDir=$output" "/DPackageVersion=$version.0" '/DIncludeBuildManifest=1' $iss
           $setup=Join-Path $output 'Crownlab-Setup.exe'
           if (!(Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Installer missing' }
           $target=Join-Path $env:RUNNER_TEMP 'crownlab-installed-review'
