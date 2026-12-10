@@ -44,7 +44,11 @@ def _read(path):
 def info():
     import version
     from royale import display_assets
-    return {"version": getattr(version, "VERSION", ""), "root": ROOT.as_posix(),
+    shown_version=getattr(version,"VERSION","")
+    if (ROOT/"ULTIMATE").is_file():
+        package=_read(ROOT.parent/"PACKAGE.json")
+        shown_version=package.get("version") or shown_version
+    return {"version": shown_version, "root": ROOT.as_posix(),
             "official_root": display_assets.OFFICIAL_DIR.as_posix(),
             "screen_only": False, "notes": "Device-bound screen capture, optional read-only memory observations, and confirmed input."}
 

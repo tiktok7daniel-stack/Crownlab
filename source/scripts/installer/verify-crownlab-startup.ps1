@@ -19,7 +19,7 @@ function Get-ActivePackage {
         $item=Get-Item -LiteralPath $pointer -Force
         if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $item.Length -gt 128) { throw 'Invalid activation pointer.' }
         $name=(Get-Content -LiteralPath $pointer -Raw).Trim()
-        if ($name -cnotmatch '^v(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})-[0-9a-f]{16}$') { throw 'Invalid activation name.' }
+        if ($name -cnotmatch '^v(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})(\.(0|[1-9][0-9]{0,8}))?-[0-9a-f]{16}$') { throw 'Invalid activation name.' }
         $versions=Join-Path $root 'versions'
         $active=Join-Path $versions $name
         foreach ($p in @($versions,$active)) {

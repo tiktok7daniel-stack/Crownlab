@@ -28,6 +28,10 @@ class SideBySideTransaction(unittest.TestCase):
         self.assertEqual(result["state"],"committed")
         self.assertEqual(current(self.root),result["active"])
         self.assertEqual(recover(self.root)["state"],"committed")
+        # A four-part build number is used by automatic main releases.
+        result2=apply_reviewed(self.root,TARGET,"v8.2.2.1",lambda p:package(p,"v8.2.2.1"),lambda p:True)
+        self.assertEqual(result2["state"],"committed")
+        self.assertEqual(current(self.root),result2["active"])
         self.assertEqual((self.root/"local-settings.json").read_text(),"preserve")
         self.assertTrue((self.root/"Crownlab.exe").is_file())
         row=json.loads((self.root/JOURNAL).read_text())

@@ -104,7 +104,7 @@ def extract_tree(repo, tree, dest, application=False):
 def write_json(path, value):
     path.write_text(json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
 
-def source_stage(repo, commit, dist, stage, node_version, npm_version):
+def source_stage(repo, commit, dist, stage, node_version, npm_version, build_number=None, auto_apply=False):
     repo, stage, dist = map(Path, (repo, stage, dist))
     if not re.fullmatch(r"[0-9a-f]{40}",commit) or git(repo, "rev-parse", "HEAD") != commit:
         raise ValueError("Expected exact checked-out commit")
@@ -123,13 +123,23 @@ def source_stage(repo, commit, dist, stage, node_version, npm_version):
     version = re.search(r'(?m)^VERSION\s*=\s*"([^"]+)"', (stage / "app/src/version.py").read_text(encoding="utf-8"))
     if not version or not re.fullmatch(r"\d+\.\d+\.\d+", version[1]):
         raise ValueError("Expected stable-format source version")
+    package_version=version[1]
+    if build_number is not None:
+        if type(build_number) is not int or not 1<=build_number<=999999999:
+            raise ValueError("Invalid monotonic build number")
+        package_version=f"{package_version}.{build_number}"
+        version_file=stage/"app/src/version.py"
+        version_file.write_text(version_file.read_text(encoding="utf-8").replace(
+            f'VERSION = "{version[1]}"',f'VERSION = "{package_version}"',1),encoding="utf-8")
+    if auto_apply and build_number is None:
+        raise ValueError("Automatic updates require a numbered release")
     gitlinks = [line.split("\t", 1)[1] for line in git(repo, "ls-tree", "-r", commit, "--", "source").splitlines() if line.startswith("160000 ")]
-    meta = {"name":"Crownlab", "version":version[1], "release_tag":"v"+version[1],
+    meta = {"name":"Crownlab", "version":package_version, "release_tag":"v"+package_version,
             "commit":commit, "preview_ui_commit":commit, "distribution_build":"fresh-source",
-            "source":None, "auto_apply":False, "launcher":"Crownlab.exe",
+            "source":None, "auto_apply":auto_apply, "launcher":"Crownlab.exe",
             "node_version":node_version, "npm_version":npm_version,
             "frontend_lock_sha256":digest(repo/"source/web/package-lock.json"),
-            "unbundled_gitlinks":gitlinks, "external":{}, "production_approved":False}
+            "unbundled_gitlinks":gitlinks, "external":{}, "production_approved":auto_apply}
     write_json(stage/"PACKAGE.json",meta)
     for rel in ("app/src/main.py","app/src/configs.py","app/web/dist/index.html"):
         if not (stage/rel).is_file():
@@ -159,7 +169,7 @@ def require_locked_versions(expected, rows):
         differing=sorted(k for k in actual.keys()|expected.keys() if actual.get(k)!=expected.get(k))
         raise ValueError("Runtime differs from lock: "+", ".join(differing[:12]))
 
-def seal(stage, runtime_lock, python_version, compiler_version):
+def seal(stage, runtime_lock, python_version, compiler_version, signed_release=False):
     stage, lock = Path(stage), Path(runtime_lock)
     for rel in REQUIRED:
         if not (stage/rel).is_file():
@@ -167,8 +177,10 @@ def seal(stage, runtime_lock, python_version, compiler_version):
     if not lock.is_file() or lock.stat().st_size==0:
         raise ValueError("Reviewed runtime lock required")
     meta=json.loads((stage/"PACKAGE.json").read_text(encoding="utf-8"))
-    if meta.get("distribution_build")!="fresh-source" or meta.get("auto_apply") is not False:
-        raise ValueError("Not a fresh-source review package")
+    if meta.get("distribution_build")!="fresh-source" or meta.get("auto_apply") is not signed_release or meta.get("production_approved") is not signed_release:
+        raise ValueError("Release mode does not match package metadata")
+    if signed_release and (not re.fullmatch(r"\d+\.\d+\.\d+\.[1-9]\d{0,8}",meta.get("version","")) or meta.get("release_tag")!="v"+meta["version"]):
+        raise ValueError("Signed release requires a numbered version")
     rows, seen = [], set()
     site=stage/"runtime/python/Lib/site-packages"
     for d in importlib.metadata.distributions(path=[str(site)]):
@@ -183,7 +195,7 @@ def seal(stage, runtime_lock, python_version, compiler_version):
     if not {"cryptography","pyside6","numpy","opencv-python"}.issubset(seen):
         raise ValueError("Required runtime dependencies missing")
     require_locked_versions(parse_lock(lock),rows)
-    result={"schema":1,"commit":meta["commit"],"version":meta["version"],"mode":"unsigned-review",
+    result={"schema":1,"commit":meta["commit"],"version":meta["version"],"mode":"signed-release" if signed_release else "unsigned-review",
             "python_version":python_version,"installer_compiler":compiler_version,
             "node_version":meta["node_version"],"npm_version":meta["npm_version"],
             "frontend_lock_sha256":meta["frontend_lock_sha256"],"runtime_lock_sha256":digest(lock),
@@ -211,19 +223,22 @@ def main():
     s=sub.add_parser("stage")
     for arg in ("repo","commit","dist","stage","node-version","npm-version"):
         s.add_argument("--"+arg,required=True)
+    s.add_argument("--build-number",type=int)
+    s.add_argument("--auto-apply",action="store_true")
     s=sub.add_parser("seal")
     for arg in ("stage","runtime-lock","python-version","compiler-version"):
         s.add_argument("--"+arg,required=True)
+    s.add_argument("--signed-release",action="store_true")
     s=sub.add_parser("verify")
     s.add_argument("--stage",required=True)
     s.add_argument("--expected",required=True)
     a=p.parse_args()
     if a.action=="stage":
-        meta=source_stage(a.repo,a.commit,a.dist,a.stage,a.node_version,a.npm_version)
+        meta=source_stage(a.repo,a.commit,a.dist,a.stage,a.node_version,a.npm_version,a.build_number,a.auto_apply)
         files=inventory(a.stage)
         print(json.dumps({"commit":meta["commit"],"source_files":len(files),"unbundled_gitlinks":meta["unbundled_gitlinks"]}))
     elif a.action=="seal":
-        result=seal(a.stage,a.runtime_lock,a.python_version,a.compiler_version)
+        result=seal(a.stage,a.runtime_lock,a.python_version,a.compiler_version,a.signed_release)
         print(json.dumps({"commit":result["commit"],"files":len(result["files"]),"dependencies":len(result["dependencies"])}))
     else:
         expected=json.loads(Path(a.expected).read_text(encoding="utf-8"))

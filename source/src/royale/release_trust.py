@@ -5,8 +5,8 @@ installation and does not trust keys shipped inside release assets.
 """
 import hashlib
 
-PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAYw0p23pBghZ9SkWdw1tH6GdZtWuIwHeTTSYgwwuu8yc=\n-----END PUBLIC KEY-----\n".encode("ascii")
-PUBLIC_KEY_SHA256 = "0028ccae9b25ae2d15e0bdfdad2479bf720cb8526795604e10784317e70b67c2"
+PUBLIC_KEY = "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAlfn8JRMzW3984qqY88jsDZ2mwjY2WjN7qnfeiBU3EsQ=\n-----END PUBLIC KEY-----\n".encode("ascii")
+PUBLIC_KEY_SHA256 = "232a3f29597421d740451dd581d1f6c4edb8af4ba03d974543bc61520f3ecdf6"
 
 def trusted_public_key():
     if hashlib.sha256(PUBLIC_KEY).hexdigest() != PUBLIC_KEY_SHA256:

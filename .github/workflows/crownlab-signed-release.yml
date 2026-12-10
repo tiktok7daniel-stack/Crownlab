@@ -1,0 +1,143 @@
+name: Crownlab signed Windows release
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Crownlab fresh-source review]
+    types: [completed]
+permissions:
+  contents: write
+concurrency:
+  group: crownlab-signed-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.event_name == 'workflow_dispatch' || (vars.CROWNLAB_AUTO_RELEASE == 'enabled' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    environment: crownlab-release
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Fetch reviewed main commit
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEWED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$true
+          $auth=[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:GH_TOKEN"))
+          Write-Output "::add-mask::$auth"
+          $env:GIT_CONFIG_COUNT='1'
+          $env:GIT_CONFIG_KEY_0='http.https://github.com/.extraheader'
+          $env:GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          $env:GIT_LFS_SKIP_SMUDGE='1'
+          try {
+            git init
+            git remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
+            git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 --filter=blob:none origin $env:REVIEWED_SHA
+            git sparse-checkout init --no-cone
+            git sparse-checkout set --no-cone '/source/' '/LICENSES/'
+            git -c submodule.recurse=false checkout --detach FETCH_HEAD
+            if ((git rev-parse HEAD) -ne $env:REVIEWED_SHA) { throw 'Unexpected checkout commit' }
+          } finally {
+            Remove-Item Env:GIT_CONFIG_COUNT, Env:GIT_CONFIG_KEY_0, Env:GIT_CONFIG_VALUE_0, Env:GH_TOKEN -ErrorAction SilentlyContinue
+          }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11.9'
+          architecture: x64
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Verify configured signing identity
+        env:
+          PYTHONPATH: source/src
+          CROWNLAB_UPDATE_PRIVATE_PEM: ${{ secrets.CROWNLAB_UPDATE_PRIVATE_PEM }}
+          CROWNLAB_UPDATE_PASSPHRASE: ${{ secrets.CROWNLAB_UPDATE_PASSPHRASE }}
+        run: |
+          python -m pip --isolated install --only-binary=:all: --index-url https://pypi.org/simple "cryptography==47.0.0"
+          python source/scripts/sign_setup_ci.py --check-key
+      - name: Build current React interface
+        working-directory: source/web
+        run: |
+          npm ci
+          npm run build
+      - name: Stage numbered, updatable package
+        shell: pwsh
+        env:
+          REVIEWED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$true
+          $stage=Join-Path $env:RUNNER_TEMP 'crownlab-release'
+          python source/scripts/build_source_candidate.py stage --repo . --commit $env:REVIEWED_SHA --dist source/web/dist --stage $stage --node-version (node --version) --npm-version (npm --version) --build-number $env:GITHUB_RUN_NUMBER --auto-apply
+      - name: Build and verify full Windows installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$true
+          $lock=(Resolve-Path source/requirements-windows.lock).Path
+          git ls-files --error-unmatch source/requirements-windows.lock
+          $stage=Join-Path $env:RUNNER_TEMP 'crownlab-release'
+          $runtime=Join-Path $stage 'runtime/python'
+          $base=(python -c "import sys; print(sys.base_prefix)").Trim()
+          New-Item -ItemType Directory -Path (Split-Path $runtime) | Out-Null
+          Copy-Item -LiteralPath $base -Destination $runtime -Recurse
+          $site=Join-Path $runtime 'Lib/site-packages'
+          if (Test-Path -LiteralPath $site) { Remove-Item -LiteralPath $site -Recurse -Force }
+          New-Item -ItemType Directory -Path $site | Out-Null
+          $wheelhouse=Join-Path $env:RUNNER_TEMP 'installer-local-wheels'
+          python source/scripts/build_review_adb_wheel.py $wheelhouse
+          python source/scripts/fetch_review_minitouch_wheel.py $wheelhouse
+          python -m pip --isolated install --require-hashes --only-binary=:all: --no-deps --find-links $wheelhouse --index-url https://pypi.org/simple --target $site -r $lock
+          $bundled=Join-Path $runtime 'python.exe'
+          & $bundled -I -m pip check
+          & $bundled -I -c "import cryptography, PySide6, numpy, cv2, onnxruntime; from PySide6 import QtWebEngineWidgets"
+          foreach ($rel in @('Doc','include','libs','Lib/site-packages/torch/include','Lib/site-packages/onnx/backend/test')) {
+            $p=Join-Path $runtime $rel
+            if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force }
+          }
+          Get-ChildItem -LiteralPath $runtime -Directory -Filter __pycache__ -Recurse -Force | Sort-Object FullName -Descending | Remove-Item -Recurse -Force
+          $csc=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+          $launcher=(Resolve-Path 'source/scripts/launcher/ClashFarmerLauncher.cs').Path
+          $icon=(Resolve-Path 'source/src/qt_ui/assets/crownlab.ico').Path
+          $exe=Join-Path $stage 'Crownlab.exe'
+          & $csc /nologo /target:winexe /platform:anycpu /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/win32icon:$icon" "/out:$exe" $launcher
+          if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Launcher missing' }
+          $compiler=Get-Command ISCC.exe -ErrorAction SilentlyContinue
+          if ($compiler) { $iscc=$compiler.Source } else { $iscc=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6/ISCC.exe' }
+          if (!(Test-Path -LiteralPath $iscc)) { throw 'Inno Setup unavailable' }
+          $version=(Get-Content (Join-Path $stage 'PACKAGE.json') -Raw | ConvertFrom-Json).version
+          $compilerVersion=(Get-Item -LiteralPath $iscc).VersionInfo.FileVersion
+          python source/scripts/build_source_candidate.py seal --stage $stage --runtime-lock $lock --python-version (& $bundled --version) --compiler-version $compilerVersion --signed-release
+          $output=Join-Path $PWD 'signed-release'
+          New-Item -ItemType Directory -Path $output | Out-Null
+          $iss=(Resolve-Path 'source/scripts/installer/Crownlab.iss').Path
+          & $iscc "/DStageDir=$stage" "/DOutputDir=$output" "/DPackageVersion=$version" '/DIncludeBuildManifest=1' $iss
+          $setup=Join-Path $output 'Crownlab-Setup.exe'
+          if (!(Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Installer missing' }
+          $target=Join-Path $env:RUNNER_TEMP 'crownlab-installed-review'
+          $proc=Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CROWNLABSTAGE=1',("/DIR=`"$target`"")) -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "Stage install failed: $($proc.ExitCode)" }
+          python source/scripts/build_source_candidate.py verify --stage $target --expected (Join-Path $stage 'BUILD-MANIFEST.json')
+          Copy-Item -LiteralPath (Join-Path $stage 'BUILD-MANIFEST.json') -Destination $output
+          $hash=(Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  Crownlab-Setup.exe" | Set-Content (Join-Path $output 'SHA256SUMS.txt') -Encoding ascii
+      - name: Sign, verify and publish complete release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONPATH: source/src
+          CROWNLAB_UPDATE_PRIVATE_PEM: ${{ secrets.CROWNLAB_UPDATE_PRIVATE_PEM }}
+          CROWNLAB_UPDATE_PASSPHRASE: ${{ secrets.CROWNLAB_UPDATE_PASSPHRASE }}
+          REVIEWED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$true
+          $output=Join-Path $PWD 'signed-release'
+          $version=(Get-Content (Join-Path $env:RUNNER_TEMP 'crownlab-release/PACKAGE.json') -Raw | ConvertFrom-Json).version
+          $tag="v$version"
+          $sigdir=Join-Path $env:RUNNER_TEMP 'crownlab-signature'
+          python source/scripts/sign_setup_ci.py --setup (Join-Path $output 'Crownlab-Setup.exe') --tag $tag --out $sigdir
+          $notes="Full Windows application built from verified main commit $env:REVIEWED_SHA. Includes signed in-app updates."
+          gh release create $tag (Join-Path $output 'Crownlab-Setup.exe') (Join-Path $sigdir 'Crownlab-Setup.json') (Join-Path $sigdir 'Crownlab-Setup.sig') (Join-Path $output 'BUILD-MANIFEST.json') (Join-Path $output 'SHA256SUMS.txt') --repo $env:GITHUB_REPOSITORY --target $env:REVIEWED_SHA --title "Crownlab $version" --notes $notes
+          @('## Crownlab signed Windows release', "- Version: $version", "- Source: $env:REVIEWED_SHA", '- Exact installed inventory: PASS', '- Installer signature: PASS', "- Download: https://github.com/$env:GITHUB_REPOSITORY/releases/tag/$tag") | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8

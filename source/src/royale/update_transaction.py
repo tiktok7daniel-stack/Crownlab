@@ -13,7 +13,7 @@ from royale.github_release_check import version_tuple
 
 POINTER="crownlab-current.txt"
 JOURNAL="crownlab-update-journal.json"
-NAME=re.compile(r"v(?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})-[0-9a-f]{16}")
+NAME=re.compile(r"v(?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})(?:\.(?:0|[1-9][0-9]{0,8}))?-[0-9a-f]{16}")
 
 def safe_child(root, name):
     # Compare canonical paths, including Windows short-name aliases.

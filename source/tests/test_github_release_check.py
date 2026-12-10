@@ -11,6 +11,8 @@ def release(n, **kwargs):
 class ReleaseCheck(unittest.TestCase):
     def test_numeric_version_order(self):
         self.assertEqual(select_release([release(3), release(10), release(9)], "v8.0.0-dev.2")["release"], "v8.0.0-dev.10")
+        self.assertGreater(version_tuple("v8.2.2.11"), version_tuple("v8.2.2.9"))
+        self.assertGreater(version_tuple("v8.2.2.1"), version_tuple("v8.2.2"))
     def test_ignore_draft_and_other_channel(self):
         self.assertIsNone(select_release([release(1), release(3, draft=True), release(4, prerelease=False), release(5, tag_name="ui-preview-5")], "v8.0.0-dev.2"))
     def test_reject_ambiguous(self):
