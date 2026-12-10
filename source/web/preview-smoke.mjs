@@ -36,6 +36,7 @@ try {
   await notice.waitFor();
   assert.equal(await notice.getAttribute('aria-checked'), changedNotice);
   assert.equal(await page.locator('html').getAttribute('data-motion'), 'reduced');
+  await motion.getByRole('radio', { name: 'Full', exact: true }).click();
   await page.getByRole('button', { name: 'Measure UI frames', exact: true }).click();
   const sample = page.getByTestId('frame-sample');
   await sample.waitFor({ timeout: 10000 });
