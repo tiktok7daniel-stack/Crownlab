@@ -13,7 +13,7 @@ def fake_shell(cmd, timeout=10, binary=False):
     if "screencap" in line:
         return PNG
     for key, answer in (("getprop", "9\n"), ("wm size", "Physical size: 720x1280\n"), ("wm density", "Physical density: 240\n"),
-                        ("pm list", "package:com.supercell.clashroyale\n"), ("dumpsys", "versionName=10.4.3\n"),
+                        ("pm list", "package:com.supercell.clashroyale\n"), ("dumpsys", "versionName=10.4.3\nversionCode=123456\nlastUpdateTime=2026-01-02 12:00:00\n"),
                         ("pidof", "4242\n")):
         if key in line:
             return answer
@@ -49,6 +49,8 @@ class SetupCheckTest(unittest.TestCase):
         self.assertEqual(out["chosen"]["title"], "LDPlayer-2")
         self.assertTrue(out["devices"][0]["chosen"])
         self.assertEqual(out["devices"][0]["game_version"], "10.4.3")
+        self.assertEqual(out["devices"][0]["game_version_code"], 123456)
+        self.assertEqual(out["devices"][0]["game_updated"], "2026-01-02 12:00:00")
 
     def test_preview_comes_from_the_selected_game_and_disappears_when_focus_changes(self):
         def answer(cmd, timeout=10, binary=False):
