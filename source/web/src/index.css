@@ -584,3 +584,10 @@ html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-
 html[data-motion="reduced"] .crown-mode-icon[data-live="true"] { animation: none; }
 html[data-motion="reduced"] .crown-card-tile:hover { transform: none; }
 html[data-motion="reduced"] button[data-slot="button"]:active { scale: 1; }
+
+/* Setup detail rows reuse the original Crownlab theme. */
+.crown-setup-facts { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); font-size: 13px; }
+.crown-setup-facts dt, .crown-setup-facts dd { padding: .7rem 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.crown-setup-facts dt { color: var(--muted-foreground); }
+.crown-setup-facts dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; font-family: var(--font-mono, monospace); }
+.crown-setup-hero { background: var(--card); }
