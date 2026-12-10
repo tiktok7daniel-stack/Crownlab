@@ -144,15 +144,8 @@ jobs:
           Get-Content lock-review/requirements-windows.lock
           Write-Output 'END WINDOWS LOCK PROPOSAL'
           '~~~' | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-      - name: Retain dependency proposal
-        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'resolve-lock'
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-lock-proposal
-          path: lock-review/requirements-windows.lock
-          retention-days: 1
       - name: Build unsigned installer from fresh stage and reviewed lock
-        if: success() && ((github.event_name == 'workflow_dispatch' && inputs.mode == 'build-installer') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[crownlab-build-review]')))
+        if: success() && github.event_name == 'workflow_dispatch' && inputs.mode == 'build-installer'
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
@@ -205,17 +198,6 @@ jobs:
           $hash=(Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  Crownlab-Setup.exe" | Set-Content (Join-Path $output 'SHA256SUMS.txt') -Encoding ascii
           @('## Unsigned fresh-source installer review', "- Commit: $env:GITHUB_SHA", "- Installer SHA-256: $hash", "- Size: $((Get-Item -LiteralPath $setup).Length)", '- Exact installed inventory: PASS', '- Interactive UI, real MuMu, signed update and production approval: NOT TESTED') | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-      - name: Retain verified installer as review artifact (no release)
-        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[crownlab-build-review]')
-        uses: actions/upload-artifact@v4
-        with:
-          name: crownlab-windows-review-${{ github.run_id }}
-          path: |
-            unsigned-review/Crownlab-Setup.exe
-            unsigned-review/BUILD-MANIFEST.json
-            unsigned-review/SHA256SUMS.txt
-          if-no-files-found: error
-          retention-days: 3
       - name: Retain verified installer in private draft release
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'build-installer'
         shell: pwsh
