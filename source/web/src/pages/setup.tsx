@@ -1,4 +1,4 @@
-// Setup: one navigation section for the preparation checklist, existing settings and device diagnostics.
+// Setup: preparation checklist and device diagnostics. General preferences live on the separate Settings route.
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { AnimatePresence, motion } from "motion/react"
 import { toast } from "sonner"
@@ -16,7 +16,6 @@ import { useCall } from "@/lib/use-call"
 import type { DeckPicture } from "@/lib/types"
 import type { PageProps } from "@/lib/nav"
 
-const Settings = lazy(() => import("@/pages/settings"))
 const Device = lazy(() => import("@/pages/device"))
 
 type MuMuCopy = EmulatorCopy & { boot_ready?: boolean; root_status?: string; root_shell?: boolean | null; connection?: string; device_id?: string | null; chosen?: boolean; manager_running?: boolean | null; manager_android_started?: boolean | null }
@@ -36,10 +35,9 @@ const PLAN: [string, string, string][] = [
 const WORD: Record<State, string> = { pass: "Passed", todo: "Your turn", wait: "Waiting", fail: "Fix this", idle: "To do", busy: "Checking" }
 const DISPLAY_PROFILE = [1080, 1920, 270] as const
 const REFERENCE_BUILD = 172612006 // Historical version from the supplied reference package; not a current compatibility claim.
-type SetupTab = "setup" | "settings" | "device"
+type SetupTab = "setup" | "device"
 const SETUP_TABS: { key: SetupTab; label: string; detail: string }[] = [
   { key: "setup", label: "Game setup", detail: "Prepare and verify the selected MuMu device in eight steps." },
-  { key: "settings", label: "Settings", detail: "Manage Crownlab preferences, display performance, notifications, hotkeys and updates." },
   { key: "device", label: "Devices", detail: "Choose the dedicated emulator and inspect connected devices." },
 ]
 
@@ -50,7 +48,7 @@ function SetupShell({ go, tab }: PageProps & { tab: SetupTab }) {
       <SessionStatus />
       <div className="space-y-2">
         <h1 className="text-[22px] font-semibold tracking-[-0.01em]">Setup</h1>
-        <p className="text-[13.5px] text-muted-foreground">Prepare your device and manage all Crownlab settings in one place.</p>
+        <p className="text-[13.5px] text-muted-foreground">Prepare your device and verify that Crownlab is ready.</p>
         <nav className="flex flex-wrap gap-2 border-b pb-3" aria-label="Setup sections">
           {SETUP_TABS.map(item => (
             <button key={item.key} type="button" className="crown-pill"
@@ -62,7 +60,6 @@ function SetupShell({ go, tab }: PageProps & { tab: SetupTab }) {
       </div>
       <Suspense fallback={<Loading rows={5} />}>
         {tab === "setup" && <Checks go={go} />}
-        {tab === "settings" && <Settings embedded />}
         {tab === "device" && <Device />}
       </Suspense>
     </div>
@@ -71,10 +68,6 @@ function SetupShell({ go, tab }: PageProps & { tab: SetupTab }) {
 
 export default function Setup(props: PageProps) {
   return <SetupShell {...props} tab="setup" />
-}
-
-export function SetupSettings(props: PageProps) {
-  return <SetupShell {...props} tab="settings" />
 }
 
 export function SetupDevices(props: PageProps) {

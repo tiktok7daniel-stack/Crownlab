@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState, useRef, type Componen
 import type { PageKey, PageProps } from "@/lib/nav"
 import { MotionConfig, motion } from "motion/react"
 import {
-  Bot, Download, FlaskConical, History, Layers, LayoutDashboard, Moon, Play, Radar, Search, SlidersHorizontal,
+  Bot, ClipboardCheck, Download, FlaskConical, History, Layers, LayoutDashboard, Moon, Play, Radar, Search, Settings as SettingsIcon, TabletSmartphone,
   Sun,
 } from "lucide-react"
 import { CrownlabMark } from "@/components/cf/brand"
@@ -37,7 +37,7 @@ const load: Record<PageKey, () => Promise<{ default: ComponentType<PageProps> }>
   matches: () => import("@/pages/matches"),
   setup: () => import("@/pages/setup"),
   device: () => import("@/pages/setup").then(module => ({ default: module.SetupDevices })),
-  settings: () => import("@/pages/setup").then(module => ({ default: module.SetupSettings })),
+  settings: () => import("@/pages/settings"),
 }
 // Each route shares one import promise across lazy render, hover and idle prefetch.
 const pending = new Map<PageKey, Promise<{ default: ComponentType<PageProps> }>>()
@@ -58,12 +58,13 @@ function prefetchPage(key: PageKey) {
 export type { PageKey }
 
 type NavItem = { key: PageKey; name: string; icon: ComponentType<{ className?: string }> }
-/** The four things a player does, in order; then the lab (engines, models, analysis). */
+/** Primary navigation: gameplay, preparation, preferences, then the lab. */
 export const MAIN: NavItem[] = [
   { key: "play", name: "Play", icon: Play },
   { key: "decks", name: "Decks", icon: Layers },
   { key: "matches", name: "Match history", icon: History },
-  { key: "setup", name: "Setup", icon: SlidersHorizontal },
+  { key: "setup", name: "Setup", icon: ClipboardCheck },
+  { key: "settings", name: "Settings", icon: SettingsIcon },
 ]
 export const NAV: { group: string; items: NavItem[] }[] = [
   { group: "Lab", items: [
@@ -73,14 +74,13 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     { key: "history", name: "Replay analysis", icon: FlaskConical },
   ] },
 ]
-/** Setup subsections share a single shell; legacy addresses still work. */
+/** Device diagnostics remain part of Setup; Settings has its own route. */
 const INNER: NavItem[] = [
-  { key: "device", name: "Device", icon: SlidersHorizontal },
-  { key: "settings", name: "Settings", icon: SlidersHorizontal },
+  { key: "device", name: "Device", icon: TabletSmartphone },
 ]
 const SYSTEM: NavItem[] = []
 const ALL = [...MAIN, ...NAV.flatMap((g) => g.items), ...INNER]
-const SECTION: Partial<Record<PageKey, PageKey>> = { device: "setup", settings: "setup" }
+const SECTION: Partial<Record<PageKey, PageKey>> = { device: "setup" }
 
 /** Old addresses of pages that moved (Crownlab 8.0) still lead somewhere. */
 const MOVED: Record<string, PageKey> = { firstlight: "models", crforge: "models", training: "models", simulation: "models", replays: "history", knowledge: "history", performance: "history" }
