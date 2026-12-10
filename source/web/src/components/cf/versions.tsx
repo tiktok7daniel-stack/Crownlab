@@ -25,7 +25,8 @@ export function Versions() {
     setBusy(true)
     try {
       const g = await call<{ version?: string; error?: string; device?: string }>("game_version_check")
-      if (g?.error) toast.error(g.error); else toast.success(`Clash Royale ${g?.version} on ${g?.device}`)
+      if (g?.error || typeof g?.version !== "string" || !g.version.trim()) throw new Error(g?.error || "Game version was not verified.")
+      toast.success(`Clash Royale ${g.version}${typeof g.device === "string" && g.device ? " on " + g.device : ""}`)
       r.reload()
     } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
   }

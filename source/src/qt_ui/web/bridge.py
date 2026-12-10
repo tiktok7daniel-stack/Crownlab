@@ -343,7 +343,7 @@ class Bridge(QObject):
         elif name=="setup_auto_mumu":
             fn=lambda:M.auto_setup(app,account)
         elif name=="setup_open_mumu":
-            fn=lambda:M.open_device(app,account)
+            fn=lambda:{"ok":True,**M.open_device(app,account)}
         elif name=="setup_apply_display":
             if not isinstance(args,list) or len(args)!=3:
                 self.answered.emit(rid,json.dumps({"error":"Expected width, height and DPI."}))
@@ -382,7 +382,7 @@ class Bridge(QObject):
             if not ok:
                 store.APP["mumu_path"]=previous
                 store.changed()
-            self.answered.emit(rid,answer if ok else json.dumps({"error":"Could not save MuMu path."}))
+            self.answered.emit(rid,json.dumps({"data":{**result["data"],"ok":True}}) if ok else json.dumps({"error":"Could not save MuMu path."}))
         store.save(silent=True,done=saved)
 
     def _check_setup(self, account, preview=False):

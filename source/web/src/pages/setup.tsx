@@ -9,7 +9,9 @@ import {
 import { Button } from "@/components/ui/button"
 import { type EmulatorCopy } from "@/components/cf/emulator-choices"
 import { SessionStatus } from "@/components/cf/session-status"
-import { DeckStrip, Loading, Panel, Seg } from "@/components/cf/kit"
+import { DeckStrip, Loading, Panel } from "@/components/cf/kit"
+import { BreakOptions, EmoteOptions } from "@/components/cf/setup-options"
+import { displayInputsValid, resolutionInRange, densityInRange, setupActionResult } from "@/lib/setup-contract"
 import { useApp } from "@/lib/app-state"
 import { call, inApp } from "@/lib/bridge"
 import { ACTIVE, CONFIRM, deckReceipt, readDeckValue, type SelectedDeck } from "@/lib/deck-workspace"
@@ -19,13 +21,15 @@ import type { PageProps } from "@/lib/nav"
 
 const Settings = lazy(() => import("@/pages/settings"))
 const Device = lazy(() => import("@/pages/device"))
+const PlayingOptions = lazy(() => import("@/pages/settings").then(m => ({ default: m.PlayingOptions })))
+const HotkeyOptions = lazy(() => import("@/pages/settings").then(m => ({ default: m.HotkeyOptions })))
 
 type MuMuCopy = EmulatorCopy & { boot_ready?: boolean; root_status?: string; connection?: string; device_id?: string | null; chosen?: boolean }
 type State = "pass" | "todo" | "wait" | "fail" | "idle" | "busy"
 type Step = { key: string; title: string; state: State; summary: string; detail?: string; version?: string | null; version_code?: number | null }
 type Answer = { steps: Step[]; devices: MuMuCopy[]; installed: { emulator: string; name: string; copies: number; error?: string }[]
   chosen: { emulator: string; index: number | string; name: string; title: string } | null; checked_at: string
-  manager?: string | null; manager_version?: string | null; discovery_error?: string;
+  manager?: string | null; manager_version?: string | null; discovery_error?: string; host_hypervisor?: boolean | null;
   preview?: { source: string; size: [number, number]; url: string } | null }
 
 const PLAN: [string, string, string][] = [
@@ -37,6 +41,7 @@ const PLAN: [string, string, string][] = [
 const WORD: Record<State, string> = { pass: "Passed", todo: "Your turn", wait: "Waiting", fail: "Fix this", idle: "To do", busy: "Checking" }
 const REFERENCE_BUILD = 172612006 // Historical version from the supplied reference package; not a current compatibility claim.
 let keptTab = "setup"
+const SETUP_TABS = [["setup","Game setup"],["playing","Playing"],["breaks","AFK breaks"],["emotes","Emotes"],["hotkeys","Hotkeys"],["settings","Settings"],["device","Devices"]] as const
 
 export default function Setup({ go }: PageProps) {
   const [tab, setTab] = useState(keptTab)
@@ -49,10 +54,16 @@ export default function Setup({ go }: PageProps) {
           <h1 className="text-[22px] font-semibold tracking-[-0.01em]">Setup & settings</h1>
           <p className="mt-1 text-[13.5px] text-muted-foreground">Everything Crownlab needs before it plays, checked on MuMu Player.</p>
         </div>
-        <Seg label="Setup and settings" value={tab} set={pick} items={[{ k: "setup", n: "Setup" }, { k: "settings", n: "Settings" }, { k: "device", n: "Devices" }]} />
       </div>
+      <nav className="flex flex-wrap gap-2 border-b pb-3" aria-label="Setup sections">
+        {SETUP_TABS.map(([key,label]) => <button key={key} type="button" className="crown-pill" aria-pressed={tab === key} onClick={() => pick(key)}>{label}</button>)}
+      </nav>
       <Suspense fallback={<Loading rows={5} />}>
         {tab === "setup" && <Checks go={go} />}
+        {tab === "playing" && <PlayingOptions />}
+        {tab === "breaks" && <BreakOptions />}
+        {tab === "emotes" && <EmoteOptions />}
+        {tab === "hotkeys" && <HotkeyOptions />}
         {tab === "settings" && <Settings embedded />}
         {tab === "device" && <Device />}
       </Suspense>
@@ -123,16 +134,12 @@ function Checks({ go }: PageProps) {
     actionRef.current=true
     setAction(name); setCheckError(""); setAutoMessage("")
     try {
-      const result = await call<{ok?: boolean; error?: string; cancelled?: boolean; step?: string; message?: string}>(name, ...args)
-      if (result?.error || (result?.ok === false && !result?.cancelled)) throw new Error(result.error || "Setup action did not complete.")
-      if (!result?.cancelled) {
-        refresh(); const fresh=await check()
-        if (result?.step) {
-          const first=fresh?.steps.find(s=>s.state!== "pass")?.key
-          setOpen(first || result.step); setAutoMessage(result.message || "")
-        }
-      }
-    } catch (e) { setCheckError(String(e)); toast.error(String(e)) }
+      const result = setupActionResult(name, await call<unknown>(name, ...args))
+      if (result.cancelled) return
+      refresh()
+      if (result.step) { setOpen(result.step); setAutoMessage(result.message || "") }
+      await check()
+    } catch (e) { setCheckError((e as Error).message); toast.error((e as Error).message) }
     finally { actionRef.current=false; setAction("") }
   }
   useEffect(() => {
@@ -165,21 +172,17 @@ function Checks({ go }: PageProps) {
   const selected = answerScope === scope && answer?.chosen ? answer.devices.find(d => d.emulator === answer.chosen?.emulator && String(d.index) === String(answer.chosen?.index)) : undefined
 
   const displayRows = [
-    { label: "Resolution", needed: "720 × 1280", value: selected?.size?.join(" × "), match: selected?.size ? selected.size[0] === 720 && selected.size[1] === 1280 : null },
-    { label: "DPI", needed: "240", value: selected?.dpi, match: selected?.dpi == null ? null : Number(selected.dpi) === 240 },
+    { label: "Resolution", needed: "Portrait 9:16 · 720 × 1280 rec.", value: selected?.size?.join(" × "), match: selected?.size ? resolutionInRange(selected.size[0], selected.size[1]) : null },
+    { label: "DPI", needed: "120–640 · 240 rec.", value: selected?.dpi, match: selected?.dpi == null ? null : densityInRange(selected.dpi) },
     { label: "RAM", needed: "Report available", value: selected?.ram_mb == null ? null : selected.ram_mb + " MiB", match: null },
     { label: "Root", needed: "Status only", value: selected?.root_status, match: null },
     { label: "Android", needed: "12 or 15", value: selected?.android, match: selected?.android == null ? null : /^(12|15)(?:\.|$)/.test(String(selected.android)) },
-    { label: "Hyper-V", needed: "Not required by this check", value: "Not checked", match: null },
+    { label: "Hyper-V / hypervisor", needed: "Host status only", value: answer?.host_hypervisor === true ? "Hypervisor present" : answer?.host_hypervisor === false ? "Not detected" : null, match: null },
   ]
-  const validDisplay = display.every(x => /^\d+$/.test(x) && Number.isSafeInteger(Number(x)) && Number(x) > 0)
+  const validDisplay = displayInputsValid(display)
 
   return (
     <div className="crown-reference-setup max-w-[1400px] space-y-5">
-      <nav className="flex flex-wrap gap-2" aria-label="Setup sections">
-        <button type="button" className="crown-pill" aria-pressed="true" onClick={() => document.getElementById("game-setup")?.scrollIntoView({ block: "start" })}>Game setup</button>
-        <Button size="sm" variant="outline" onClick={() => go("settings")}>Settings &amp; hotkeys</Button>
-      </nav>
       <section id="game-setup" className="space-y-2 scroll-mt-4">
         <h2 className="text-sm font-semibold">Game setup</h2>
         <p className="text-sm text-muted-foreground">Check the selected emulator, installed game and local components. Each step reports the result from this PC.</p>
@@ -201,8 +204,8 @@ function Checks({ go }: PageProps) {
         <span className="shrink-0 text-[13px] text-muted-foreground tabular">{passed} of 8 steps done</span>
       </div>
 
-      <div className="grid gap-7 lg:grid-cols-[minmax(240px,34%)_minmax(0,1fr)]">
-        <ol className="crown-steps grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-1" aria-label="Setup checks">
+      <div className="grid gap-5">
+        <ol className="crown-steps grid grid-cols-1 gap-1.5 sm:grid-cols-2" aria-label="Setup checks">
           {steps.map((s, i) => {
             return <li key={s.key}>
               <button type="button" className="crown-step" data-state={s.state} aria-current={s.key === current.key ? "step" : undefined}
@@ -265,8 +268,14 @@ function Checks({ go }: PageProps) {
               <dt>Historical reference build</dt><dd>{REFERENCE_BUILD}</dd>
               <dt>Build comparison</dt><dd>{selected?.game_version_code == null ? "Not checked" : selected.game_version_code === REFERENCE_BUILD ? "Matches reference" : "Different from reference"}</dd>
               <dt>Last package update</dt><dd>{selected?.game_updated ?? "Not detected"}</dd>
+              <dt>Last recorded process exit</dt><dd>{selected?.game_last_exit ? `${selected.game_last_exit.reason} · ${selected.game_last_exit.time}` : "Not verified / no readable record"}</dd>
+              <dt>Foreground status</dt><dd>{selected?.game_foreground === true ? "In foreground" : selected?.game_foreground === false ? "Not in foreground" : "Not verified"}</dd>
             </dl>}
-            {current.key === "game" && <p className="mt-3 text-xs text-muted-foreground">The reference is from the supplied package, not the latest published release. A match does not establish runtime compatibility.</p>}
+            {current.key === "game" && <div className="mt-4 space-y-2 text-sm text-muted-foreground">
+              <p>The reference is historical, not the latest published release. A matching build does not prove runtime compatibility.</p>
+              <p>Process exit history is read-only and can be unavailable. A missing process is not proof of a crash; a recorded exit may be older than the current session.</p>
+              {selected?.game_package_status === "installed" && !selected.game_open && <p role="status">Open the game manually inside the selected emulator, then select Check game. If it repeatedly closes, update through Google Play or use the emulator's supported troubleshooting options.</p>}
+            </div>}
             {current.key === "android" && <dl className="crown-setup-facts mt-5">
               <dt>Android</dt><dd>{selected?.android ?? "Not detected"}</dd><dt>CPU architecture</dt><dd>{selected?.abi ?? "Not detected"}</dd>
               <dt>Display</dt><dd>{selected?.size?.join(" × ") ?? "Not detected"}</dd><dt>Density</dt><dd>{selected?.dpi ?? "Not detected"}</dd><dt>Guest memory (MiB)</dt><dd>{selected?.ram_mb ?? "Not detected"}</dd><dt>ADB connection</dt><dd>{selected?.connection || "Not checked"}</dd><dt>Device ID</dt><dd>{selected?.device_id || "Not verified"}</dd><dt>Root status (ADB shell)</dt><dd>{selected?.root_status || "Not checked"}</dd>
@@ -283,8 +292,9 @@ function Checks({ go }: PageProps) {
                   </tr>)}</tbody>
                 </table>
               </div>
-              <p className="text-xs text-muted-foreground">Values are read from the selected device. Crownlab's reviewed default differs from the reference; other sizes need runtime validation. Root is reported, not enabled.</p>
+              <p className="text-xs text-muted-foreground">Values are read from the selected device. These ranges are configuration checks, not verified runtime compatibility. Crownlab recommends 720 × 1280 at 240 DPI; the reference uses 1080 × 1920 at 270 DPI. Root and host hypervisor are reported only.</p>
               <div className="grid grid-cols-3 gap-2">{["Width","Height","DPI"].map((label,i) => <label key={label} className="text-sm">{label}<input type="number" min={1} value={display[i]} disabled={locked || !selected?.boot_ready} className="mt-1 w-full rounded-md border bg-background p-2" onChange={e => setDisplay(v => v.map((x,j)=>i===j?e.target.value:x))}/></label>)}</div>
+              {!validDisplay && <p role="alert" className="text-sm text-destructive">Choose portrait 9:16, width 540–2160, height up to 3840 and DPI 120–640.</p>}
               <Button disabled={locked || !selected?.boot_ready || !validDisplay} onClick={() => { if (window.confirm("Apply display settings to the selected MuMu device?")) void perform("setup_apply_display",...display.map(Number)) }}>Apply display settings</Button>
             </div>}
             {current.key === "observer" && <dl className="crown-setup-facts mt-5"><dt>Memory reader files</dt><dd>{current.state === "idle" || current.state === "busy" ? "Not checked" : "See file inventory above"}</dd><dt>Live memory validation</dt><dd>Not verified by Setup</dd></dl>}
