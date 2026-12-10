@@ -94,6 +94,7 @@ static class Launcher
             using (var child = Process.Start(info))
             {
                 if (child == null) return Fail(Name + " could not start.");
+                var startup = Stopwatch.StartNew();
                 while (true)
                 {
                     string body = ReadStatus(status);
@@ -101,6 +102,11 @@ static class Launcher
                     if (Regex.IsMatch(body, "\"error\"\\s*:") || child.HasExited)
                         return Fail(Name + " could not start. See " + log);
                     if (!env.ContainsKey("CF_STARTUP_STATUS")) return 0;
+                    if (startup.Elapsed > TimeSpan.FromMinutes(3))
+                    {
+                        try { File.AppendAllText(log, "\r\nStartup readiness not reported within 3 minutes. Child was left running.\r\n"); } catch (Exception) { }
+                        return Fail(Name + " has not reported readiness. The app process was left running; see " + log);
+                    }
                     Thread.Sleep(100);
                 }
             }

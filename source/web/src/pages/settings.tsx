@@ -38,7 +38,7 @@ export default function Settings({ embedded = false }: Partial<PageProps> & { em
   }
   const [dark, setDark] = useState(document.documentElement.classList.contains("dark"))
   const [textSize, setTextSizeState] = useState(() => localStorage.getItem("cf-text-size") ?? "default")
-  const [deckLayout, setDeckLayoutState] = useState(() => localStorage.getItem("cf-deck-layout") ?? "2")
+  const [deckLayout, setDeckLayoutState] = useState(() => localStorage.getItem("cf-deck-layout") === "2" ? "2" : "1")
   const [motionPreference, setMotionPreference] = useState(() => localStorage.getItem("cf-motion") ?? "system")
   const [timeFormat, setTimeFormat] = useState(() => localStorage.getItem("cf-time-format") ?? "24")
   const applyPreference = (key: string, value: string) => { localStorage.setItem(key, value); window.dispatchEvent(new Event("cf-ui-preferences")) }
@@ -49,7 +49,7 @@ export default function Settings({ embedded = false }: Partial<PageProps> & { em
   useEffect(() => { const o = new MutationObserver(() => setDark(document.documentElement.classList.contains("dark"))); o.observe(document.documentElement, { attributes: true }); return () => o.disconnect() }, [])
   const theme = (d: boolean) => { document.documentElement.classList.toggle("dark", d); localStorage.setItem("cf-theme", d ? "dark" : "light"); call("set_theme", d ? "dark" : "light").catch(() => {}) }
   const resetAppearance = () => {
-    theme(false); setTextSize("default"); setDeckLayout("2"); setMotionPreference("system"); applyPreference("cf-motion", "system"); setTimeFormat("24"); applyPreference("cf-time-format", "24")
+    theme(false); setTextSize("default"); setDeckLayout("1"); setMotionPreference("system"); applyPreference("cf-motion", "system"); setTimeFormat("24"); applyPreference("cf-time-format", "24")
     toast.success("Appearance defaults restored")
   }
   const assets = useCall<Assets>("assets")
@@ -82,7 +82,7 @@ export default function Settings({ embedded = false }: Partial<PageProps> & { em
           </div>
         </Panel>
         <Panel className="flex-row items-center gap-4">
-          <div className="flex-1"><div className="text-[13.5px] font-medium">Deck layout</div><div className="text-[12.5px] text-muted-foreground">How your 8 cards show on Play and Decks.</div></div>
+          <div className="flex-1"><div className="text-[13.5px] font-medium">Deck layout</div><div className="text-[12.5px] text-muted-foreground">One row by default on wide windows; narrow windows wrap for readability. Two rows can still be selected.</div></div>
           <div className="inline-flex rounded-lg bg-muted p-[3px]" role="radiogroup" aria-label="Deck layout">
             <button type="button" role="radio" aria-checked={deckLayout === "1"} onClick={() => setDeckLayout("1")} className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] ${deckLayout === "1" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>1 row</button>
             <button type="button" role="radio" aria-checked={deckLayout === "2"} onClick={() => setDeckLayout("2")} className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] ${deckLayout === "2" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>2 rows</button>

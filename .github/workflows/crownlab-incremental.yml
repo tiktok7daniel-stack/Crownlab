@@ -1,7 +1,7 @@
 name: Crownlab incremental UI verification
 on:
   push:
-    branches: [main]
+    branches: [main, codex/windows-install-appearance-fix]
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,7 +29,7 @@ jobs:
             git remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
             git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 --filter=blob:none origin $env:GITHUB_SHA
             git sparse-checkout init --no-cone
-            git sparse-checkout set --no-cone '/source/web/' '/source/assets/royale/card_intel.json' '/source/assets/royale/card_forms.json' '/source/assets/royale/display/manifest.json' '/source/scripts/incremental_ui.py' '/source/scripts/test_incremental_ui.py'
+            git sparse-checkout set --no-cone '/source/web/' '/source/assets/royale/card_intel.json' '/source/assets/royale/card_forms.json' '/source/assets/royale/display/manifest.json' '/source/scripts/incremental_ui.py' '/source/scripts/test_incremental_ui.py' '/source/scripts/installer/' '/source/src/qt_ui/assets/' '/source/scripts/launcher/'
             git -c submodule.recurse=false checkout --detach FETCH_HEAD
             if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Unexpected checkout commit' }
           } finally {
@@ -73,3 +73,14 @@ jobs:
           python source/scripts/incremental_ui.py baseline/source/web/dist source/web/dist crownlab-ui-delta.zip
           Get-FileHash crownlab-ui-delta.zip -Algorithm SHA256
           Write-Output 'Unsigned review delta only; not published or installed.'
+      - name: Compile and verify installer shortcuts with synthetic payload
+        shell: pwsh
+        run: ./source/scripts/installer/smoke.ps1
+      - name: Compile branded Windows launcher
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+          & $csc /nologo /target:winexe /platform:anycpu /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /win32icon:source/src/qt_ui/assets/crownlab.ico /out:Crownlab.exe source/scripts/launcher/ClashFarmerLauncher.cs
+          if (!(Test-Path Crownlab.exe)) { throw 'Launcher missing' }

@@ -102,7 +102,7 @@ export default function App() {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)")
     const apply = () => {
       document.documentElement.classList.toggle("large-text", localStorage.getItem("cf-text-size") === "large")
-      document.documentElement.dataset.deckLayout = localStorage.getItem("cf-deck-layout") === "1" ? "1" : "2"
+      document.documentElement.dataset.deckLayout = localStorage.getItem("cf-deck-layout") === "2" ? "2" : "1"
       const preference = localStorage.getItem("cf-motion") ?? "system"
       setMotionPreference(preference)
       document.documentElement.dataset.motion = preference === "reduced" || (preference !== "full" && media.matches) ? "reduced" : "full"

@@ -13,6 +13,10 @@
   #define PackageId "Crownlab.Preview"
 #endif
 
+#ifndef ShortcutName
+  #define ShortcutName "Crownlab"
+#endif
+
 [Setup]
 AppId={#PackageId}
 AppName=Crownlab
@@ -26,6 +30,7 @@ OutputBaseFilename=Crownlab-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=..\..\src\qt_ui\assets\crownlab.ico
 UninstallDisplayIcon={app}\Crownlab.exe
 CloseApplications=no
 RestartApplications=no
@@ -40,7 +45,11 @@ Source: "{#StageDir}\runtime\python\*"; DestDir: "{app}\runtime\python"; Exclude
 Source: "{#StageDir}\LICENSES\*"; DestDir: "{app}\LICENSES"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Crownlab"; Filename: "{app}\Crownlab.exe"; WorkingDir: "{app}"
+Name: "{autoprograms}\{#ShortcutName}"; Filename: "{app}\Crownlab.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Crownlab.exe"; IconIndex: 0
+Name: "{userdesktop}\{#ShortcutName}"; Filename: "{app}\Crownlab.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Crownlab.exe"; IconIndex: 0
+
+[Run]
+Filename: "{app}\Crownlab.exe"; Description: "Launch Crownlab"; Flags: nowait postinstall skipifsilent unchecked
 
 [Code]
 function PrepareToInstall(var NeedsRestart: Boolean): String;

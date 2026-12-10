@@ -30,7 +30,8 @@ foreach ($relative in $files.Keys) {
     [IO.File]::WriteAllText($path, $files[$relative])
 }
 New-Item -ItemType Directory -Force $out | Out-Null
-& $iscc "/DStageDir=$stage" "/DOutputDir=$out" "/DPackageVersion=0.0.1" "/DPackageId=Crownlab.InstallerSmoke" $iss
+$shortcutName = "Crownlab Smoke " + [Guid]::NewGuid().ToString('N')
+& $iscc "/DStageDir=$stage" "/DOutputDir=$out" "/DPackageVersion=0.0.1" "/DPackageId=Crownlab.InstallerSmoke" "/DShortcutName=$shortcutName" $iss
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed: $LASTEXITCODE" }
 $setup = Join-Path $out 'Crownlab-Setup.exe'
 if (!(Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Installer is missing' }
@@ -43,6 +44,21 @@ foreach ($relative in $files.Keys) {
     $path = Join-Path $dest $relative
     if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing installed file: $relative" }
     if ([IO.File]::ReadAllText($path) -cne $files[$relative]) { throw "Changed fixture: $relative" }
+}
+# Inspect the actual desktop and Start Menu links, without launching a fixture.
+$desktop = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) "$shortcutName.lnk"
+$startMenu = Join-Path ([Environment]::GetFolderPath('Programs')) "$shortcutName.lnk"
+try {
+    $shell = New-Object -ComObject WScript.Shell
+    foreach ($path in @($desktop, $startMenu)) {
+        if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Shortcut missing: $path" }
+        $link = $shell.CreateShortcut($path)
+        $expected = Join-Path $dest 'Crownlab.exe'
+        if ($link.TargetPath -ine $expected -or $link.WorkingDirectory -ine $dest) { throw "Incorrect shortcut target: $path" }
+        if ($link.IconLocation -ine "$expected,0") { throw "Incorrect shortcut icon: $path" }
+    }
+} finally {
+    Remove-Item -LiteralPath $desktop, $startMenu -Force -ErrorAction SilentlyContinue
 }
 # A second attempt must not overwrite an existing installation or unrelated data.
 $sentinel = Join-Path $dest 'local-user-data.txt'

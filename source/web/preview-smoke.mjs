@@ -5,12 +5,17 @@ const server = await preview({ preview: { host: '127.0.0.1', port: 4173, strictP
 let browser;
 try {
   browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage();
+  const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
+  const fixtureNames = ['Cannon', 'Knight', 'Bats', 'Minion Giant', 'Ice Wizard', 'Fireball', 'Skeletons', 'Barbarian Barrel'];
+  const pictures = fixtureNames.map((name, i) => ({card: name, name, file: 'fixture/card.svg', cost: 3, variant: i === 1 ? 'hero' : (i === 0 || i === 2 ? 'evo' : 'base'), exact: true, verified: true}));
+  await page.route('**/files/fixture/card.svg', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="120"><rect width="100" height="120" fill="#33467a"/></svg>' }));
   await page.route('**/bridge', async route => {
     const req = route.request().postDataJSON();
     const data = req.name === 'info' ? { version: 'preview', root: '' } :
+      req.name === 'deck_pictures' ? { pictures, average_elixir: 3, copy_url: null } :
+      req.name === 'best_decks' ? { decks: [] } :
       req.name === 'models' ? { models: [], ready: 0, provider: 'offline fixture' } :
       req.name === 'history' ? { rows: [], totals: { sessions: 1, with_result: 4, wins: 3, losses: 1, draws: 0, win_rate: 0.75, crowns_for: 0, crowns_against: 0, plays: 0 } } : null;
     await route.fulfill({ json: data === null ? { error: 'needs the app', app: false } : { data, app: false } });
@@ -22,6 +27,19 @@ try {
     assert.equal(await page.getByRole('button', { name: 'FirstLight', exact: true }).count(), 0);
     assert.equal(await page.getByRole('button', { name: 'CRForge', exact: true }).count(), 0);
   }
+  await page.evaluate(names => localStorage.setItem('crownlab-active-deck', JSON.stringify({name:'Visual fixture',cards:names,playable:false})), fixtureNames);
+  await page.goto('http://127.0.0.1:4173/#/play');
+  const deck = page.locator('.crown-deck-grid');
+  await deck.waitFor();
+  await deck.locator('.crown-play-slot img').last().waitFor();
+  const columns = () => deck.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  assert.equal(await columns(), 8);
+  assert.equal(await deck.locator('[data-form="evo"]').count(), 2);
+  assert.equal(await deck.locator('[data-form="hero"]').count(), 1);
+  assert.equal(await deck.locator('[data-form="base"]').count(), 5);
+  await page.setViewportSize({width: 850, height: 900});
+  assert.equal(await columns(), 4);
+  await page.setViewportSize({width: 1600, height: 1000});
   await page.goto('http://127.0.0.1:4173/#/settings');
   await page.getByRole('heading', { name: 'Settings', exact: true }).waitFor();
   const motion = page.getByRole('radiogroup', { name: 'Motion', exact: true });
@@ -63,7 +81,7 @@ try {
   await page.getByRole('button', { name: 'Test notification', exact: true }).click();
   await page.getByText('Crownlab notification test', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Reset appearance', exact: true }).click();
-  assert.equal(await page.locator('html').getAttribute('data-deck-layout'), '2');
+  assert.equal(await page.locator('html').getAttribute('data-deck-layout'), '1');
   // Report actual browser navigation timings; these are not Windows desktop launch timings.
   const navigationSamples = [];
   for (let i = 0; i < 3; i++) {

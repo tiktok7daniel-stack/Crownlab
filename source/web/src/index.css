@@ -555,9 +555,12 @@ html.crown-carrying, html.crown-carrying * { cursor: grabbing !important; user-s
 .crown-update:disabled { opacity: .7; }
 .dark .crown-update { color: #b4a9ff; background: color-mix(in srgb, #8b7dff 16%, transparent); }
 
-/* Explicit deck preferences override the responsive default without changing card art or theme. */
-html[data-deck-layout="1"] .crown-deck-grid,
+/* Eight cards on wide screens by default; keep the actual artwork and form badges intact.
+   A narrow deck workspace still wraps into two rows. Explicit two-row choice is respected. */
 html[data-deck-layout="1"] .crown-deck-strip { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+@container crown-deck-area (min-width: 880px) {
+  html[data-deck-layout="1"] .crown-deck-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
 html[data-deck-layout="2"] .crown-deck-grid,
 html[data-deck-layout="2"] .crown-deck-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: .75rem; }
 
