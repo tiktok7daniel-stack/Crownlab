@@ -23,10 +23,11 @@ function PowerSettings() {
   </Section>
 }
 
-export default function Settings() {
+export default function Settings({ embedded = false }: { embedded?: boolean } = {}) {
   const { app, state, refresh } = useApp()
   const windowState = useWindowState()
   const [windowBusy, setWindowBusy] = useState(false)
+  const [section, setSection] = useState("general")
   const [sessionNotice, setSessionNotice] = useState(() => localStorage.getItem("cf-session-notice") !== "0")
   const toggleFullScreen = async () => {
     if (!app || windowBusy) return
@@ -39,28 +40,24 @@ export default function Settings() {
   const [motionPreference, setMotionPreference] = useState(() => localStorage.getItem("cf-motion") ?? "system")
   const [timeFormat, setTimeFormat] = useState(() => localStorage.getItem("cf-time-format") ?? "24")
   const applyPreference = (key: string, value: string) => { localStorage.setItem(key, value); window.dispatchEvent(new Event("cf-ui-preferences")) }
-  const [switchMode, setSwitchModeState] = useState(() => localStorage.getItem("cf-switch-mode-deck") === "1")
-  const [autoReplay, setAutoReplayState] = useState(() => localStorage.getItem("cf-auto-replay") === "1")
-  const [rememberLimits, setRememberLimitsState] = useState(() => localStorage.getItem("cf-remember-limits") === "1")
+
   const setTextSize = (s: string) => { applyPreference("cf-text-size", s); setTextSizeState(s); document.documentElement.classList.toggle("large-text", s === "large") }
   const setDeckLayout = (s: string) => { applyPreference("cf-deck-layout", s); setDeckLayoutState(s) }
-  const setSwitchMode = (v: boolean) => { localStorage.setItem("cf-switch-mode-deck", v ? "1" : "0"); setSwitchModeState(v) }
-  const setAutoReplay = (v: boolean) => { localStorage.setItem("cf-auto-replay", v ? "1" : "0"); setAutoReplayState(v) }
-  const setRememberLimits = (v: boolean) => { localStorage.setItem("cf-remember-limits", v ? "1" : "0"); setRememberLimitsState(v) }
+
   useEffect(() => { const o = new MutationObserver(() => setDark(document.documentElement.classList.contains("dark"))); o.observe(document.documentElement, { attributes: true }); return () => o.disconnect() }, [])
   const theme = (d: boolean) => { document.documentElement.classList.toggle("dark", d); localStorage.setItem("cf-theme", d ? "dark" : "light"); call("set_theme", d ? "dark" : "light").catch(() => {}) }
   const assets = useCall<Assets>("assets")
   return (
-    <div className="max-w-5xl space-y-8">
-      <PageHeader title="Settings" description="Appearance, shortcuts, the full classic tools and where every picture comes from." />
-      <nav aria-label="Settings sections" className="flex flex-wrap gap-2">
-        {[["general", "General"], ["leaderboard", "Leaderboard"], ["streamer", "Streamer Mode"], ["notifications", "Notifications"], ["updates", "Updates"], ["advanced", "Advanced"], ["playing", "Playing"], ["hotkeys", "Hotkeys"], ["access", "Access"]].map(([id, label]) => <button key={id} type="button" className="crown-pill" onClick={() => document.getElementById(`settings-${id}`)?.scrollIntoView({ block: "start" })}>{label}</button>)}
+    <div className="crown-settings max-w-5xl space-y-6">
+      {!embedded && <PageHeader title="Settings" description="Appearance, display performance, local notices and device diagnostics." />}
+      <nav aria-label="Settings sections" className="crown-settings-nav flex flex-wrap gap-2">
+        {[["general", "General"], ["performance", "Performance"], ["notifications", "Notifications"], ["playing", "Playing"], ["hotkeys", "Hotkeys"], ["updates", "Updates"], ["advanced", "Advanced"], ["access", "Access"], ["leaderboard", "Leaderboard"], ["streamer", "Streamer Mode"]].map(([id, label]) => <button key={id} type="button" className="crown-pill" aria-pressed={section === id} onClick={() => { setSection(id); document.getElementById(`settings-${id}`)?.scrollIntoView({ block: "start" }) }}>{label}</button>)}
       </nav>
-      <Section title="General" id="settings-general">
+      <Section title="General" id="settings-general" description="Preferences are saved on this device.">
         <Panel className="flex-row items-center justify-between">
           <label htmlFor="play-language">Play &amp; Decks language / اللغة</label>
           <select id="play-language" className="rounded border bg-background p-2" value={state?.language ?? "en"} disabled={!app}
-            onChange={(event) => { void call("set_language", event.target.value).then(refresh) }}>
+            onChange={(event) => { void call("set_language", event.target.value).then(refresh).catch((e) => toast.error(String(e))) }}>
             <option value="ar">العربية</option><option value="en">English</option>
           </select>
         </Panel>
@@ -95,37 +92,21 @@ export default function Settings() {
         </Panel>
         <Panel className="flex-row items-center justify-between gap-3"><div><p className="font-medium">Full screen</p><p className="text-sm text-muted-foreground">Change the actual desktop window, or press F11.</p></div><button type="button" className="crown-switch" role="switch" aria-label="Full screen" aria-checked={windowState.fullscreen} disabled={!app || windowBusy} onClick={() => void toggleFullScreen()}><span aria-hidden /></button></Panel>
       </Section>
-      <Section title="Leaderboard" id="settings-leaderboard"><Panel><p className="text-sm text-muted-foreground">A Crownlab leaderboard service is not configured. No results are published from this section.</p></Panel></Section>
-      <Section title="Streamer Mode" id="settings-streamer"><Panel><p className="text-sm text-muted-foreground">A streaming overlay integration is not configured in this build.</p></Panel></Section>
+      <Section title="Leaderboard" id="settings-leaderboard"><Panel className="gap-2"><div className="flex items-center justify-between gap-3"><p className="font-medium">Public rankings</p><Pill tone="idle">Not connected</Pill></div><p className="text-sm text-muted-foreground">A Crownlab leaderboard service is not configured. No results are published from this section.</p></Panel></Section>
+      <Section title="Streamer Mode" id="settings-streamer"><Panel className="gap-2"><div className="flex items-center justify-between gap-3"><p className="font-medium">OBS overlay</p><Pill tone="idle">Not configured</Pill></div><p className="text-sm text-muted-foreground">A streaming overlay integration is not configured in this build.</p></Panel></Section>
       <Section title="Notifications" id="settings-notifications"><Panel className="gap-3"><div className="flex items-center justify-between gap-3"><div><p className="font-medium">Notice when a session ends</p><p className="text-sm text-muted-foreground">Show a local notification. Errors and critical notices stay enabled.</p></div><button type="button" className="crown-switch" role="switch" aria-label="Notice when a session ends" aria-checked={sessionNotice} onClick={() => { const next = !sessionNotice; setSessionNotice(next); applyPreference("cf-session-notice", next ? "1" : "0") }}><span aria-hidden /></button></div><p className="text-sm text-muted-foreground">External notification delivery is not configured.</p></Panel></Section>
-      <Section title="Display performance"><FrameDiagnostics /></Section>
+      <Section title="Display performance" id="settings-performance"><FrameDiagnostics /></Section>
       {app && <PowerSettings />}
       <Section title="Updates & component versions" id="settings-updates" description="Statuses: Available, Compatible, Verified, Unsupported, Update required, Not tested.">
         <Versions />
       </Section>
-      <Section title="Playing" id="settings-playing" description="Saved preferences; session behavior has not been validated.">
+      <Section title="Playing" id="settings-playing" description="Unavailable options are clearly marked; no inactive controls pretend to change session behavior.">
         <Panel className="gap-0 divide-y divide-border">
-          <div className="flex items-center justify-between p-4">
-            <div><div className="text-[13.5px] font-medium">Switch mode to match the deck</div><div className="text-[12.5px] text-muted-foreground">Picking a deck from a mode&#39;s best decks also selects that mode on Play.</div></div>
-            <button type="button" role="switch" aria-checked={switchMode} onClick={() => setSwitchMode(!switchMode)}
-              className={`relative ml-4 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${switchMode ? "bg-primary" : "bg-muted"}`}>
-              <span className={`block h-5 w-5 rounded-full bg-background shadow transition-transform ${switchMode ? "translate-x-5" : "translate-x-0.5"}`} />
-            </button>
-          </div>
-          <div className="flex items-center justify-between p-4">
-            <div><div className="text-[13.5px] font-medium">Auto-replay challenge</div><div className="text-[12.5px] text-muted-foreground">Re-enter completed challenge runs automatically. Applies to new sessions.</div></div>
-            <button type="button" role="switch" aria-checked={autoReplay} onClick={() => setAutoReplay(!autoReplay)}
-              className={`relative ml-4 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${autoReplay ? "bg-primary" : "bg-muted"}`}>
-              <span className={`block h-5 w-5 rounded-full bg-background shadow transition-transform ${autoReplay ? "translate-x-5" : "translate-x-0.5"}`} />
-            </button>
-          </div>
-          <div className="flex items-center justify-between p-4">
-            <div><div className="text-[13.5px] font-medium">Remember my last limits</div><div className="text-[12.5px] text-muted-foreground">Restore session limits from the previous automatic session.</div></div>
-            <button type="button" role="switch" aria-checked={rememberLimits} onClick={() => setRememberLimits(!rememberLimits)}
-              className={`relative ml-4 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${rememberLimits ? "bg-primary" : "bg-muted"}`}>
-              <span className={`block h-5 w-5 rounded-full bg-background shadow transition-transform ${rememberLimits ? "translate-x-5" : "translate-x-0.5"}`} />
-            </button>
-          </div>
+          {[["Switch mode to match the deck", "Not connected to session logic."], ["Auto-replay challenge", "Not available in this build."], ["Remember my last limits", "Not connected to session limits."]].map(([label, detail]) =>
+            <div key={label} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+              <div><p className="text-[13.5px] font-medium">{label}</p><p className="text-[12.5px] text-muted-foreground">{detail}</p></div>
+              <Pill tone="idle">Unavailable</Pill>
+            </div>)}
         </Panel>
       </Section>
       <Section title="Hotkeys" id="settings-hotkeys">
@@ -135,8 +116,8 @@ export default function Settings() {
       </Section>
       <Section title="Advanced tools" id="settings-advanced" description="The complete engineering screens: every option of the bot, logs and diagnostics.">
         <Panel className="flex-row flex-wrap gap-2">
-          <Button variant="outline" disabled={!app} onClick={() => call("open_workbench", "settings")}><Wrench /> Bot settings & diagnostics</Button>
-          <Button variant="outline" disabled={!app} onClick={() => call("open_workbench", "live")}><ExternalLink /> Live view</Button>
+          <Button variant="outline" disabled={!app} onClick={() => void call("open_workbench", "settings").catch((e) => toast.error(String(e)))}><Wrench /> Bot settings & diagnostics</Button>
+          <Button variant="outline" disabled={!app} onClick={() => void call("open_workbench", "live").catch((e) => toast.error(String(e)))}><ExternalLink /> Live view</Button>
         </Panel>
       </Section>
       <Section title="Card pictures" description="Shown in the interface only. The pictures vision and training use are separate and unchanged.">
