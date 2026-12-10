@@ -34,3 +34,5 @@ Pinned Core 865b34d340de5b1e2cb3b7c1f1d6d5542e8dd0bb; UI 4ce7727671559b1c90139b3
 | R-15–16 | PARTIAL / security gate | QA-006 legacy update reachability and real signed two-version rollback |
 | R-17 | BLOCKED | QA high defects, reviewed lock, signed installer, owner storage/permission approval and actual download |
 QA-001/002/003/004 reproduced; QA-005 lock absent; QA-006/007 investigate reachability/runtime. Agent 01 owns 003/004/005/006; Agent 02 owns 001/002/007. No fix is claimed by Agent 04.
+
+Final phase 2 checkpoint: UI advanced to 291ed42a77da80674d1bbdbd0163055145129c09; compare shows bridge.ts, app-state.tsx, use-job.ts, new job-polling.ts and bridge/job-polling tests. QA-001/002/007 remediation code/tests committed, not independently accepted; no push workflow runs returned for latest UI commit. Core and QA heads unchanged. R-13 selected backup fixture PASS 17/17 each PS version, real migration remains OPEN; R-14 and R-17 still BLOCKED. Windows CI https://github.com/tiktok7daniel-stack/Crownlab/actions/runs/48547735509 completed SUCCESS for deployment tools at 5416d184266347c889c098ebdbc0b52e49dedb2c; no change in product acceptance.
