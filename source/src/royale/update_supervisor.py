@@ -167,6 +167,7 @@ def launch_child(root, package, qt=False):
                 log(root,"No readable GUI startup status")
             stop_child(proc)
             raise RuntimeError("Crownlab did not report startup readiness")
+        log(root,"GUI readiness verified; pid="+str(proc.pid))
         return proc,token
     finally:
         if status.exists():
@@ -235,6 +236,7 @@ def supervise(root,qt=False):
         while True:
             installed=metadata(active_path(root))
             code=proc.wait()
+            log(root,"GUI exited; pid="+str(proc.pid)+"; code="+str(code))
             target=consume_request(root,token,installed)
             if code!=0 or target is None:
                 return code

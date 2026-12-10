@@ -223,6 +223,16 @@ jobs:
           $sum = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
           "$sum  Crownlab-Setup.exe" | Set-Content (Join-Path $output 'Crownlab-Setup.exe.sha256') -Encoding ascii
           Write-Host 'PASS: full preview installer, installed files, desktop and Start Menu shortcuts, runtime imports.'
+          @(
+            '## Installer build evidence (not production approval)'
+            "- Source commit: $env:GITHUB_SHA"
+            "- Installer size (bytes): $((Get-Item -LiteralPath $setup).Length)"
+            "- SHA-256: $sum"
+            '- Full installer smoke test: PASS'
+            '- Actual interactive desktop startup: NOT TESTED'
+            '- Signed two-version update: NOT TESTED'
+            '- Retention is a separate subsequent step.'
+          ) | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
       - name: Preserve verified unsigned installer candidate for private review
         if: github.ref == 'refs/heads/codex/github-update-bootstrap' && github.repository == 'tiktok7daniel-stack/Crownlab'
         id: retain_candidate
@@ -233,7 +243,7 @@ jobs:
           path: release-output/Crownlab-Setup.exe*
           if-no-files-found: error
           compression-level: 0
-          retention-days: 7
+          retention-days: 1
       - name: Retain unsigned candidate in private draft when artifact upload fails
         if: steps.retain_candidate.outcome == 'failure' && github.ref == 'refs/heads/codex/github-update-bootstrap' && github.repository == 'tiktok7daniel-stack/Crownlab'
         shell: pwsh

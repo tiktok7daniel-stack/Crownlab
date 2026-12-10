@@ -5,7 +5,8 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from royale.update_supervisor import consume_request, wait_ready, update_cycle, REQUEST
+from unittest.mock import patch, Mock
+from royale.update_supervisor import consume_request, wait_ready, update_cycle, launch_child, REQUEST
 from royale.update_transaction import current
 
 def package(path,tag):
@@ -74,3 +75,23 @@ class SupervisorContract(unittest.TestCase):
                            launch=lambda root,dest,qt:("fixture-process","token"))
         self.assertEqual(child[0],"fixture-process")
         self.assertIsNotNone(current(self.root))
+
+    def test_readiness_marker_requires_verified_child(self):
+        python=self.root/"runtime/python/python.exe"
+        python.write_bytes(b"fixture only")
+        proc=Mock(pid=1234)
+        with patch("royale.update_supervisor.subprocess.Popen",return_value=proc), patch("royale.update_supervisor.wait_ready",return_value=True):
+            self.assertIs(launch_child(self.root,self.root)[0],proc)
+        self.assertIn("GUI readiness verified; pid=1234",(self.root/"crownlab-update.log").read_text())
+
+    def test_failed_readiness_never_writes_success_marker(self):
+        python=self.root/"runtime/python/python.exe"
+        python.write_bytes(b"fixture only")
+        proc=Mock(pid=1234)
+        with patch("royale.update_supervisor.subprocess.Popen",return_value=proc), patch("royale.update_supervisor.wait_ready",return_value=False), patch("royale.update_supervisor.stop_child") as stop:
+            with self.assertRaises(RuntimeError):
+                launch_child(self.root,self.root)
+            stop.assert_called_once_with(proc)
+        log=(self.root/"crownlab-update.log").read_text()
+        self.assertIn("GUI readiness failed",log)
+        self.assertNotIn("GUI readiness verified",log)
