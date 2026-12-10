@@ -16,7 +16,9 @@ import type { Art, BuilderCard, Variant } from "@/lib/types"
 type Carry = { key: string; from: number | null; file: string | null; name: string; cost: number | null; variant: Variant
   exact?: boolean; art?: Art | null; w: number; ox: number; oy: number; origin: DOMRect }
 type Press = { key: string; from: number | null; el: HTMLElement; sx: number; sy: number }
-const spring = { type: "spring", stiffness: 720, damping: 44, mass: 0.55 } as const
+const spring = { type: "spring", stiffness: 600, damping: 36, mass: 0.55 } as const
+const reducedMotion = () => document.documentElement.dataset.motion === "reduced"
+const settle = () => reducedMotion() ? { duration: 0 } : spring
 
 export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: {
   onSaved: (id: string) => void; onUse: () => void; onDiscard: () => void; levels?: Record<string, number>
@@ -146,7 +148,7 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: 
           variant, exact: form?.exact, art: form?.art, w: origin.width, ox: p.sx - origin.left, oy: p.sy - origin.top, origin }
         dragged.current = true
         x.jump(origin.left); y.jump(origin.top); scale.jump(1); fade.jump(1)
-        animate(scale, 1.1, spring)
+        animate(scale, reducedMotion() ? 1 : 1.065, settle())
         setCarry(carried.current)
         document.documentElement.classList.add("crown-carrying")
       }
@@ -167,14 +169,14 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: 
       document.documentElement.classList.remove("crown-carrying")
       if (typeof goal === "number") {
         const box = (document.querySelector(`[data-drop-slot="${goal}"] figure, [data-drop-slot="${goal}"] .crown-slot`) as HTMLElement | null)?.getBoundingClientRect()
-        if (box) await Promise.all([animate(x, box.left + (box.width - c.w) / 2, spring), animate(y, box.top, spring), animate(scale, Math.min(1.4, box.width / c.w), spring)])
+        if (box) await Promise.all([animate(x, box.left + (box.width - c.w) / 2, settle()), animate(y, box.top, settle()), animate(scale, Math.min(1.4, box.width / c.w), settle())])
         setLanding(c.key)
         act.current.assign(c.key, goal)
       } else if (goal === "out" && c.from !== null) {
-        await Promise.all([animate(scale, 0.5, { duration: 0.16 }), animate(fade, 0, { duration: 0.16 })])
+        await Promise.all([animate(scale, reducedMotion() ? 1 : 0.92, { duration: reducedMotion() ? 0 : 0.14 }), animate(fade, 0, { duration: reducedMotion() ? 0 : 0.14 })])
         act.current.remove(c.from)
       } else {
-        await Promise.all([animate(x, c.origin.left, spring), animate(y, c.origin.top, spring), animate(scale, 1, spring)])
+        await Promise.all([animate(x, c.origin.left, settle()), animate(y, c.origin.top, settle()), animate(scale, 1, settle())])
       }
       setCarry(null)
       window.setTimeout(() => setLanding(null), 60)
@@ -295,7 +297,7 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: 
           {!filtered.length && <p className="col-span-full text-sm text-muted-foreground">{t("No cards match.", "مفيش كروت مطابقة.")}</p>}
         </div>}
       </Panel>
-      {carry && createPortal(<motion.div aria-hidden className="crown-carried" style={{ x, y, scale, rotate: tilt, opacity: fade, width: carry.w }}>
+      {carry && createPortal(<motion.div aria-hidden className="crown-carried" style={{ x, y, scale, rotate: reducedMotion() ? 0 : tilt, opacity: fade, width: carry.w }}>
         <CardArt file={carry.file} name={carry.name} cost={carry.cost} variant={carry.variant} exact={carry.exact}
           art={carry.art} fluid size={Math.round(carry.w)} />
       </motion.div>, document.body)}
