@@ -97,6 +97,18 @@ class SetupCheckTest(unittest.TestCase):
         with mock.patch.object(S, "_out", side_effect=answer):
             row = S.probe("adb", "serial")
         self.assertFalse(row["royale"])
+        self.assertEqual(row["game_package_status"], "missing")
+        self.assertIsNone(row["game_version_code"])
+
+    def test_empty_package_list_is_not_verified(self):
+        def answer(cmd, timeout=10, binary=False):
+            if "pm list" in " ".join(cmd):
+                return ""
+            return fake_shell(cmd, timeout, binary)
+        with mock.patch.object(S, "_out", side_effect=answer):
+            row = S.probe("adb", "serial")
+        self.assertEqual(row["game_package_status"], "unknown")
+        self.assertFalse(row["royale"])
         self.assertIsNone(row["game_version_code"])
 
     def test_installed_version_code_can_be_unknown(self):
