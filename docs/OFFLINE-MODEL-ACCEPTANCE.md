@@ -12,3 +12,9 @@ Scope: independent, offline research only. No official game connection, memory r
 
 ## Gate result: BLOCKED
 Public listing and synthetic inference checks succeeded; the actual model acceptance gate is not passed. A reviewed local offline engine, authorized simulator data, compatible isolated runtime and the permitted model file are prerequisites. Do not equate public availability, a checksum, or synthetic inference with model compatibility, strength, or readiness. No production code, installer or release changed in this stage.
+
+## Follow-up: bootstrap verification
+- Inspected revision d220a8613728b5a291eab82daa5c766ca32d1d52. Reconstructed the existing prepare_crforge_research.py in an isolated Linux scratch tree; git hash-object matched GitHub blob 74b6319289e7e584837689db558289401d405e83 (7481 bytes).
+- Added and executed source/tests/test_research_bootstrap_plan.py (blob cf1c55b903b405d99b9d703aec2fb24ded91ef04). Three tests passed in 4.167 seconds: read-only plan on nonexistent directory, preservation of existing files, and explicit refusal of provisioning on unsupported platform before writing.
+- Actual environment: Python 3.13.5, OpenJDK/JDK 21.0.12.1, uv available; crforge_env, jpype and onnxruntime not installed. git ls-remote against https://github.com/voonhous/crforge.git HEAD failed with "Could not resolve host: github.com" (exit 128). No remote clone or package installation was performed.
+- BLOCKED: actual Windows provisioning requires an authorized Windows machine with network access and separately approved local simulator data. No model file fetched, inference acceptance test, game access, live integration, build, or release. The added tests are CLI planning/safety tests, not simulator execution.
