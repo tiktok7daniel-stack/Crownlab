@@ -30,3 +30,6 @@ README documents launcher Crownlab.exe and historical sidebar. Baseline source b
 | GitHub permissions | owner checks private access and job token policy | HTTP status and run link / A4 |
 
 Support tool get-install-report.ps1 -InstallRoot <path> emits only allowlisted metadata and presence flags. Actual log path may be reported by launcher or CF_STARTUP_STATUS; review locally and share only redacted excerpts. Never share settings, account data, tokens, private keys or raw environment.
+
+## Optional backup utility
+Use backup-selected-settings.ps1 with -RelativeFile crownlab_window.json or an explicitly selected settings/<id>.json and -Destination <new local directory>. Default is preview. Only use -Execute after closing the application and verifying the destination parent is owner-only and not cloud-synced; interactive confirmation is enabled. Selected JSON may contain sensitive local settings. The tool does not read or print contents, upload, overwrite, change permissions or restore. It is not a full data-tree backup. Preserve other files manually using the reviewed process above. Tool not executed on Windows.
