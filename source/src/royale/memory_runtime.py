@@ -125,15 +125,17 @@ class MemoryRuntime:
                     raise ValueError("Memory world is finalized; waiting for a new battle")
                 if fine_clock.now() - started > .65:
                     raise ValueError("Memory read is stale; using screen/ADB")
+                received = fine_clock.now()
                 with self.session.lock:
                     if stop.is_set() or self.session.generation != generation:
                         break
-                    self.latest = dict(state=parsed, received=started, generation=generation,
+                    self.latest = dict(state=parsed, received=received, generation=generation,
                                        device=str(context), timestamp=time.time())
                 self._status(generation, status="observing", reason="Read-only; screen model input remains screen-derived",
                              version=reader.game_version, pid=reader.pid, timestamp=time.time())
                 stop.wait(.1)
         except (ImportError, OSError, ValueError, RuntimeError, KeyError, TypeError, subprocess.SubprocessError) as error:
+            self.latest = None
             self._status(generation, status="fallback", reason=str(error)[:400])
         finally:
             if reader is not None:
