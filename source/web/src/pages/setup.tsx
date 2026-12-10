@@ -56,7 +56,7 @@ export default function Setup({ go }: PageProps) {
       </div>
       <Suspense fallback={<Loading rows={5} />}>
         {tab === "setup" && <Checks go={go} />}
-        {tab === "settings" && <Settings />}
+        {tab === "settings" && <Settings embedded />}
         {tab === "device" && <Device />}
       </Suspense>
     </div>
