@@ -17,3 +17,6 @@ Agent 01 supplies exact integrated source SHA, CI run, reviewed Windows lock and
 - Record each check with exact SHA, OS, installer hash, command, exit result, sanitized evidence link and responsible agent. Fail closed if data missing or high defects open. No automatic application, stable publication or merging without owner approval.
 
 References: https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool ; https://docs.github.com/en/rest/releases/releases ; source/src/royale/release_trust.py, signed_setup_download.py, update_transaction.py; QA handoff 9604aaf.
+
+## Phase III lab and diagnostics
+Use PHASE3-ACCEPTANCE-LAB.md for W01–W11, disposable Windows VM and explicit staged-install command. Use DIAGNOSTICS-RECOVERY.md and diagnose-crownlab.ps1 for read-only triage; use PRIVATE-REVIEW-DELIVERY.md for artifact-free private review. Stage mode checks identity and manifest hash but is not normal install, complete tree integrity, real launch, migration, signed update or rollback. Agent 03 must independently verify these on exact integrated commit. All actual installer/update scenarios remain NOT TESTED.

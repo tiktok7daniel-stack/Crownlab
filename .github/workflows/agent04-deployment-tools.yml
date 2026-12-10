@@ -41,3 +41,13 @@ jobs:
         shell: pwsh
         run: |
           & ./source/scripts/deployment/test-deployment-tools.ps1
+
+      - name: Phase III Windows PowerShell 5.1 fixture suite
+        shell: powershell
+        run: |
+          & ./source/scripts/deployment/test-phase3.ps1
+      - name: Phase III PowerShell 7 fixture suite
+        if: always()
+        shell: pwsh
+        run: |
+          & ./source/scripts/deployment/test-phase3.ps1

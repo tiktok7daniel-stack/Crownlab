@@ -29,3 +29,6 @@ Acceptance requires approved exact Windows build, reviewed lock, signed candidat
 
 ## Phase 2 actual Windows CI
 https://github.com/tiktok7daniel-stack/Crownlab/actions/runs/48547735509 — Windows Server 2022, exact tested commit 5416d184266347c889c098ebdbc0b52e49dedb2c. Windows PowerShell 5.1.20348.5773: 17 passed, 0 failed. PowerShell 7.6.10: 17 passed, 0 failed. Both job steps and overall run SUCCESS. Tests are synthetic and isolated; no desktop Windows 11, production certificate, real installer, MuMu, or actual migration tested. Preflight intentionally returned unknown for unverified prerequisites. Details in docs/deployment/PHASE2-TEST-EVIDENCE.md.
+
+## Phase III — prepared delivery and recovery
+Added review-delivery.ps1 (local plan, owner-approved private draft upload/download), diagnose-crownlab.ps1 (redacted read-only diagnostic), invoke-stage-acceptance.ps1 (explicit disposable VM stage mode), and test-phase3.ps1. See docs/deployment/PRIVATE-REVIEW-DELIVERY.md, DIAGNOSTICS-RECOVERY.md and PHASE3-ACCEPTANCE-LAB.md. Core d8b51c61a28e6f58e5f072f030ce88c5c36819f3 was inspected; runtime lock absent at that snapshot. No new installer verified, no tag/draft created, no production release. Windows fixture CI requested by branch push; outcome pending evidence. Full installation/update/recovery acceptance remains BLOCKED.
