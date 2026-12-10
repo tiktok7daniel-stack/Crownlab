@@ -145,4 +145,21 @@ class FaultRecovery(unittest.TestCase):
         with self.assertRaises(RuntimeError): apply()
         # This is not a proof that a source-based installed app sets sys.frozen.
         
+    def test_legacy_packaged_http_route_must_not_dispatch_legacy_apply(self):
+        # The route's __file__ points into a synthetic installed tree without .git.
+        # Substitute a harmless fake updater; never call the real network/archive routine.
+        called=[]
+        fake=SimpleNamespace(apply=lambda: (called.append(True) or {"changed":0}))
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            source=root/"app/src/gui_server/gui_server.py"
+            source.parent.mkdir(parents=True)
+            (root/"PACKAGE.json").write_text('{"distribution_build":"fresh-source","source":null,"auto_apply":false}')
+            route=extract_function(SOURCE/"src/gui_server/gui_server.py","api_update_apply",
+                globals_={"Path":Path,"__file__":str(source),"jsonify":lambda obj:obj})
+            with patch.dict(sys.modules,{"updater":fake}):
+                answer=route()
+            self.assertEqual(called,[], "Packaged HTTP endpoint dispatched legacy updater")
+            self.assertIs(answer.get("ok"),False)
+
 if __name__=="__main__":unittest.main()
