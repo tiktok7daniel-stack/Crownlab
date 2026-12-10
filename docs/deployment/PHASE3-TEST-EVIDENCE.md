@@ -1,0 +1,3 @@
+# Phase III Windows CI evidence
+
+Initial run [48553512805](https://github.com/tiktok7daniel-stack/Crownlab/actions/runs/48553512805), job 149176476685, exact commit f3eacab99deefdffbe69ebdd93b8c6364b62bb17: existing suites 17/17 each shell; Phase III 11 passed / 7 failed each shell. Raw log reports missing mandatory delivery parameters and property binding errors. Test harness used reserved automatic PowerShell variable $args in nested scriptblocks; rename to $deliveryArgs and rerun. No assertion weakened. Diagnosis and stage preview/VM confirmation/WhatIf passed. Added synthetic CLI positive/negative delivery tests; these never contact GitHub. No real candidate transfer or installer execution in CI.

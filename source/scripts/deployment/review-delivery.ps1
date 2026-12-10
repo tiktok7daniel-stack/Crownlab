@@ -8,6 +8,7 @@ param(
     [Parameter(Mandatory)][string]$Directory,
     [Parameter(Mandatory)][string]$InstallerSha256,
     [Parameter(Mandatory)][string]$ManifestSha256,
+    [string]$GhExe,
     [switch]$OwnerApproved
 )
 $ErrorActionPreference='Stop'
@@ -20,7 +21,8 @@ if($Mode -eq 'Plan'){
     return
 }
 if(!$OwnerApproved){throw 'Explicit owner approval required for remote delivery'}
-$gh=(Get-Command gh.exe -CommandType Application -ErrorAction Stop).Source
+if(!$GhExe){$GhExe=(Get-Command gh.exe -CommandType Application -ErrorAction Stop).Source}
+$gh=(Get-DeploymentItem $GhExe).FullName
 function Invoke-Gh([string[]]$Arguments){
     # Never echo authentication headers, tokens, or remote error bodies.
     $out=& $gh @Arguments 2>$null
@@ -44,6 +46,8 @@ function Verify-Draft{
 Verify-RemoteTag
 if($Mode -eq 'Upload'){
     if(!$PSCmdlet.ShouldProcess($Tag,'Create new private draft prerelease and upload two reviewed assets')){return}
+    $existing=Invoke-Gh @('api','--hostname','github.com','--paginate',('repos/'+$repo+'/releases'),'--jq','.[] | .tag_name')
+    if(@($existing -split '\r?\n' | Where-Object {$_ -ceq $Tag}).Count){throw 'Release already exists; preserve it and use a separately approved unique tag'}
     $dir=(Get-DeploymentItem $Directory $true).FullName
     # Revalidate after confirmation. No --clobber, no edit, no publish.
     $null=Assert-ReviewFiles $dir $Commit $Version $InstallerSha256 $ManifestSha256

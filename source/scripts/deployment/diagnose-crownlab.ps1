@@ -62,7 +62,7 @@ if($active){
         $processRead=$true
         $launcherPaths=@((Join-Path $root 'Crownlab.exe'),(Join-Path $active 'Crownlab.exe'))
         $pyPaths=@((Join-Path $root 'runtime\python\python.exe'),(Join-Path $active 'runtime\python\python.exe'),(Join-Path $active 'runtime\python\pythonw.exe'))
-        $visible=@($processRows|Where-Object {$_.ExecutablePath -and $_.ExecutablePath -in $launcherPaths+$pyPaths})
+        $visible=@($processRows|Where-Object {$_.ExecutablePath -and $_.ExecutablePath -in ($launcherPaths+$pyPaths)})
         $unknown=@($processRows|Where-Object {!$_.ExecutablePath})
         if($visible.Count){Row 'SupervisorProcess' 'OBSERVED' 'Matching executable exists; role and readiness not proved.'}
         elseif($unknown.Count){Row 'SupervisorProcess' 'UNKNOWN' 'Some process paths inaccessible; inspect locally.'}
@@ -76,7 +76,7 @@ if($StartupStatus -and $root){
         if(!$s.FullName.StartsWith($base,[StringComparison]::OrdinalIgnoreCase) -or $s.Name -cnotmatch '^crownlab-health-[0-9a-f]{64}\.json$'){throw 'Unapproved status path'}
         $j=Read-DeploymentJson $s.FullName 65536
         if($j.error){Row 'Startup' 'FAIL' 'Child reported failure; inspect local logs without sharing raw content.'}
-        elseif($j.ready -is [bool] -and $j.ready -and $j.pid -is [int] -and $processRead -and $active -and @($processRows|Where-Object {$_.ProcessId -eq $j.pid -and $_.ExecutablePath -in $pyPaths}).Count -eq 1){Row 'Startup' 'OBSERVED' 'Marker and process match; actual GUI still requires visual confirmation.'}
+        elseif($j.ready -is [bool] -and $j.ready -and ($j.pid -is [int] -or $j.pid -is [long]) -and $j.pid -gt 0 -and $processRead -and $active -and @($processRows|Where-Object {$_.ProcessId -eq $j.pid -and $_.ExecutablePath -in $pyPaths}).Count -eq 1){Row 'Startup' 'OBSERVED' 'Marker and process match; actual GUI still requires visual confirmation.'}
         else{Row 'Startup' 'UNKNOWN' 'Marker does not establish current readiness.'}
     }catch{Row 'Startup' 'UNKNOWN' 'Startup marker unavailable or unsafe.'}
 }else{Row 'Startup' 'UNKNOWN' 'Transient startup marker not supplied; absence is not a failure.'}

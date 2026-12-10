@@ -43,32 +43,119 @@ try{
     WriteJson $manifest @{schema=1;commit=$commit;version=$version;files=@(@{path='fixture';size=1;sha256=('a'*64)})}
     $h=(Get-FileHash -LiteralPath $setup).Hash
     $mh=(Get-FileHash -LiteralPath $manifest).Hash
-    $args=@{Tag=$tag;Commit=$commit;Version=$version;Directory=$candidate;InstallerSha256=$h;ManifestSha256=$mh}
+    $deliveryArgs=@{Tag=$tag;Commit=$commit;Version=$version;Directory=$candidate;InstallerSha256=$h;ManifestSha256=$mh}
     $delivery=ScriptPath 'review-delivery.ps1'
     $diagnose=ScriptPath 'diagnose-crownlab.ps1'
     $stage=ScriptPath 'invoke-stage-acceptance.ps1'
     Case 'delivery plan local only' {
-        $v=& $delivery @args
+        $v=& $delivery @deliveryArgs
         Assert ($v.HashesVerified -and !$v.RemoteVerified -and !$v.Published -and !$v.Executed) 'Plan false success'
     }
     Case 'review tag binds target commit' {
-        $bad=$args.Clone();$bad.Tag='review-8.1.0-aaaaaaaaaaaa-fixture'
+        $bad=$deliveryArgs.Clone();$bad.Tag='review-8.1.0-aaaaaaaaaaaa-fixture'
         Reject {& $delivery @bad} 'Review tag'
     }
     Case 'delivery wrong installer hash rejected' {
-        $bad=$args.Clone();$bad.InstallerSha256='0'*64
+        $bad=$deliveryArgs.Clone();$bad.InstallerSha256='0'*64
         Reject {& $delivery @bad} 'Installer SHA-256 mismatch'
     }
     Case 'delivery wrong manifest hash rejected' {
-        $bad=$args.Clone();$bad.ManifestSha256='0'*64
+        $bad=$deliveryArgs.Clone();$bad.ManifestSha256='0'*64
         Reject {& $delivery @bad} 'Manifest SHA-256 mismatch'
     }
     Case 'manifest identity mismatch rejected even with matching hash' {
-        $bad=$args.Clone();$bad.Commit='a'*40;$bad.Tag='review-8.1.0-aaaaaaaaaaaa-fixture'
+        $bad=$deliveryArgs.Clone();$bad.Commit='a'*40;$bad.Tag='review-8.1.0-aaaaaaaaaaaa-fixture'
         Reject {& $delivery @bad} 'Manifest identity'
     }
-    Case 'upload requires owner approval before network' {Reject {& $delivery @args -Mode Upload -Confirm:$false} 'Explicit owner approval'}
-    Case 'download requires owner approval before network' {Reject {& $delivery @args -Mode Download -Confirm:$false} 'Explicit owner approval'}
+    Case 'upload requires owner approval before network' {Reject {& $delivery @deliveryArgs -Mode Upload -Confirm:$false} 'Explicit owner approval'}
+    Case 'download requires owner approval before network' {Reject {& $delivery @deliveryArgs -Mode Download -Confirm:$false} 'Explicit owner approval'}
+    # Synthetic gh.exe: validates flags and copies only fixture files; no network.
+    $ghFixture=Join-Path $root 'gh.exe'
+    $ghSource=Join-Path $root 'gh-fixture.cs'
+    $ghCode=@'
+using System;
+using System.IO;
+using System.Linq;
+public class FixtureGh {
+  public static int Main(string[] a) {
+    string repo="tiktok7daniel-stack/Crownlab";
+    string tag="review-8.1.0-0123456789ab-fixture";
+    string sha="0123456789abcdef0123456789abcdef01234567";
+    string mode=Environment.GetEnvironmentVariable("CROWNLAB_QA_GH_MODE")??"ok";
+    string fixture=Environment.GetEnvironmentVariable("CROWNLAB_QA_GH_SOURCE");
+    if(a.Length==0) return 7;
+    if(a[0]=="api") {
+      if(a.Contains("repos/"+repo)) {
+        Console.WriteLine("{\"private\":"+(mode=="public"?"false":"true")+",\"full_name\":\""+repo+"\"}"); return 0;
+      }
+      if(a.Contains("repos/"+repo+"/git/ref/tags/"+tag)) {
+        Console.WriteLine("{\"ref\":\"refs/tags/"+tag+"\",\"object\":{\"type\":\"commit\",\"sha\":\""+(mode=="wrongtag"?new string('b',40):sha)+"\"}}");return 0;
+      }
+      if(a.Contains("repos/"+repo+"/releases")) {
+        if(mode=="existing") Console.WriteLine(tag);
+        return 0;
+      }
+    }
+    if(a.Length>1 && a[0]=="release" && a[1]=="create") {
+      if(!a.Contains("--draft") || !a.Contains("--prerelease") || !a.Contains("--verify-tag") || a.Contains("--clobber") || !a.Contains(tag)) return 8;
+      if(mode=="createfail") return 9;
+      return 0;
+    }
+    if(a.Length>1 && a[0]=="release" && a[1]=="view") {
+      Console.WriteLine("{\"tagName\":\""+tag+"\",\"isDraft\":"+(mode=="published"?"false":"true")+",\"isPrerelease\":true,\"assets\":[{\"name\":\"Crownlab-Setup.exe\"},{\"name\":\"BUILD-MANIFEST.json\"}]}");return 0;
+    }
+    if(a.Length>1 && a[0]=="release" && a[1]=="download") {
+      if(a.Contains("--clobber") || !a.Contains("--pattern") || !a.Contains("--dir")) return 10;
+      string dir=a[Array.IndexOf(a,"--dir")+1];
+      File.Copy(Path.Combine(fixture,"Crownlab-Setup.exe"),Path.Combine(dir,"Crownlab-Setup.exe"));
+      File.Copy(Path.Combine(fixture,"BUILD-MANIFEST.json"),Path.Combine(dir,"BUILD-MANIFEST.json"));
+      if(mode=="tampered") File.AppendAllText(Path.Combine(dir,"Crownlab-Setup.exe"),"changed");
+      return 0;
+    }
+    return 11;
+  }
+}
+'@
+    [IO.File]::WriteAllText($ghSource,$ghCode)
+    & $csc /nologo /target:exe "/out:$ghFixture" $ghSource
+    if($LASTEXITCODE -ne 0){throw 'Synthetic CLI compiler failed'}
+    $env:CROWNLAB_QA_GH_SOURCE=$candidate
+    $remote=$deliveryArgs.Clone();$remote.GhExe=$ghFixture
+    Case 'mock upload requires private matching tag and draft flags' {
+        $env:CROWNLAB_QA_GH_MODE='ok'
+        $v=& $delivery @remote -Mode Upload -OwnerApproved -Confirm:$false
+        Assert ($v.DraftVerified -and !$v.Published -and !$v.DownloadVerified) 'Invalid upload result'
+    }
+    Case 'mock rejects public repository' {
+        $env:CROWNLAB_QA_GH_MODE='public'
+        Reject {& $delivery @remote -Mode Upload -OwnerApproved -Confirm:$false} 'Expected exact private repository'
+    }
+    Case 'mock rejects wrong tag commit' {
+        $env:CROWNLAB_QA_GH_MODE='wrongtag'
+        Reject {& $delivery @remote -Mode Upload -OwnerApproved -Confirm:$false} 'Remote lightweight review tag'
+    }
+    Case 'mock refuses existing release' {
+        $env:CROWNLAB_QA_GH_MODE='existing'
+        Reject {& $delivery @remote -Mode Upload -OwnerApproved -Confirm:$false} 'Release already exists'
+    }
+    Case 'mock download rejects published release' {
+        $env:CROWNLAB_QA_GH_MODE='published'
+        $download=$remote.Clone();$download.Directory=Join-Path $root 'published'
+        Reject {& $delivery @download -Mode Download -OwnerApproved -Confirm:$false} 'Expected private draft'
+        Assert (!(Test-Path -LiteralPath $download.Directory)) 'Published release downloaded'
+    }
+    Case 'mock download rechecks both hashes' {
+        $env:CROWNLAB_QA_GH_MODE='ok'
+        $download=$remote.Clone();$download.Directory=Join-Path $root 'downloaded'
+        $v=& $delivery @download -Mode Download -OwnerApproved -Confirm:$false
+        Assert ($v.HashesVerified -and !$v.Executed -and !$v.Published) 'Download not verified'
+    }
+    Case 'mock download rejects tampered bytes' {
+        $env:CROWNLAB_QA_GH_MODE='tampered'
+        $download=$remote.Clone();$download.Directory=Join-Path $root 'tampered'
+        Reject {& $delivery @download -Mode Download -OwnerApproved -Confirm:$false} 'Installer SHA-256 mismatch'
+    }
+    Remove-Item Env:CROWNLAB_QA_GH_SOURCE,Env:CROWNLAB_QA_GH_MODE -ErrorAction SilentlyContinue
     $stageArgs=@{CandidateDirectory=$candidate;LabParent=$root;Commit=$commit;Version=$version;InstallerSha256=$h;ManifestSha256=$mh;ReviewUnsigned=$true}
     Case 'stage plan verifies unsigned fixture but never launches' {
         $v=& $stage @stageArgs
