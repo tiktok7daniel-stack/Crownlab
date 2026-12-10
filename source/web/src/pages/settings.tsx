@@ -26,6 +26,26 @@ function PowerSettings() {
   </Section>
 }
 
+export function PlayingOptions() {
+  return (<Section title="Playing" id="settings-playing" description="Unavailable options are clearly marked; no inactive controls pretend to change session behavior.">
+        <Panel className="gap-0 divide-y divide-border">
+          {[["Switch mode to match the deck", "Not connected to session logic."], ["Auto-replay challenge", "Not available in this build."], ["Remember my last limits", "Not connected to session limits."]].map(([label, detail]) =>
+            <div key={label} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+              <div><p className="text-[13.5px] font-medium">{label}</p><p className="text-[12.5px] text-muted-foreground">{detail}</p></div>
+              <Pill tone="idle">Unavailable</Pill>
+            </div>)}
+        </Panel>
+      </Section>)
+}
+
+export function HotkeyOptions() {
+  return (<Section title="Hotkeys" id="settings-hotkeys">
+        <Panel className="gap-2.5">
+          {KEYS.map(([k, v]) => <div key={k} className="flex flex-wrap items-center gap-3 text-[13px]"><Keyboard className="size-4 text-muted-foreground" /><kbd className="min-w-24 rounded border bg-muted px-2 py-0.5 text-center text-[12px] font-medium">{k}</kbd><span className="text-muted-foreground">{v}</span></div>)}
+        </Panel>
+      </Section>)
+}
+
 export default function Settings({ embedded = false }: Partial<PageProps> & { embedded?: boolean } = {}) {
   const { app, state, refresh } = useApp()
   const windowState = useWindowState()
@@ -102,20 +122,8 @@ export default function Settings({ embedded = false }: Partial<PageProps> & { em
       <Section title="Display performance" id="settings-performance"><FrameDiagnostics /></Section>
       {app && <PowerSettings />}
       <Section title="Notifications" id="settings-notifications"><Panel className="gap-3"><div className="flex items-center justify-between gap-3"><div><p className="font-medium">Notice when a session ends</p><p className="text-sm text-muted-foreground">Show a local notification. Errors and critical notices stay enabled.</p></div><button type="button" className="crown-switch" role="switch" aria-label="Notice when a session ends" aria-checked={sessionNotice} onClick={() => { const next = !sessionNotice; setSessionNotice(next); applyPreference("cf-session-notice", next ? "1" : "0") }}><span aria-hidden /></button></div><div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">Notifications stay on this device.</p><Button variant="outline" size="sm" onClick={() => toast.message("Crownlab notification test", { description: "Local notifications are working in this window." })}>Test notification</Button></div></Panel></Section>
-      <Section title="Playing" id="settings-playing" description="Unavailable options are clearly marked; no inactive controls pretend to change session behavior.">
-        <Panel className="gap-0 divide-y divide-border">
-          {[["Switch mode to match the deck", "Not connected to session logic."], ["Auto-replay challenge", "Not available in this build."], ["Remember my last limits", "Not connected to session limits."]].map(([label, detail]) =>
-            <div key={label} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-              <div><p className="text-[13.5px] font-medium">{label}</p><p className="text-[12.5px] text-muted-foreground">{detail}</p></div>
-              <Pill tone="idle">Unavailable</Pill>
-            </div>)}
-        </Panel>
-      </Section>
-      <Section title="Hotkeys" id="settings-hotkeys">
-        <Panel className="gap-2.5">
-          {KEYS.map(([k, v]) => <div key={k} className="flex flex-wrap items-center gap-3 text-[13px]"><Keyboard className="size-4 text-muted-foreground" /><kbd className="min-w-24 rounded border bg-muted px-2 py-0.5 text-center text-[12px] font-medium">{k}</kbd><span className="text-muted-foreground">{v}</span></div>)}
-        </Panel>
-      </Section>
+      <PlayingOptions />
+      <HotkeyOptions />
       <Section title="Updates & component versions" id="settings-updates" description="Statuses: Available, Compatible, Verified, Unsupported, Update required, Not tested.">
         <Versions />
       </Section>

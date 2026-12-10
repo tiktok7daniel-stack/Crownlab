@@ -10,6 +10,7 @@ export type EmulatorCopy = {
   royale: boolean; game_open: boolean; ok: boolean
   game_package_status?: "installed" | "missing" | "unknown"
   game_version?: string | null; game_version_code?: number | null; game_updated?: string | null
+  game_last_exit?: { reason: string; time: string; code: number } | null; game_foreground?: boolean | null
   ram_mb?: number | null; abi?: string | null
 }
 
