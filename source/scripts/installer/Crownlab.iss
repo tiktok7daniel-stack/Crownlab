@@ -25,6 +25,10 @@ DefaultDirName={localappdata}\Programs\Crownlab
 DefaultGroupName=Crownlab
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
+Uninstallable=not IsUpdateStage
+CreateUninstallRegKey=not IsUpdateStage
+UsePreviousAppDir=no
+UsePreviousGroup=no
 OutputDir={#OutputDir}
 OutputBaseFilename=Crownlab-Setup
 Compression=lzma2
@@ -45,13 +49,18 @@ Source: "{#StageDir}\runtime\python\*"; DestDir: "{app}\runtime\python"; Exclude
 Source: "{#StageDir}\LICENSES\*"; DestDir: "{app}\LICENSES"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\{#ShortcutName}"; Filename: "{app}\Crownlab.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Crownlab.exe"; IconIndex: 0
-Name: "{userdesktop}\{#ShortcutName}"; Filename: "{app}\Crownlab.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Crownlab.exe"; IconIndex: 0
+Name: "{autoprograms}\{#ShortcutName}"; Filename: "{app}\Crownlab.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Crownlab.exe"; IconIndex: 0; Check: not IsUpdateStage
+Name: "{userdesktop}\{#ShortcutName}"; Filename: "{app}\Crownlab.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Crownlab.exe"; IconIndex: 0; Check: not IsUpdateStage
 
 [Run]
-Filename: "{app}\Crownlab.exe"; Description: "Launch Crownlab"; Flags: nowait postinstall skipifsilent unchecked
+Filename: "{app}\Crownlab.exe"; Description: "Launch Crownlab"; Flags: nowait postinstall skipifsilent unchecked; Check: not IsUpdateStage
 
 [Code]
+function IsUpdateStage: Boolean;
+begin
+  Result := ExpandConstant('{param:CROWNLABSTAGE|0}') = '1';
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Existing: TFindRec;

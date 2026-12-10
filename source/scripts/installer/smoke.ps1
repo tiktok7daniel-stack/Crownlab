@@ -73,3 +73,22 @@ if ([IO.File]::ReadAllText($sentinel) -cne 'preserve' -or [IO.File]::ReadAllText
 }
 Write-Host 'PASS: installer compilation, synthetic installation, file verification and overwrite refusal.'
 Write-Host 'Fixture only; do not publish or run the placeholder executable. Real runtime and update are not tested.'
+
+# Update staging must install into a fresh side-by-side directory without shortcuts or uninstaller.
+$side = Join-Path $root 'side-by-side'
+$stageArgs = @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-','/CROWNLABSTAGE=1',('/DIR="' + $side + '"'))
+$proc = Start-Process -FilePath $setup -ArgumentList $stageArgs -PassThru -Wait
+if ($proc.ExitCode -ne 0) { throw "Stage-only installation failed: $($proc.ExitCode)" }
+foreach ($relative in $files.Keys) {
+    $path = Join-Path $side $relative
+    if (!(Test-Path -LiteralPath $path -PathType Leaf) -or [IO.File]::ReadAllText($path) -cne $files[$relative]) {
+        throw "Stage-only payload mismatch: $relative"
+    }
+}
+if ((Test-Path -LiteralPath $desktop) -or (Test-Path -LiteralPath $startMenu) -or @(Get-ChildItem -LiteralPath $side -Filter 'unins*').Count) {
+    throw 'Stage-only install changed shortcuts or generated uninstall files'
+}
+if ([IO.File]::ReadAllText($sentinel) -cne 'preserve' -or [IO.File]::ReadAllText($launcher) -cne 'existing launcher') {
+    throw 'Stage-only install damaged the old package'
+}
+Write-Host 'PASS: stage-only install preserved the existing package and created no shortcuts or uninstaller.'

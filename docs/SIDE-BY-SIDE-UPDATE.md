@@ -1,0 +1,5 @@
+# Side-by-side update transaction review
+
+The installer now has a stage-only mode (/CROWNLABSTAGE=1) intended to create a fresh candidate without uninstall registration or shortcuts. Windows smoke coverage checks the original files remain intact. The transaction core validates the installed/target release, stages a unique candidate, records a journal, and commits an atomic pointer only after a supplied health check succeeds. Failed or interrupted transactions keep the old pointer and preserve the candidate for diagnosis.
+
+These changes are intentionally not activated in the installed application. The stable launcher must consume the pointer, acquire an exclusive app/update lock, and validate actual startup readiness before automatic application can be enabled. Existing signed download logic authenticates the installer before it is staged; production wiring and Windows end-to-end testing are still required. Do not publish the review installer as stable, and do not claim auto_apply=true. A candidate signed by the owner and a private GitHub authentication mechanism are required.
