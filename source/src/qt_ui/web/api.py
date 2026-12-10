@@ -629,7 +629,14 @@ def session_replays():
         if folder.is_dir():
             actions = action_lifecycle(folder)
             if actions or (folder / 'capture.jsonl').is_file():
-                rows.append(dict(name=folder.name, actions=actions, folder=str(folder)))
+                memory_file = folder / 'memory_states.jsonl'
+                try:
+                    with memory_file.open('r', encoding='utf-8') as stream:
+                        memory_samples = sum(1 for _, _line in zip(range(50000), stream))
+                except OSError:
+                    memory_samples = 0
+                rows.append(dict(name=folder.name, actions=actions, folder=str(folder),
+                                 memory_samples=memory_samples))
     return rows
 
 

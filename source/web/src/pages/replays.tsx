@@ -12,7 +12,7 @@ type Replays = { patterns: Pattern[]; cases: string[]; folder: string }
 export default function Replays() {
   const { data, error, loading, reload } = useCall<Replays>("replays")
   const [saving, setSaving] = useState("")
-  const sessions = useCall<{ name: string; folder: string; actions: { action_id: string; lifecycle: string; card: string; frame: number; model: string; why: string; evidence?: unknown }[] }[]>("session_replays")
+  const sessions = useCall<{ name: string; folder: string; memory_samples: number; actions: { action_id: string; lifecycle: string; card: string; frame: number; model: string; why: string; evidence?: unknown }[] }[]>("session_replays")
   return (
     <div className="space-y-6">
       <PageHeader title="Replays" description="Problems that come back across sessions. Turn one into a test case: it is saved for review; the app never changes itself." />
@@ -22,6 +22,7 @@ export default function Replays() {
       {sessions.data?.map(s => <Panel key={s.name} className="gap-2">
         <div className="text-sm font-semibold">{s.name}</div>
         <p className="break-all text-xs text-muted-foreground">{s.folder}</p>
+        <p className="text-xs text-muted-foreground">{s.memory_samples ? `${s.memory_samples} selected-device memory observations` : "No validated memory observations; capture uses the screen."}</p>
         {s.actions.length === 0 && <p className="text-xs">Capture-only session; no control actions.</p>}
         {s.actions.slice(-40).map((a, i) => <div key={`${a.action_id}-${i}`} className="break-all border-t pt-2 font-mono text-xs">
           {a.lifecycle} · {a.card} · {a.model} · frame {a.frame} · {a.action_id}
