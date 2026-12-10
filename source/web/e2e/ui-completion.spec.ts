@@ -1,4 +1,7 @@
 import { test, expect } from "@playwright/test"
+import { installReviewFixtures } from "./ui-review-fixtures"
+
+test.beforeEach(async ({ page }) => { await installReviewFixtures(page) })
 
 // Browser/offline acceptance only. Never treat these results as a real MuMu or Qt test.
 test("Setup shows all eight checks and disables unavailable desktop actions", async ({ page }, testInfo) => {
@@ -9,7 +12,7 @@ test("Setup shows all eight checks and disables unavailable desktop actions", as
   await expect(steps.getByRole("button")).toHaveCount(8)
   await expect(page.getByRole("button", { name: "Set up everything" })).toBeDisabled()
   await expect(page.getByRole("button", { name: "Locate MuMu" })).toBeDisabled()
-  await expect(page.getByRole("button", { name: "Load MuMu" })).toBeDisabled()
+  await expect(page.getByRole("button", { name: "Load MuMu", exact: true })).toBeDisabled()
   await steps.getByRole("button", { name: /Dedicated emulator/i }).click()
   await expect(page.getByRole("button", { name: "Refresh devices" })).toBeDisabled()
   await steps.getByRole("button", { name: /Display and root/i }).click()
