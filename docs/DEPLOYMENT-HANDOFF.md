@@ -14,3 +14,5 @@ Checklist: [x] baseline and source CI evidence; [x] requirements draft and tools
 
 ## Phase 2 coordination
 Agent 04 Windows workflow .github/workflows/agent04-deployment-tools.yml is branch-scoped, contents: read, no artifact upload, no release/signing/build/backend changes. Uses exact SHA sparse checkout and isolated synthetic fixture tests on Windows Server 2022 PowerShell 5.1 and 7. Agent 01 should consume run links in handoff, not duplicate suite. This checks tools, not desktop Windows 11/MuMu or real installer compatibility. Agent 03 report read at 9604aaf; retain QA-001–007 and independent acceptance gate; Agent 02 handoff read at 4ce7727. See phase 2 acceptance runbook for gates and exact signature order.
+
+Final CI evidence: https://github.com/tiktok7daniel-stack/Crownlab/actions/runs/48547735509 completed success, 17/17 in each PowerShell version. Tested SHA 5416d184266347c889c098ebdbc0b52e49dedb2c. Agent 01 can review this link and reuse suite; coordination via branch documentation, no acknowledgement from other agents claimed. Owner actions and remaining gates in RELEASE-BLOCKERS and deployment/INSTALLER-ACCEPTANCE. No release approval.
