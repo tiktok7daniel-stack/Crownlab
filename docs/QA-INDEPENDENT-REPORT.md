@@ -30,3 +30,12 @@ Baseline: `865b34d340de5b1e2cb3b7c1f1d6d5542e8dd0bb`, Core branch `codex/github-
 See QA-BUG-REGISTER.md, QA-SECURITY-REVIEW.md, QA-INTEGRATION-HANDOFF.md and source/scripts/qa/README.md. This is an initial scoped audit, not a claim of exhaustive repository review.
 
 Local evidence is recorded in QA-TEST-EVIDENCE.md. The TypeScript file and harness matched their Git blob IDs. Python product functions were manually copied from the baseline into minimal isolated modules; the test file and verifier/unit test files matched their Git blob IDs. Neither these results nor the existing CI constitute actual Windows/Qt/MuMu acceptance.
+
+## Phase II — pinned review and independent rerun
+
+- Core: 865b34d340de5b1e2cb3b7c1f1d6d5542e8dd0bb (unchanged); UI: 4ce7727671559b1c90139b37827c114351298438; Deployment: ba24a7c180224adf2c213fab2bcc1d9d2e9fa891; previous QA: 9604aaf99b75f8781bb4968b9bb21575b0b05825.
+- Compare to Core baseline: UI 12 commits / 10 changed paths, Deployment 15 commits / 9 paths, prior QA 2 commits / 11 paths. No pairwise changed-path intersections at these snapshots. Actual merge and semantic integration NOT TESTED; no merge performed.
+- UI bridge.ts and use-job.ts blob IDs match baseline. QA-001 through QA-004 reproduced again on prior local fixtures; QA-005 remains open, QA-006 reachability and QA-007 runtime overlap unresolved. No closure without evidence.
+- Phase II examined settings merge/save, deck persistence, startup relay, supervisor/update transaction, MuMu display validation, UI storage and all four deployment scripts. Additional eight Python and five Node cases executed locally: 6 PASS, 7 FAIL (including Python errors). Four old failed cases remain open. See QA-TEST-EVIDENCE.md.
+- QA-013 static FAIL: deployment verifier source malformed. PowerShell parser/runtime NOT TESTED. The new central runner and PowerShell harness are supplied, not executed on a full integrated checkout.
+- Review remains PARTIAL; installed candidate, Windows/MuMu, signing, resolved dependency scan, performance and full integration BLOCKED/NOT TESTED. Release BLOCKED. See QA-PHASE2-DEPLOYMENT-REVIEW.md and QA-PHASE2-ACCEPTANCE.md.

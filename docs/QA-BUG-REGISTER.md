@@ -25,3 +25,27 @@ Severity is provisional until the exact candidate is retested.
 No product fix made by QA. No tests marked PASS without recorded execution.
 
 Executed isolated evidence: QA-001 returned pending instead of rejected; QA-002 threw from the signal callback; QA-003 dispatched the harmless action; QA-004 accepted all three reserved aliases. See QA-TEST-EVIDENCE.md.
+
+## Phase II additions — original findings retained
+
+| ID | Owner | Severity | Status | File / location |
+|---|---|---|---|---|
+| QA-008 | Agent 01 | HIGH | OPEN; isolated reproduction | source/src/settings.py:262-275 _merge/_read |
+| QA-009 | Agent 01 | HIGH | OPEN; isolated reproduction | source/src/royale/deck_library.py:183-190 _load |
+| QA-010 | Agent 01 | HIGH | OPEN; isolated reproduction | source/src/qt_ui/store.py:204-212 save_blocking |
+| QA-011 | Agent 01 | LOW | OPEN; isolated reproduction | source/src/startup_status.py:73-88 relay_window_status |
+| QA-012 | Agent 01 | MEDIUM | OPEN; isolated reproduction | source/src/royale/update_transaction.py:55-63 metadata |
+| QA-013 | Agent 04 | HIGH | OPEN; static source failure | source/scripts/deployment/verify-installer.ps1:3,18-31 |
+| QA-014 | Agent 02 | HIGH | OPEN; exact TypeScript source reproduction | source/web/src/lib/deck-workspace.ts:36-39 readDeckValue; deck-builder.tsx:28-43; play.tsx:49-64 |
+
+### New reproduction / repair contracts
+
+- QA-008: valid nonempty JSON array passed into _merge produces AttributeError, because shape is not checked. Validate object before merging, preserve defaults, report invalid settings and avoid silent destruction of the original. Test test_phase2_core.py::test_settings_non_object_recovers.
+- QA-009: deck store containing JSON [] crashes _load on .get; malformed object field types also need validation. Validate top-level and nested fields, retain the original invalid file for repair; never overwrite it silently. Test test_deck_storage_non_object_recovers.
+- QA-010: fake API returns {ok:false,error:"offline"} for both blocking POSTs. Store nonetheless sets _saved_APP and _saved_S to the new values and clears dirty. Require successful acknowledgements; preserve dirty/saved snapshots and surface error on failure. Test test_failed_blocking_save_is_not_clean.
+- QA-011: JSON pid 42.0 compares equal to integer expected PID 42 and is relayed as readiness. Enforce integer type in received status and apply equivalent check in supervisor; this is a schema weakness, not proof of forged process identity. Test test_startup_pid_must_be_integer.
+- QA-012: PACKAGE.json containing [] raises AttributeError rather than a controlled invalid-metadata error. Validate JSON shape, required release identity and error contract before accessing fields. Test test_update_metadata_non_object_rejected_cleanly.
+- QA-013: exact deployment file from both raw and contents fetch contains a truncated ValidatePattern parameter declaration and duplicated script body. Fix syntax and retain signed/timestamp/hash checks. Run deployment-contract.ps1 parser/fixture test on Windows; it was not run here.
+- QA-014: localStorage returns valid JSON missing draft.slots or active.cards as an object; readDeckValue trusts the TypeScript cast, while callers assume arrays. Validate known storage keys against expected schema, recover safely from older/corrupted values and preserve valid draft. Run deck-storage-regression.mjs; both negative cases failed.
+
+QA-001–004 rerun: same failure outcomes, no changes to affected Core/UI blobs at pinned snapshots. QA-005 still release gate; QA-006 and QA-007 remain investigate. No item closed. No claim of full application execution.

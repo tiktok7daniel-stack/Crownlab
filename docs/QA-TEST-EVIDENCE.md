@@ -53,3 +53,45 @@ Exit code: 1
 ```
 
 The Python product test exercised the actual manually copied baseline safe_rel and Bridge.request method bodies in minimal files, not a fully fetched source tree. No Git blob match is claimed for these two partial modules. The TypeScript test used the complete baseline bridge.ts and synthetic Qt transport, with exact blob match. The acceptance verifier used synthetic payloads, not an installer. Total: 14 top-level test cases: 10 PASS, 4 FAIL (three path subcases in one failure). Full checkout, Windows, real Qt, dependency audits, real install/update and performance remain NOT TESTED or BLOCKED. Existing baseline CI success is separate: https://github.com/tiktok7daniel-stack/Crownlab/actions/runs/48544247444.
+
+## Phase II local execution — 2026-12-10
+
+Environment: Linux, Python 3.13.5, Node 22.16.0. No PowerShell, Windows, MuMu, installer, live app or full Git checkout.
+
+Pinned refs: Core 865b34d340de5b1e2cb3b7c1f1d6d5542e8dd0bb; UI 4ce7727671559b1c90139b37827c114351298438; Deployment ba24a7c180224adf2c213fab2bcc1d9d2e9fa891; QA parent 9604aaf99b75f8781bb4968b9bb21575b0b05825.
+
+Existing local Phase I fixture tree retained. Re-ran the prior Python discovery before adding Phase II tests: 11 top-level cases, 9 PASS, 2 FAIL (4 failure records including three path subcases). Re-ran bridge-regression.cjs: 1 PASS, 2 FAIL. The local bridge.ts Git blob 599b3ef6f699f88548e48ca82697a61cc01d3ab7 matches both Core and UI snapshots; the original Python product bodies are excerpts, not full module blobs. Old cases did not exercise a repaired revision because the affected code is unchanged.
+
+New Python test source local Git blob: 0009cb84ebc0f2c8695d7332245646be55778894. Actual function bodies copied verbatim from pinned source ranges into minimal local modules for AST extraction; full product modules not executed.
+
+```text
+python -m unittest discover -s source/tests/qa_independent -p test_phase2_core.py -v
+test_deck_storage_missing_recovers ... ok
+test_deck_storage_non_object_recovers ... ERROR: AttributeError (list has no get)
+test_failed_blocking_save_is_not_clean ... FAIL: False unexpectedly found in [False]
+test_mumu_display_boundaries ... ok
+test_settings_non_object_recovers ... ERROR: AttributeError (list has no items)
+test_settings_valid_merge ... ok
+test_startup_pid_must_be_integer ... FAIL: True is not false
+test_update_metadata_non_object_rejected_cleanly ... ERROR: AttributeError (list has no get)
+Ran 8 tests in 0.010s
+FAILED (failures=2, errors=3)
+```
+
+New UI test source local Git blob: 25ad58212d7711c0b7324ce4f090753c86585506. Complete local deck-workspace.ts matches UI Git blob 5698e433334aacf3de32b962f68ffa5c73cda313 byte-for-byte; Node executed actual exported functions with synthetic localStorage.
+
+```text
+node --experimental-strip-types --test source/scripts/qa/deck-storage-regression.mjs
+ok 1 - malformed JSON falls back
+ok 2 - valid draft survives reload
+not ok 3 - valid JSON with missing draft slots is rejected
+not ok 4 - active deck with non-array cards is rejected
+ok 5 - deck receipt binds account and device
+# tests 5
+# pass 3
+# fail 2
+```
+
+New tests: 13 top-level, 6 PASS, 7 FAIL/error. Combined rerun: 27 top-level, 16 PASS, 11 FAIL/error. These are isolated contract tests, not coverage of all product functions.
+
+Deployment static source check: verify-installer.ps1 blob 67c3c7237320d4e9659237cbca7f7108cc7dd7c3. Raw and contents fetch agree: malformed parameter on line 3, duplicate body starts line 18, two Get-AuthenticodeSignature occurrences, two ErrorActionPreference assignments. No actual PowerShell parsing or execution; deployment-contract.ps1 supplied for Windows. No full checkout/CI runner execution, dependency scan, performance measurement or installed candidate. See QA-PHASE2-ACCEPTANCE.md.

@@ -8,3 +8,7 @@ Baseline 865b34d340de5b1e2cb3b7c1f1d6d5542e8dd0bb. This review records code evid
 - QA-006: legacy source updater uses an unsigned branch archive and per-file replacement. Treat its reachability as an investigation and release gate; do not execute it against production data.
 - Signing, package authenticity, key management, revocation, downgrade/replay prevention, trusted rollback, dependency CVEs and actual shipped secrets: NOT TESTED. No secrets extracted or shown. Independent manifest comparison requires an externally trusted expected manifest and establishes integrity only.
 - Acceptance requires a signed installer and update metadata, independently verified trust chain and hashes, negative tamper/wrong signer/wrong version cases, safe rollback, no secrets in output, immutable dependency and CI provenance.
+
+## Phase II security follow-up
+
+QA-013 is a deployment-verifier availability/integrity gate: malformed script must be fixed and parsed before use; no Authenticode result obtained. QA-011 is strict readiness schema validation (no identity bypass proven). QA-012 malformed metadata handling is a fail-closed error-contract issue. Agent 04's reporting/backup/environment scripts have useful safeguards but actual ACLs, signatures, reparse behavior and system compatibility are NOT TESTED. Local fixed disk does not exclude sync software; use private nonsynced folders for sensitive backup. No secret values read or logged. Full dependency CVE scan and actual release signature verification remain open. See QA-PHASE2-DEPLOYMENT-REVIEW.md.

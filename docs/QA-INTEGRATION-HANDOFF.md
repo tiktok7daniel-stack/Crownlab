@@ -11,3 +11,15 @@ Agent 03: rerun the independent suite against a pinned integrated candidate, ret
 Gate: all HIGH/CRITICAL defects closed or formally rejected with evidence; independent regression tests and candidate verifier pass; authenticated install/update/rollback plus actual Windows/Qt/MuMu acceptance pass; no production enablement from source-build success alone. Overall readiness BLOCKED.
 
 Ref checkpoint at evidence recording: Core `865b34d340de5b1e2cb3b7c1f1d6d5542e8dd0bb`, UI `4ce7727671559b1c90139b37827c114351298438`. Any differences from the initial audited baseline require fresh validation; neither ref has been merged into QA. Local evidence is in QA-TEST-EVIDENCE.md. Performance acceptance and limitations are in QA-PERFORMANCE-REVIEW.md.
+
+## Phase II handoff
+
+Pinned Core 865b34d340de5b1e2cb3b7c1f1d6d5542e8dd0bb, UI 4ce7727671559b1c90139b37827c114351298438, Deployment ba24a7c180224adf2c213fab2bcc1d9d2e9fa891. No merge. No overlapping changed paths relative to baseline in these snapshots; integrated tree and runtime NOT TESTED.
+
+Agent 01: QA-008–012 in addition to prior QA-003–006. Correct shape validation, blocking save acknowledgement, strict readiness PID and metadata errors. Retain user data during recovery. Provide signed candidate and trusted manifest for real acceptance.
+
+Agent 02: QA-014 plus unchanged QA-001/002/007. Validate persisted draft/active deck shapes and ensure safe UI recovery; use exact new candidate for tests.
+
+Agent 04: QA-013; see QA-PHASE2-DEPLOYMENT-REVIEW.md. Run deployment-contract.ps1 on authorized Windows and supply parser and fixture results. Do not treat preview or inventory as real acceptance.
+
+Agent 03: centralized independent runner and instructions in QA-PHASE2-ACCEPTANCE.md. Red regressions intentionally remain red until responsible agents repair code. No production workflow or source modification by QA.
