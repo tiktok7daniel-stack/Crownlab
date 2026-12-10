@@ -44,6 +44,9 @@ AllowUNCPath=no
 [Files]
 Source: "{#StageDir}\Crownlab.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#StageDir}\PACKAGE.json"; DestDir: "{app}"; Flags: ignoreversion
+#ifdef IncludeBuildManifest
+Source: "{#StageDir}\BUILD-MANIFEST.json"; DestDir: "{app}"; Flags: ignoreversion
+#endif
 Source: "{#StageDir}\app\*"; DestDir: "{app}\app"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#StageDir}\runtime\python\*"; DestDir: "{app}\runtime\python"; Excludes: "Doc\*,include\*,libs\*,Lib\site-packages\torch\include\*,Lib\site-packages\onnx\backend\test\*"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#StageDir}\LICENSES\*"; DestDir: "{app}\LICENSES"; Flags: ignoreversion recursesubdirs createallsubdirs

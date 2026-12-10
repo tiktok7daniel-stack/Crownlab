@@ -32,3 +32,13 @@ Changes in this review: remove unused icon mapping/imports, preserve TypeScript 
 | Production signature and release | BLOCKED | owner-held private key; real acceptance tests incomplete | signing workflow; auto_apply=false |
 
 Do not publish stable or enable auto_apply based on this report. Update each entry with exact run/commit/test evidence after verification. No third-party model or game-memory tooling imported. No real MuMu test or complete project-wide audit is claimed. The diagnostic only inventories files, metadata and log existence; it is not an end-to-end test. Owner may review actual logs before sharing excerpts.
+
+
+## Independent review corrections
+- Historical overlay workflow made manual-only. Fresh-source review stages the exact checked-out commit and rebuilt web distribution, without an old installer. It excludes historical app trees, local configs and external engines; missing gitlinks are explicitly recorded.
+- New manifest code records every payload file's SHA-256 and size, toolchain, commit, dependency versions and both lock hashes. It rejects missing, additional, modified files and changed manifests. Inno can include the manifest through IncludeBuildManifest. Six fixture tests added, not yet verified by CI.
+- Source-only workflow is not an installer build. Windows hash-locked runtime creation, compiler invocation and installed full-manifest verification still require integration. No production approval.
+- Setup independent Load MuMu control uses the existing real backend setup_check. Actual Windows device and visual tests pending.
+- Local startup verifier now resolves active version metadata and requires the exact active Python executable. Manual UI visibility is separate from startup and bridge checks. No actual Windows run here.
+- Reference atlas inspected pages 2–4 and 25–27. Full visual audit and installed screenshots still outstanding.
+- All acceptance rows remain evidence-scoped. No merge, release, signing, permission changes or deletion.

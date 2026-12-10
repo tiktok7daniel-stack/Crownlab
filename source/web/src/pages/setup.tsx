@@ -233,7 +233,7 @@ function Checks({ go }: PageProps) {
 
             {current.key === "emulator" && <div className="mt-4 space-y-3">
               <dl className="crown-setup-facts"><dt>Installation</dt><dd>{answer?.manager || "Not detected"}</dd><dt>MuMu version</dt><dd>{answer?.manager_version || "Not verified"}</dd></dl>
-              <div className="flex flex-wrap gap-2"><Button disabled={locked} onClick={() => void perform("setup_locate_mumu")}>Locate MuMu</Button><Button variant="outline" disabled={locked} onClick={() => void perform("setup_download_mumu")}>Download MuMu</Button></div>
+              <div className="flex flex-wrap gap-2"><Button disabled={locked} onClick={() => void perform("setup_locate_mumu")}>Locate MuMu</Button><Button variant="outline" disabled={locked} onClick={() => void check()}>{busy ? "Loading MuMu…" : "Load MuMu"}</Button><Button variant="outline" disabled={locked} onClick={() => void perform("setup_download_mumu")}>Download MuMu</Button></div>
               {answer?.discovery_error && <p role="status" className="text-sm text-muted-foreground">{answer.discovery_error}</p>}
             </div>}
             {current.key === "device" && <div className="mt-4 space-y-3">

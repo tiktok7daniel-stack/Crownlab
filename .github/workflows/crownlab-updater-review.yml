@@ -1,7 +1,6 @@
 name: Crownlab GitHub updater review
 on:
-  push:
-    branches: [codex/github-update-bootstrap]
+  # Historical overlay review, manual only.
   workflow_dispatch:
 permissions:
   contents: read

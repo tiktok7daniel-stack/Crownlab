@@ -11,7 +11,31 @@ $exe=Join-Path $root 'Crownlab.exe'
 $log=Join-Path $root 'crownlab-update.log'
 if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Crownlab.exe missing in selected folder.' }
 if (Get-Process -Name 'Crownlab' -ErrorAction SilentlyContinue) { throw 'Close all Crownlab windows before testing.' }
-$meta=Get-Content -LiteralPath (Join-Path $root 'PACKAGE.json') -Raw | ConvertFrom-Json
+function Get-ActivePackage {
+    $pointer=Join-Path $root 'crownlab-current.txt'
+    $active=$root
+    $name=$null
+    if (Test-Path -LiteralPath $pointer) {
+        $item=Get-Item -LiteralPath $pointer -Force
+        if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $item.Length -gt 128) { throw 'Invalid activation pointer.' }
+        $name=(Get-Content -LiteralPath $pointer -Raw).Trim()
+        if ($name -cnotmatch '^v(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})-[0-9a-f]{16}$') { throw 'Invalid activation name.' }
+        $versions=Join-Path $root 'versions'
+        $active=Join-Path $versions $name
+        foreach ($p in @($versions,$active)) {
+            $dir=Get-Item -LiteralPath $p -Force
+            if (!$dir.PSIsContainer -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Invalid activation directory.' }
+        }
+    }
+    $mp=Join-Path $active 'PACKAGE.json'
+    $mi=Get-Item -LiteralPath $mp -Force
+    if ($mi.PSIsContainer -or ($mi.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $mi.Length -gt 1048576) { throw 'Invalid package metadata.' }
+    $m=Get-Content -LiteralPath $mp -Raw | ConvertFrom-Json
+    if ($name -and $m.release_tag -cne ($name -replace '-[0-9a-f]{16}$','')) { throw 'Active package version mismatch.' }
+    return @{path=$active; name=$name; meta=$m}
+}
+$activeBefore=Get-ActivePackage
+$meta=$activeBefore.meta
 $offset=if (Test-Path -LiteralPath $log) { (Get-Item -LiteralPath $log).Length } else { 0 }
 $started=Get-Date
 function Read-NewLog {
@@ -28,7 +52,10 @@ function Read-NewLog {
 $report=[ordered]@{
     timestamp_utc=[DateTime]::UtcNow.ToString('o')
     version=$meta.version
-    build_commit=$meta.preview_ui_commit
+    build_commit=if ($meta.distribution_build -eq 'fresh-source') { $meta.commit } else { $meta.preview_ui_commit }
+    active_directory=$activeBefore.name
+    visible_ui='NOT TESTED'
+    bridge_functions='NOT TESTED'
     launcher_sha256=(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
     actual_startup='NOT TESTED'
     clean_exit='NOT TESTED'
@@ -47,8 +74,9 @@ while ((Get-Date) -lt $deadline) {
         $childId=[int]$matchesFound[0].Groups[1].Value
         $proc=Get-Process -Id $childId -ErrorAction SilentlyContinue
         if ($proc -and $proc.Path -and $proc.StartTime -ge $started.AddSeconds(-2)) {
-            $prefix=$root.TrimEnd('\','/')+'\'
-            if ($proc.Path.StartsWith($prefix,[StringComparison]::OrdinalIgnoreCase) -and $proc.Path.EndsWith('\runtime\python\python.exe',[StringComparison]::OrdinalIgnoreCase)) {
+            $activeNow=Get-ActivePackage
+            $expected=Join-Path $activeNow.path 'runtime\python\python.exe'
+            if ($activeNow.name -ceq $activeBefore.name -and $proc.Path.Equals($expected,[StringComparison]::OrdinalIgnoreCase)) {
                 $report.actual_startup='PASS'
                 break
             }
@@ -59,7 +87,10 @@ while ((Get-Date) -lt $deadline) {
     Start-Sleep -Milliseconds 500
 }
 if ($report.actual_startup -eq 'PASS') {
-    Write-Host 'Verified child readiness. Confirm the UI is visible, then close Crownlab normally.'
+    Write-Host 'Verified child readiness. Check the actual Crownlab window.'
+    $visible=Read-Host 'Is Crownlab visible and responsive? Type YES, NO, or SKIP'
+    $report.visible_ui=if ($visible -eq 'YES') { 'MANUAL PASS' } elseif ($visible -eq 'NO') { 'FAIL' } else { 'NOT TESTED' }
+    Write-Host 'Close Crownlab normally now.'
     $deadline=(Get-Date).AddSeconds($WaitSeconds)
     while ((Get-Date) -lt $deadline) {
         $fresh=Read-NewLog
@@ -72,5 +103,10 @@ if ($report.actual_startup -eq 'PASS') {
         Start-Sleep -Milliseconds 500
     }
 }
+$activeAfter=Get-ActivePackage
+$report.active_directory_after=$activeAfter.name
+$report.active_version_after=$activeAfter.meta.version
+$report.active_commit_after=if ($activeAfter.meta.distribution_build -eq 'fresh-source') { $activeAfter.meta.commit } else { $activeAfter.meta.preview_ui_commit }
+$report.activation_unchanged=($activeAfter.name -ceq $activeBefore.name)
 $report | ConvertTo-Json -Depth 4
 # A timeout is NOT TESTED, not a pass. No raw log lines are emitted.

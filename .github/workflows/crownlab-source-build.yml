@@ -1,0 +1,54 @@
+name: Crownlab fresh-source review
+on:
+  push:
+    branches: [codex/github-update-bootstrap]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            source
+            LICENSES
+          submodules: false
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11.9'
+          architecture: x64
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Test full manifest contracts
+        working-directory: source/scripts
+        run: python -m unittest -v test_build_source_candidate test_package_config test_package_archive
+      - name: Build frontend from npm lock
+        working-directory: source/web
+        run: |
+          npm ci
+          npm run build
+      - name: Stage current committed source (no old installer)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$true
+          $stage=Join-Path $env:RUNNER_TEMP 'crownlab-fresh'
+          python source/scripts/build_source_candidate.py stage --repo . --commit $env:GITHUB_SHA --dist source/web/dist --stage $stage --node-version (node --version) --npm-version (npm --version)
+          @(
+            '## Fresh-source stage verified'
+            "- Source commit: $env:GITHUB_SHA"
+            '- Old installer: not used'
+            '- Runtime and installer: separate gate'
+            '- No stable publication or automatic updates'
+          ) | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+      - name: Browser smoke tests
+        working-directory: source/web
+        run: |
+          npx playwright install chromium
+          node preview-smoke.mjs
