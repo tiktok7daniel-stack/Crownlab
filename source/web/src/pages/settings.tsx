@@ -5,6 +5,8 @@ import { Panel, PageHeader, Section, Pill, ErrorState, Loading, Seg } from "@/co
 import { useApp } from "@/lib/app-state"
 import { call } from "@/lib/bridge"
 import { useCall } from "@/lib/use-call"
+import { useWindowState } from "@/components/cf/titlebar"
+import { toast } from "sonner"
 import { Versions } from "@/components/cf/versions"
 
 type Assets = { manifest: { source: string; source_commit: string; licence: string; count: number; built: string; missing_forms: unknown[]; cards_without_picture: unknown[] }; verify: { pictures: number; bad: string[] } }
@@ -22,6 +24,14 @@ function PowerSettings() {
 
 export default function Settings() {
   const { app, state, refresh } = useApp()
+  const windowState = useWindowState()
+  const [windowBusy, setWindowBusy] = useState(false)
+  const [sessionNotice, setSessionNotice] = useState(() => localStorage.getItem("cf-session-notice") !== "0")
+  const toggleFullScreen = async () => {
+    if (!app || windowBusy) return
+    setWindowBusy(true)
+    try { await call("win_fullscreen") } catch (e) { toast.error((e as Error).message) } finally { setWindowBusy(false) }
+  }
   const [dark, setDark] = useState(document.documentElement.classList.contains("dark"))
   const [textSize, setTextSizeState] = useState(() => localStorage.getItem("cf-text-size") ?? "default")
   const [deckLayout, setDeckLayoutState] = useState(() => localStorage.getItem("cf-deck-layout") ?? "2")
@@ -43,7 +53,7 @@ export default function Settings() {
     <div className="max-w-5xl space-y-8">
       <PageHeader title="Settings" description="Appearance, shortcuts, the full classic tools and where every picture comes from." />
       <nav aria-label="Settings sections" className="flex flex-wrap gap-2">
-        {[["general", "General"], ["leaderboard", "Leaderboard"], ["streamer", "Streamer Mode"], ["notifications", "Notifications"], ["updates", "Updates"], ["advanced", "Advanced"], ["playing", "Playing"], ["hotkeys", "Hotkeys"]].map(([id, label]) => <button key={id} type="button" className="crown-pill" onClick={() => document.getElementById(`settings-${id}`)?.scrollIntoView({ block: "start" })}>{label}</button>)}
+        {[["general", "General"], ["leaderboard", "Leaderboard"], ["streamer", "Streamer Mode"], ["notifications", "Notifications"], ["updates", "Updates"], ["advanced", "Advanced"], ["playing", "Playing"], ["hotkeys", "Hotkeys"], ["access", "Access"]].map(([id, label]) => <button key={id} type="button" className="crown-pill" onClick={() => document.getElementById(`settings-${id}`)?.scrollIntoView({ block: "start" })}>{label}</button>)}
       </nav>
       <Section title="General" id="settings-general">
         <Panel className="flex-row items-center justify-between">
@@ -82,10 +92,11 @@ export default function Settings() {
           <div><p className="font-medium">Time format</p><p className="text-sm text-muted-foreground">Display format for dated match history entries.</p></div>
           <Seg label="Time format" value={timeFormat} set={(v) => { setTimeFormat(v); applyPreference("cf-time-format", v) }} items={[{ k: "12", n: "7:30 PM" }, { k: "24", n: "19:30" }]} />
         </Panel>
+        <Panel className="flex-row items-center justify-between gap-3"><div><p className="font-medium">Full screen</p><p className="text-sm text-muted-foreground">Change the actual desktop window, or press F11.</p></div><button type="button" className="crown-switch" role="switch" aria-label="Full screen" aria-checked={windowState.fullscreen} disabled={!app || windowBusy} onClick={() => void toggleFullScreen()}><span aria-hidden /></button></Panel>
       </Section>
       <Section title="Leaderboard" id="settings-leaderboard"><Panel><p className="text-sm text-muted-foreground">A Crownlab leaderboard service is not configured. No results are published from this section.</p></Panel></Section>
       <Section title="Streamer Mode" id="settings-streamer"><Panel><p className="text-sm text-muted-foreground">A streaming overlay integration is not configured in this build.</p></Panel></Section>
-      <Section title="Notifications" id="settings-notifications"><Panel><p className="text-sm text-muted-foreground">Existing application notices remain available. External notification delivery is not configured.</p></Panel></Section>
+      <Section title="Notifications" id="settings-notifications"><Panel className="gap-3"><div className="flex items-center justify-between gap-3"><div><p className="font-medium">Notice when a session ends</p><p className="text-sm text-muted-foreground">Show a local notification. Errors and critical notices stay enabled.</p></div><button type="button" className="crown-switch" role="switch" aria-label="Notice when a session ends" aria-checked={sessionNotice} onClick={() => { const next = !sessionNotice; setSessionNotice(next); applyPreference("cf-session-notice", next ? "1" : "0") }}><span aria-hidden /></button></div><p className="text-sm text-muted-foreground">External notification delivery is not configured.</p></Panel></Section>
       {app && <PowerSettings />}
       <Section title="Updates & component versions" id="settings-updates" description="Statuses: Available, Compatible, Verified, Unsupported, Update required, Not tested.">
         <Versions />
@@ -139,6 +150,7 @@ export default function Settings() {
           </Panel>
         )}
       </Section>
+      <Section title="Access" id="settings-access"><Panel className="gap-2"><p className="font-medium">Model service access</p><Pill tone="idle">{state?.memory_backend?.access.enabled ? "Configured" : state?.memory_backend ? "Disabled" : "Not checked"}</Pill><p className="text-sm text-muted-foreground">{state?.memory_backend?.access.reason ?? "Open Crownlab on Windows to check local access status."}</p><p className="text-sm text-muted-foreground">Use only a service and model you are authorized to access.</p></Panel></Section>
       <Section title="Privacy and fair play">
         <Panel className="flex-row items-start gap-3">
           <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" />
