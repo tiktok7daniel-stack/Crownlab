@@ -165,7 +165,7 @@ function Checks({ go }: PageProps) {
 
       <div className="flex items-center gap-3" aria-live="polite">
         <div className="crown-progress" role="progressbar" aria-valuemin={0} aria-valuemax={8} aria-valuenow={passed} aria-label="Checks passed">
-          <motion.span initial={false} animate={{ width: `${(passed / 8) * 100}%` }} transition={{ type: "spring", stiffness: 160, damping: 26 }} />
+          <motion.span initial={false} animate={{ scaleX: passed / 8 }} style={{ width: "100%", originX: 0 }} transition={{ type: "spring", stiffness: 160, damping: 26 }} />
         </div>
         <span className="shrink-0 text-[13px] text-muted-foreground tabular">{passed} of 8 checks passed</span>
       </div>
