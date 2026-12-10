@@ -130,7 +130,7 @@ function CardDetail({ c, conflicts }: { c: CardRow; conflicts: { field: string; 
           </div>
         )}
         <div className="flex flex-wrap gap-1.5"><Pill>{c.version}</Pill><Pill title={c.source}>Source</Pill></div>
-        <Button variant="outline" className="w-full" disabled={c.id == null} onClick={async () => { try { const native = inApp(); await copyConfirmed(String(c.id), native ? text => call("copy", text) : navigator.clipboard?.writeText.bind(navigator.clipboard), native) toast.success("Card ID copied") } catch (e) { toast.error(String(e)) } }}>Copy card ID</Button>
+        <Button variant="outline" className="w-full" disabled={c.id == null} onClick={async () => { try { const native = inApp(); await copyConfirmed(String(c.id), native ? text => call("copy", text) : navigator.clipboard?.writeText.bind(navigator.clipboard), native); toast.success("Card ID copied") } catch (e) { toast.error(String(e)) } }}>Copy card ID</Button>
       </div>
     </>
   )
