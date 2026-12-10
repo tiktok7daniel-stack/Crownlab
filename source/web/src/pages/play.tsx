@@ -8,6 +8,7 @@ import { CardArt, Dot, Empty, ErrorState, Loading, Panel } from "@/components/cf
 import { useApp } from "@/lib/app-state"
 import { SessionStatus } from "@/components/cf/session-status"
 import { call } from "@/lib/bridge"
+import { copyConfirmed } from "@/lib/action-confirmation"
 import { ACTIVE, CONFIRM, DRAFT, deckReceipt, editDeck, readDeckValue, type SelectedDeck } from "@/lib/deck-workspace"
 import { usePlayLanguage } from "@/lib/play-language"
 import { useCall } from "@/lib/use-call"
@@ -47,7 +48,7 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
   const [starting, setStarting] = useState(false)
   const startPending = useRef(false)
   const [legacyActive] = useState(() => readDeckValue<SelectedDeck>(ACTIVE))
-  const active = state?.active_deck ?? legacyActive
+  const active = app ? state?.active_deck : legacyActive
   const [chosen, setChosen] = useState(() => localStorage.getItem(MODE))
   const [confirmed, setConfirmed] = useState(() => localStorage.getItem(CONFIRM))
   const backend = state?.decks.find((deck) => deck.index === state.deck_index)
@@ -83,7 +84,7 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
   if (app && !state) return <Loading rows={5} />
 
   return (
-    <div dir={rtl ? "rtl" : "ltr"} className="crown-deck-workspace space-y-5">
+    <div dir={rtl ? "rtl" : "ltr"} className="crown-deck-workspace crown-play-workspace space-y-5">
       <SessionStatus />
       <h1 className="text-[22px] font-semibold tracking-[-0.01em]">{t("Play", "اللعب")}</h1>
       <Panel className="crown-play-bar gap-3" >
@@ -176,7 +177,7 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
           <p className="mb-2 flex items-center gap-2 text-[13.5px] text-muted-foreground"><Dot tone={isConfirmed ? "good" : "idle"} />{isConfirmed ? t("You confirmed this deck for this device.", "أكّدت الديك للجهاز ده.") : t("Set the deck in the game and confirm it here.", "ركّب الديك في اللعبة وأكّده هنا.")}</p>
           <div className="flex flex-wrap gap-2">
             <Button variant="ghost" disabled={loading || !data?.copy_url} onClick={async () => {
-              if (app ? await act("copy", data?.copy_url) : await navigator.clipboard.writeText(data!.copy_url!).then(() => true, () => false)) toast.success(t("Deck link copied", "رابط الديك اتنسخ"))
+              try { await copyConfirmed(data?.copy_url, app ? text => call("copy", text) : navigator.clipboard?.writeText.bind(navigator.clipboard), app); toast.success(t("Deck link copied", "رابط الديك اتنسخ")) } catch (e) { toast.error((e as Error).message) }
             }}><Copy />{t("Copy link", "انسخ الرابط")}</Button>
             <Button variant="ghost" disabled={busy || starting || !canConfirm || !data?.copy_url} onClick={() => act("open_game_deck", cards)}><ExternalLink />{t("Open in game", "افتح في اللعبة")}</Button>
             <Button variant="ghost" disabled={!deck} onClick={() => {
