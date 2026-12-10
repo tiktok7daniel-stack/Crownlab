@@ -69,7 +69,9 @@ def probe(adb, addr, *, preview=False):
     ram = re.search(r"^MemTotal:\s+(\d+)\s+kB", shell("cat /proc/meminfo"), re.M)
     row["ram_mb"] = round(int(ram.group(1)) / 1024) if ram else None
     row["abi"] = shell("getprop ro.product.cpu.abi").strip() or None
-    row["royale"] = f"package:{GAME}" in {line.strip() for line in shell(f"pm list packages {GAME}").splitlines()}
+    packages = {line.strip() for line in shell("pm list packages").splitlines() if line.strip().startswith("package:")}
+    row["royale"] = f"package:{GAME}" in packages
+    row["game_package_status"] = "installed" if row["royale"] else "missing" if packages else "unknown"
     if row["royale"]:
         text = shell(f"dumpsys package {GAME}", 12)
         name = re.search(r"versionName=(\S+)", text)
@@ -166,7 +168,10 @@ def run(account="", *, preview=False):
                            "Portrait 9:16, like the phone game. Recommended: "
                            f"{SIZE[0]} × {SIZE[1]} at {SIZE[2]} DPI." + ("" if good else
                            " Change it in the emulator display settings (Crownlab does not change it).")))
-        if not live.get("royale"):
+        if live.get("game_package_status") == "unknown":
+            steps.append(_step("game", "Clash Royale", "fail", "Package list could not be verified.",
+                               "Check the selected emulator and its ADB connection, then retry."))
+        elif not live.get("royale"):
             steps.append(_step("game", "Clash Royale", "todo", "Clash Royale is not installed on this copy.",
                                "Install it from Google Play inside the emulator and sign in yourself."))
         else:
@@ -187,7 +192,7 @@ def run(account="", *, preview=False):
         total_mods = len(mods)
         n_helpers = len(caps.get("helpers", []))
         has_key = {"royalmind_memory_probe", "royalmind_combat_probe"}.issubset(set(caps.get("helpers", [])))
-        mem_ok = ready_mods == total_mods and has_key
+        mem_ok = total_mods > 0 and ready_mods == total_mods and has_key
         mem_part = f"{ready_mods}/{total_mods} modules · {n_helpers} helpers"
         if not has_key:
             mem_part += " · key helpers missing"
@@ -199,12 +204,12 @@ def run(account="", *, preview=False):
 
     if live is None:
         obs_state = "wait" if mem_ok else "fail"
-        obs_sum = (f"Memory modules ready ({mem_part}). Waiting for emulator screenshot." if mem_ok
+        obs_sum = (f"Memory module files present ({mem_part}). Waiting for emulator screenshot." if mem_ok
                    else f"Memory incomplete ({mem_part}). Start the emulator to run all checks.")
         obs_detail = "Screenshot capture runs on the connected emulator; memory modules run on this PC."
     else:
         shot = live.get("screenshot") or {}
-        same = shot.get("size") and live.get("size") and sorted(shot["size"]) == sorted(live["size"])
+        same = shot.get("size") and live.get("size") and list(shot["size"]) == list(live["size"]) and display_ok(*shot["size"])
         screen_ok = bool(shot.get("ok") and same)
         obs_state = "pass" if screen_ok and mem_ok else "fail"
         screen_part = (f"Screenshot {shot.get('ms')} ms" if shot.get("ok") else "Screenshot failed")
@@ -214,7 +219,9 @@ def run(account="", *, preview=False):
         obs_detail = ("Screenshot capture and bundled module files are checked; a live memory attachment is not verified here. "
                       "Portrait 9:16 display required for screenshot. "
                       "Memory modules run on this PC and are needed for memory observer mode.")
-    steps.append(_step("observer", "Observer helpers", obs_state, obs_sum, obs_detail))
+    steps.append(_step("observer", "Observer helpers", obs_state, obs_sum, obs_detail,
+                       module_files_present=ready_mods, module_files_expected=total_mods,
+                       helper_files_present=n_helpers, live_memory_verified=False))
 
     return {"steps": steps, "devices": rows, "installed": installed,
             "preview": chosen.pop("preview", None) if chosen else None,
