@@ -148,3 +148,29 @@ Phase II added-case totals: 21 cases, 13 PASS, 8 FAIL/error. Old four red regres
 Independent retrieval of Agent 04 Windows CI log run 48547735509, job 149156248619: tested 5416d184266347c889c098ebdbc0b52e49dedb2c; completed success. Raw result lines reported 17 passed, 0 failed in Windows PowerShell 5.1.20348.5773, and 17 passed, 0 failed in PowerShell 7.6.10. Compared all four tool and test harness blob IDs to f93e53bd904158569e86e2a7fddae14c4fcfcbfd; equal. This evidence is external Agent 04 CI, not a locally executed Windows test.
 
 Core CI run 48548686245, job 149159546261: failure at Resolve Windows wheel hashes (proposal only). Logs: ERROR: Could not find a version that satisfies the requirement pure-python-adb (from versions: none); ERROR: No matching distribution found for pure-python-adb. Source manifest tests/build/stage/browser steps passed, lock artifact and installer skipped. No production release or actual Windows/MuMu/installer/rollback acceptance.
+
+
+## Phase III checkpoint
+
+Core d8b51c61a28e6f58e5f072f030ce88c5c36819f3; UI 40b8313ec23bb4c055c3664c2d47e1d157bd155d; Deployment 2fd76dc325ab4c38d8412b24ed81b9e61514d2a6. Local Linux Python 3.13.5, no full checkout (GitHub DNS resolution failed). Transcribed exact target function excerpts into a temporary local harness with controlled globals and fake API; no whole-module Git hash claim.
+
+```text
+test_QA006_route ... FAIL (called == [True], expected [])
+test_QA008_settings ... ok
+test_QA009_decks ... ok
+test_QA010_save ... ok
+test_QA011_pid ... ok
+test_QA012_metadata ... ok
+test_QA015_missing_manifest ... FAIL (ValueError not raised)
+Ran 7 tests in 0.009s
+FAILED (failures=2)
+```
+
+The legacy endpoint source is gui_server/gui_server.py blob 517ea7c984ec381f012f19dab5b10c8e24969699. Only an inert fake updater was dispatched; no network, archive download or real package execution. update_transaction.py blob cfd32073a606eab9ec7ecaa843bec0898afdc5d1. QA-015 remains open.
+
+Independently retrieved CI evidence:
+- Core 48552172733 / job 149171789962: manifest, frontend build, source stage and browser smoke succeeded; lock proposal failed `No matching distribution found for pyminitouch`; installer step skipped. Reviewed lock absent at pinned source.
+- UI 48551140910 / job 149168323309: 22 regression tests, UI compile/build/smoke PASS, 15/15 responsive/acceptance PASS, 21/21 baseline generation, 18/21 visual comparison (3 differences), artifact quota failure. Latest inspected UI bridge blob 7d788a2da93067796a012a572b2d520eff920b66, polling b424848d5865990d1135bee9efd3b8e0133e2ff2, deck storage 2e8e0c4ce6e7e381dc2729c3480d34e9e77ae22e match already-tested source. This older UI CI does not establish full visual success on latest ref.
+- Deployment 48553030981 / job 149174788666: 17 passed, 0 failed on Windows PowerShell 5.1.20348.5773 and 17 passed, 0 failed on PowerShell 7.6.10; exact deployment commit above. No real signed installer.
+
+Independent Windows QA workflow: initial run 48553363316 had invalid YAML scalar (corrected); run 48553491215 fetched refs but failed during git status promisor fetch after authentication removal (corrected in 31083651e8e0807d71f6f4d37cf40260e827f882). Run 48553808963 successfully fetched detached refs, installed isolated QA dependency, assembled inventory, installed locked UI dependencies and Chromium, and started central suites at observation. Final suite outcomes must be recorded from the run log, not assumed. No artifact uploads.
