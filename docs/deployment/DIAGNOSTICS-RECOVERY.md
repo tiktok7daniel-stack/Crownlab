@@ -19,3 +19,5 @@ Optional -ObservedUI Blank/Visible and -ObservedEmulator Disconnected/Connected 
 | Rollback failure | missing previous payload or mismatch | Do not hand-edit activation pointer or journal; preserve both trees, use verified previous installer or revert disposable VM snapshot; actual recovery needs Agent 03 validation. |
 
 No repair or restore function is represented as implemented. Real backup restoration, supervisor role, readiness and actual rollback require isolated Windows execution. Share only redacted structured report; local log bodies and settings may contain private data.
+
+The read-only `verify-recovery-copy.ps1` checks selected known-good backup or restored-copy bytes against a separately retained trusted manifest. It verifies allowlisted paths, prevents links and duplicate selections, and refuses changed file hashes. It does not restore to the live profile or prove application rollback. For synthetic lab fixtures use the manifest emitted by `new-acceptance-lab.ps1` and retain its SHA independently.

@@ -19,7 +19,7 @@ function WriteJson($Path,$Value){[IO.File]::WriteAllText($Path,($Value|ConvertTo
 function MakeFile($Path){$null=New-Item -ItemType Directory -Path (Split-Path -Parent $Path) -Force;[IO.File]::WriteAllText($Path,'fixture')}
 function Status($Report,$Check){@($Report.Checks|Where-Object {$_.Check -eq $Check})[0].Status}
 try{
-    $names=@('deployment-common.ps1','review-delivery.ps1','diagnose-crownlab.ps1','invoke-stage-acceptance.ps1','test-phase3.ps1')
+    $names=@('deployment-common.ps1','review-delivery.ps1','diagnose-crownlab.ps1','invoke-stage-acceptance.ps1','new-acceptance-lab.ps1','verify-recovery-copy.ps1','test-phase3.ps1')
     Case 'parse phase III scripts' {
         foreach($name in $names){
             $t=$null;$e=$null
@@ -213,6 +213,37 @@ public class FixtureGh {
         WriteJson (Join-Path $install 'crownlab-update-journal.json') @{phase='rolled_back';previous='v8.0.0-0123456789abcdef';candidate='v8.1.0-0123456789abcdef';target='v8.1.0'}
         $j=& $diagnose @dargs|ConvertFrom-Json
         Assert ((Status $j 'UpdateJournal') -eq 'FAIL') 'Missing previous package not flagged'
+    }
+    $labTool=ScriptPath 'new-acceptance-lab.ps1'
+    $recover=ScriptPath 'verify-recovery-copy.ps1'
+    $labArgs=@{Parent=$root;Commit=$commit;Version=$version;InstallerSha256=$h;ManifestSha256=$mh}
+    Case 'acceptance lab preview is read only' {
+        $before=@(Get-ChildItem -LiteralPath $root -Directory).Count
+        $v=& $labTool @labArgs
+        Assert (!$v.Written -and $v.Cases -eq 11 -and @(Get-ChildItem -LiteralPath $root -Directory).Count -eq $before) 'Lab preview changed files'
+    }
+    Case 'acceptance lab creates fixtures and all cases untested' {
+        $v=& $labTool @labArgs -Execute -Confirm:$false
+        $script:labResult=$v
+        $record=Get-Content -LiteralPath (Join-Path $v.LabDirectory 'acceptance-evidence.json') -Raw | ConvertFrom-Json
+        Assert ($v.Written -and !$v.ActualVmProvisioned -and $record.cases.Count -eq 11 -and @($record.cases|Where-Object {$_.status -ne 'NOT TESTED'}).Count -eq 0) 'Invalid lab evidence'
+    }
+    if(!$script:labResult){throw 'Lab fixture setup failed'}
+    $copyRoot=Join-Path $script:labResult.LabDirectory 'fixture-data'
+    $expected=Join-Path $script:labResult.LabDirectory 'expected-fixture-hashes.json'
+    $recoveryArgs=@{CopyRoot=$copyRoot;ExpectedHashManifest=$expected;ExpectedManifestSha256=$script:labResult.FixtureHashManifestSha256}
+    Case 'recovery copy verifies selected bytes without restoring' {
+        $v=& $recover @recoveryArgs
+        Assert ($v.HashesVerified -and $v.SelectedFiles -eq 4 -and !$v.Restored -and !$v.LiveProfileModified) 'Recovery check false result'
+    }
+    Case 'recovery copy rejects changed selected bytes' {
+        $f=Join-Path $copyRoot 'app_settings.json'
+        [IO.File]::AppendAllText($f,'changed')
+        Reject {& $recover @recoveryArgs} 'Selected recovery copy hash mismatch'
+    }
+    Case 'recovery copy rejects untrusted manifest hash' {
+        $bad=$recoveryArgs.Clone();$bad.ExpectedManifestSha256='0'*64
+        Reject {& $recover @bad} 'Expected hash manifest SHA-256 mismatch'
     }
     Write-Host "PHASE3 RESULT: $pass passed, $fail failed; PowerShell $($PSVersionTable.PSVersion)"
     if($fail){exit 1}

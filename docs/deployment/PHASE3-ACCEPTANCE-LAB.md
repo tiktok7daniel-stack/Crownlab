@@ -48,3 +48,7 @@ Create a private file from this schema; only share redacted fields, no raw logs/
 ```
 
 All W01–W11 are NOT TESTED at authoring. Stage execution also NOT TESTED. No actual installer, signing, migration, update or uninstall was executed by Agent 04. Windows CI synthetic fixtures test tool contracts only.
+
+## Synthetic lab folder and recovery-copy gate
+
+Run `new-acceptance-lab.ps1 -Parent C:/QA -Commit <FULL_SHA> -Version 8.1.0 -InstallerSha256 <SHA256> -ManifestSha256 <SHA256> -Execute` inside the disposable VM to create a unique local lab, four synthetic JSON fixtures, a fixture-hash manifest, and an 11-case evidence file premarked NOT TESTED. It does not create the VM or write the app profile. Fixtures test copying/diagnostics, not application migration schema; seed actual W04 data through the real app. Use `verify-recovery-copy.ps1 -CopyRoot <BACKUP_OR_RESTORED_COPY> -ExpectedHashManifest <INDEPENDENT_HASH_MANIFEST> -ExpectedManifestSha256 <TRUSTED_HASH>` to verify the selected bytes without restoring anything. For actual recovery generate and retain an independently trusted manifest before change; no live profile is ever modified by this verifier. All resulting paths/fixture hashes remain local until sanitized.
