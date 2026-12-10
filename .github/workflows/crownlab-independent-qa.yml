@@ -1,0 +1,100 @@
+name: Crownlab independent QA snapshots
+on:
+  push:
+    branches: ['codex/independent-qa']
+    paths:
+      - 'source/scripts/qa/**'
+      - 'source/tests/qa_independent/**'
+      - '.github/workflows/crownlab-independent-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: crownlab-independent-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qa:
+    if: github.ref == 'refs/heads/codex/independent-qa'
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      CORE_SHA: d8b51c61a28e6f58e5f072f030ce88c5c36819f3
+      UI_SHA: 646d24414f63f50d946c96b4e55020dc29b77272
+      DEPLOY_SHA: f93e53bd904158569e86e2a7fddae14c4fcfcbfd
+      GIT_LFS_SKIP_SMUDGE: '1'
+    steps:
+      - name: Fetch detached exact refs (no merge, no submodule initialization)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$true
+          $auth=[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:GH_TOKEN"))
+          Write-Output "::add-mask::$auth"
+          $env:GIT_CONFIG_COUNT='1'
+          $env:GIT_CONFIG_KEY_0='http.https://github.com/.extraheader'
+          $env:GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          $root=Join-Path $env:RUNNER_TEMP 'qa-checkouts'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          function Fetch($name,$sha,$paths){
+            $dir=Join-Path $root $name
+            git init $dir
+            git -C $dir remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
+            git -C $dir -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 --filter=blob:none origin $sha
+            git -C $dir sparse-checkout init --no-cone
+            git -C $dir sparse-checkout set --no-cone @paths
+            git -C $dir -c submodule.recurse=false checkout --detach FETCH_HEAD
+            if((git -C $dir rev-parse HEAD) -ne $sha){throw "Wrong ref: $name"}
+          }
+          try {
+            Fetch 'qa' $env:GITHUB_SHA @('/source/scripts/qa/','/source/tests/qa_independent/')
+            Fetch 'core' $env:CORE_SHA @('/source/src/royale/','/source/src/qt_ui/web/bridge.py','/source/src/qt_ui/store.py','/source/src/settings.py','/source/src/startup_status.py','/source/src/updater.py','/source/src/version.py','/source/scripts/build_source_candidate.py','/source/scripts/test_build_source_candidate.py','/source/tests/test_update_transaction.py','/source/tests/test_startup_status.py','/source/tests/test_signed_setup_download.py','/source/tests/test_release_trust.py','/source/tests/test_update_supervisor.py','/source/assets/royale/card_intel.json','/source/assets/royale/card_forms.json','/source/assets/royale/display/manifest.json')
+            Fetch 'ui' $env:UI_SHA @('/source/web/')
+            Fetch 'deployment' $env:DEPLOY_SHA @('/source/scripts/deployment/')
+          } finally {
+            Remove-Item Env:GIT_CONFIG_COUNT,Env:GIT_CONFIG_KEY_0,Env:GIT_CONFIG_VALUE_0,Env:GH_TOKEN -ErrorAction SilentlyContinue
+          }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11.9'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Isolated QA test dependency only
+        run: python -m pip install --only-binary=:all: cryptography==46.0.4
+      - name: Assemble scoped test snapshots
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$true
+          $root="$env:RUNNER_TEMP/qa-checkouts"
+          python "$root/qa/source/scripts/qa/assemble_snapshots.py" --checkouts "$root" --destination "$env:RUNNER_TEMP/qa-fixture" --manifest "$env:RUNNER_TEMP/qa-provenance.json" --core $env:CORE_SHA --ui $env:UI_SHA --deployment $env:DEPLOY_SHA --qa $env:GITHUB_SHA
+      - name: Install locked UI dependencies and Chromium in scratch
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$true
+          Set-Location "$env:RUNNER_TEMP/qa-fixture/source/web"
+          npm ci
+          npx playwright install chromium
+      - name: Run independent acceptance suites, retain bounded output in log
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$true
+          $root="$env:RUNNER_TEMP/qa-fixture"
+          if(!(Test-Path "$root/source/scripts/qa/run_acceptance.py")){throw 'Snapshot assembly not completed'}
+          python "$root/source/scripts/qa/run_acceptance.py" --snapshot-manifest "$env:RUNNER_TEMP/qa-provenance.json" --report "$env:RUNNER_TEMP/qa-acceptance.json" --frontend
+      - name: Summarize evidence without uploading artifacts
+        if: always()
+        shell: pwsh
+        run: |
+          "Separate immutable refs; NOT an integrated candidate." >> $env:GITHUB_STEP_SUMMARY
+          $report="$env:RUNNER_TEMP/qa-acceptance.json"
+          if(Test-Path $report){
+            $r=Get-Content $report -Raw | ConvertFrom-Json
+            foreach($row in $r.checks){("$($row.status) — $($row.name)") >> $env:GITHUB_STEP_SUMMARY}
+          }else{"No acceptance report; inspect failed prerequisite." >> $env:GITHUB_STEP_SUMMARY}
+          "No artifact uploads, installer execution, deployment, release or merge. Manual release gates remain blocked." >> $env:GITHUB_STEP_SUMMARY
