@@ -36,6 +36,17 @@ try {
   await notice.waitFor();
   assert.equal(await notice.getAttribute('aria-checked'), changedNotice);
   assert.equal(await page.locator('html').getAttribute('data-motion'), 'reduced');
+  // Report actual browser navigation timings; these are not Windows desktop launch timings.
+  const navigationSamples = [];
+  for (let i = 0; i < 3; i++) {
+    for (const [hash, heading] of [['models', 'AI Models'], ['settings', 'Settings']]) {
+      const start = performance.now();
+      await page.evaluate(hash => { window.location.hash = '/' + hash; }, hash);
+      await page.getByRole('heading', { name: heading, exact: true }).waitFor();
+      navigationSamples.push({ page: hash, elapsed_ms: Math.round(performance.now() - start) });
+    }
+  }
+  console.log('Offline browser navigation timings:', JSON.stringify(navigationSamples));
   assert.deepEqual(errors, []);
   console.log('Offline navigation smoke test passed.');
 } finally {
