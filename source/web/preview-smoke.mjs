@@ -11,7 +11,8 @@ try {
   await page.route('**/bridge', async route => {
     const req = route.request().postDataJSON();
     const data = req.name === 'info' ? { version: 'preview', root: '' } :
-      req.name === 'models' ? { models: [], ready: 0, provider: 'offline fixture' } : null;
+      req.name === 'models' ? { models: [], ready: 0, provider: 'offline fixture' } :
+      req.name === 'history' ? { rows: [], totals: { sessions: 1, with_result: 4, wins: 3, losses: 1, draws: 0, win_rate: 0.75, crowns_for: 0, crowns_against: 0, plays: 0 } } : null;
     await route.fulfill({ json: data === null ? { error: 'needs the app', app: false } : { data, app: false } });
   });
   for (const hash of ['models', 'firstlight', 'crforge', 'training', 'simulation']) {
@@ -54,6 +55,15 @@ try {
   await page.getByRole('radiogroup', { name: 'Deck layout' }).waitFor();
   assert.equal(await page.getByRole('radio', { name: '1 row', exact: true }).getAttribute('aria-checked'), 'true');
   assert.equal(await page.getByRole('radio', { name: '7:30 PM', exact: true }).getAttribute('aria-checked'), 'true');
+  await page.getByRole('button', { name: 'Leaderboard', exact: true }).click();
+  await page.getByText('Your local results', { exact: true }).waitFor();
+  assert.equal(await page.locator('#settings-leaderboard').getByText('3', { exact: true }).count(), 1);
+  await page.getByRole('button', { name: 'Streamer Mode', exact: true }).click();
+  assert.match(await page.getByRole('textbox', { name: 'Stream summary' }).inputValue(), /Wins: 3/);
+  await page.getByRole('button', { name: 'Test notification', exact: true }).click();
+  await page.getByText('Crownlab notification test', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Reset appearance', exact: true }).click();
+  assert.equal(await page.locator('html').getAttribute('data-deck-layout'), '2');
   // Report actual browser navigation timings; these are not Windows desktop launch timings.
   const navigationSamples = [];
   for (let i = 0; i < 3; i++) {
