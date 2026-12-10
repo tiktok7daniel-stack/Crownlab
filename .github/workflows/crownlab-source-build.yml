@@ -49,7 +49,7 @@ jobs:
           node-version: '24.12.0'
       - name: Test full manifest contracts
         working-directory: source/scripts
-        run: python -m unittest -v test_build_source_candidate test_package_config test_package_archive test_propose_windows_lock test_bridge_request_contract test_core_recovery_contract
+        run: python -m unittest -v test_build_source_candidate test_package_config test_package_archive test_propose_windows_lock test_bridge_request_contract test_core_recovery_contract test_update_isolation_contract
       - name: Build frontend from npm lock
         working-directory: source/web
         run: |
@@ -98,6 +98,9 @@ jobs:
       - name: Independent Bridge regression
         if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
         run: node source/scripts/qa/bridge-regression.cjs
+      - name: Independent Bridge stress regression
+        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        run: node --experimental-strip-types --test source/scripts/qa/bridge-stress.mjs
       - name: Independent Deck storage and polling regressions
         if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
         run: node --experimental-strip-types --test source/scripts/qa/deck-storage-regression.mjs source/scripts/qa/job-polling-regression.mjs
@@ -109,6 +112,14 @@ jobs:
         if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
         shell: pwsh
         run: ./source/scripts/deployment/test-deployment-tools.ps1
+      - name: Deployment Phase III Windows PowerShell 5.1 fixture suite
+        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        shell: powershell
+        run: ./source/scripts/deployment/test-phase3.ps1
+      - name: Deployment Phase III PowerShell 7 fixture suite
+        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        shell: pwsh
+        run: ./source/scripts/deployment/test-phase3.ps1
       - name: Independent deployment acceptance contracts
         if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
         shell: powershell

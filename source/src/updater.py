@@ -39,30 +39,9 @@ def check():
     return {"current": current, "latest": latest, "available": _ver_tuple(latest) > _ver_tuple(current)}
 
 def apply():
-    if getattr(sys, "frozen", False):
-        raise RuntimeError("Prebuilt app: download the new release instead")
-    import requests
-    import time
-    url = f"https://codeload.github.com/{UPDATE_REPO}/zip/refs/heads/{UPDATE_BRANCH}"
-    r = requests.get(url, params={"t": int(time.time())}, headers={"Cache-Control": "no-cache"}, timeout=120)
-    r.raise_for_status()
-    changed = 0
-    with zipfile.ZipFile(io.BytesIO(r.content)) as z:
-        for info in z.infolist():
-            parts = info.filename.split("/", 1)
-            if len(parts) < 2 or not parts[1] or info.is_dir(): continue
-            rel = parts[1]
-            if rel in KEEP or rel.split("/", 1)[0] in KEEP: continue
-            if ".." in Path(rel).parts: continue # never write outside the bot folder
-            dest = ROOT / rel
-            data = z.read(info)
-            if dest.exists() and dest.read_bytes() == data: continue
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            tmp = dest.with_name(dest.name + ".new")
-            tmp.write_bytes(data)
-            tmp.replace(dest)
-            changed += 1
-    return {"changed": changed, "version": _current_version()}
+    """Retained compatibility entry point; never download or overwrite from a branch archive."""
+    raise RuntimeError("Legacy source-archive updates are disabled. Use the signed Crownlab release flow.")
+
 
 STARTUP_DIR = Path.home() / "AppData" / "Roaming" / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup"
 STARTUP_FILE = STARTUP_DIR / "CoC_Bot.bat"
