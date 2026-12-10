@@ -71,9 +71,11 @@ class Phase2Core(unittest.TestCase):
                 metadata(root)
 
     def test_mumu_display_boundaries(self):
-        validate = fn("src/royale/mumu_setup_service.py", "validate_display")
-        self.assertEqual(validate(540, 960, 120), (540, 960, 120))
-        for args in [(540, 960, True), (540, 960, 119), (540, 960, 641), (720, 720, 240)]:
+        profile = (1080, 1920, 270)
+        matches = fn("src/royale/display_profile.py", "display_matches", {"REQUIRED_DISPLAY": profile})
+        validate = fn("src/royale/mumu_setup_service.py", "validate_display", {"display_matches": matches})
+        self.assertEqual(validate(*profile), profile)
+        for args in [(1080, 1920, True), (1080, 1920, 269), (1080, 1920, 271), (1920, 1080, 270), (540, 960, 120), (720, 720, 240)]:
             with self.subTest(args=args), self.assertRaises(ValueError):
                 validate(*args)
 

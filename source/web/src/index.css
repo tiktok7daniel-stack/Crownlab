@@ -704,3 +704,25 @@ html:not(.dark) .crown-reference-setup { --primary: var(--setup-blue); --primary
     transition: none;
   }
 }
+
+/* Compact reference-inspired navigation; Crownlab branding and theme retained. */
+.crown-reference-sidebar .crown-brand { padding: .3rem; gap: .65rem; }
+.crown-reference-sidebar .crown-nav-active { box-shadow: inset 0 0 0 1px var(--sidebar-border); }
+.crown-reference-sidebar [data-slot="sidebar-menu-button"] { min-height: 2.5rem; }
+.crown-sidebar-status-list { margin: 0 .45rem; padding: 0 .35rem; }
+.crown-sidebar-status-row { min-height: 2rem; }
+.crown-sidebar-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .35rem; color: var(--muted-foreground); font-size: 11.5px; }
+.crown-sidebar-version { margin-right: auto; }
+.crown-sidebar-footer .crown-update { min-width: 2rem; max-width: 100%; justify-content: center; }
+.crown-sidebar-footer .crown-update-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.group[data-collapsible="icon"] .crown-reference-sidebar .crown-brand { justify-content: center; padding: .2rem 0; }
+.group[data-collapsible="icon"] .crown-reference-sidebar [data-slot="sidebar-menu-item"] { display: flex; justify-content: center; }
+.group[data-collapsible="icon"] .crown-reference-sidebar [data-slot="sidebar-menu-button"] { justify-content: center; min-height: 2rem; }
+.group[data-collapsible="icon"] .crown-reference-sidebar .crown-nav-active { inset: 0 .25rem; }
+.group[data-collapsible="icon"] .crown-sidebar-label,
+.group[data-collapsible="icon"] .crown-nav-badge,
+.group[data-collapsible="icon"] .crown-sidebar-version,
+.group[data-collapsible="icon"] .crown-update-label { display: none; }
+.group[data-collapsible="icon"] .crown-sidebar-status-list { margin: 0; padding: 0; }
+.group[data-collapsible="icon"] .crown-sidebar-status-row { display: flex; justify-content: center; min-height: 1.65rem; }
+.group[data-collapsible="icon"] .crown-sidebar-footer { flex-direction: column; align-items: center; }

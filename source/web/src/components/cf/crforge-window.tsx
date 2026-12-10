@@ -73,7 +73,7 @@ export function CRForgeWindow({ section, defaults, seatFilter }: { section: stri
   if (opts.error) return <ErrorState error={opts.error} retry={opts.reload} />
   if (!opts.data) return <Loading rows={4} />
   const cardsOf = (k: string) => opts.data!.decks.find((d) => d.key === k)?.cards ?? []
-  const players = [{ k: "human", n: "By hand" }, ...opts.data.policies.filter((p) => !seatFilter || seatFilter(p) || !p.firstlight).map((p) => ({ k: p.key, n: p.name + (p.why ? " (missing files)" : ""), off: Boolean(p.why) }))]
+  const players: { k: string; n: string; off?: boolean }[] = [{ k: "human", n: "By hand" }, ...opts.data.policies.filter((p) => !seatFilter || seatFilter(p) || !p.firstlight).map((p) => ({ k: p.key, n: p.name + (p.why ? " (missing files)" : ""), off: Boolean(p.why) }))]
   const decks = opts.data.decks.map((d) => ({ k: d.key, n: d.name }))
   const open = () => {
     if (o.mode === "plain") return act("crforge_open", { mode: "plain", external: true })

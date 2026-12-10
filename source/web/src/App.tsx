@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState, useRef, type ComponentType, type LazyExoticComponent } from "react"
+import { lazy, memo, Suspense, useCallback, useEffect, useState, useRef, type ComponentType, type LazyExoticComponent } from "react"
 import type { PageKey, PageProps } from "@/lib/nav"
 import { MotionConfig, motion } from "motion/react"
 import {
@@ -136,6 +136,11 @@ function Shell() {
   const [theme, setTheme] = useState(initialTheme)
   const [version, setVersion] = useState("")
   const [palette, setPalette] = useState(false)
+  const [sidebarOpen, setSidebarOpen] = useState(() => localStorage.getItem("cf-sidebar-open") !== "0")
+  const changeSidebar = useCallback((open: boolean) => {
+    setSidebarOpen(open)
+    localStorage.setItem("cf-sidebar-open", open ? "1" : "0")
+  }, [])
   const [compact, setCompact] = useState(false)
   const [compactPending, setCompactPending] = useState(false)
   const switchingCompact = useRef(false)
@@ -204,27 +209,6 @@ function Shell() {
   }
 
   const Page = pages[page]
-  useEffect(() => {
-    // Speculative imports must not compete with first paint or navigation.
-    // Hover/focus and direct navigation still load a route immediately.
-    const candidates = (["play", "decks", "setup"] as const).filter((key) => key !== page && !pending.has(key))
-    let stopped = false
-    let idle: number | undefined
-    const warm = () => {
-      if (stopped || document.visibilityState !== "visible") return
-      const next = candidates.shift()
-      if (next && !pending.has(next)) prefetchPage(next)
-      if (candidates.length && "requestIdleCallback" in window) idle = window.requestIdleCallback(warm)
-    }
-    const timer = window.setTimeout(() => {
-      if ("requestIdleCallback" in window) idle = window.requestIdleCallback(warm)
-    }, 2500)
-    return () => {
-      stopped = true
-      window.clearTimeout(timer)
-      if (idle !== undefined && "cancelIdleCallback" in window) window.cancelIdleCallback(idle)
-    }
-  }, [page])
   const current = ALL.find((i) => i.key === (SECTION[page] ?? page))
   void SYSTEM
   const switchCompact = async (value: boolean) => {
@@ -267,11 +251,11 @@ function Shell() {
   return (
     <div className="crown-window-shell flex flex-col overflow-hidden bg-background">
     <TitleBar />
-    <SidebarProvider className="crown-window-content relative min-h-0 min-w-0 flex-1" style={{ "--sidebar-width": "clamp(10rem, 19vw, 15.5rem)" } as React.CSSProperties}>
-      <Sidebar collapsible="icon" className="border-r border-sidebar-border">
+    <SidebarProvider open={sidebarOpen} onOpenChange={changeSidebar} className="crown-window-content relative min-h-0 min-w-0 flex-1" style={{ "--sidebar-width": "clamp(10rem, 19vw, 15.5rem)", "--sidebar-width-icon": "4rem" } as React.CSSProperties}>
+      <Sidebar collapsible="icon" className="crown-reference-sidebar border-r border-sidebar-border">
         <SidebarHeader className="px-3 pt-4 pb-2">
           <button type="button" onClick={() => go("play")} className="crown-brand" aria-label="Crownlab: go to Play">
-            <CrownlabMark className="size-9 shrink-0 drop-shadow-sm" />
+            <CrownlabMark className="size-9 shrink-0" />
             <span className="min-w-0 text-left group-data-[collapsible=icon]:hidden">
               <span className="block truncate text-[15px] font-semibold leading-tight tracking-[-0.01em]">Crownlab</span>
               <span className="block truncate text-[12px] text-muted-foreground">Clash Royale AI</span>
@@ -288,21 +272,14 @@ function Shell() {
             </SidebarGroupContent>
           </SidebarGroup>
           <StatusList />
-          {NAV.map((g) => (
-            <SidebarGroup key={g.group} className="py-1">
-              <SidebarGroupLabel className="h-7 text-[12px] font-medium text-muted-foreground">{g.group}</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {g.items.map((it) => <NavButton key={it.key} it={it} active={page === it.key} go={go} />)}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          ))}
         </SidebarContent>
         <SidebarFooter className="px-2 pb-3">
-          <div className="mt-1 flex items-center justify-between gap-2 px-2 text-[11.5px] text-muted-foreground group-data-[collapsible=icon]:hidden">
-            <span className="tabular" title="Screen-derived model input; optional read-only memory observation">{version ? `v${version}` : ""}</span>
+          <div className="crown-sidebar-footer">
+            <span className="tabular crown-sidebar-version">{version ? `v${version}` : ""}</span>
             <UpdateButton />
+            <Button variant="ghost" size="icon" className="size-8 shrink-0" onClick={toggleTheme} aria-label={theme === "dark" ? "Light theme" : "Dark theme"} title="Light / dark (Ctrl+T)">
+              {theme === "dark" ? <Sun /> : <Moon />}
+            </Button>
           </div>
         </SidebarFooter>
       </Sidebar>
@@ -320,24 +297,18 @@ function Shell() {
               <kbd className="hidden rounded border bg-muted px-1.5 text-[10.5px] font-medium md:inline">Ctrl K</kbd>
             </Button>
             <Button disabled={compactPending} variant="outline" size="sm" onClick={() => void switchCompact(true)}>Compact</Button>
-            <Button variant="ghost" size="icon" className="size-8" onClick={toggleTheme} aria-label={theme === "dark" ? "Light theme" : "Dark theme"} title="Light / dark (Ctrl+T)">
-              {theme === "dark" ? <Sun /> : <Moon />}
-            </Button>
           </div>
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto" id="main">
-          {/* enter-only: the new page never waits for the old one to fade out */}
-            <motion.div key={page} initial={{ opacity: 0, y: 7 }} animate={{ opacity: 1, y: 0 }}
-              transition={{ opacity: { duration: 0.14 }, y: { type: "spring", stiffness: 440, damping: 38, mass: 0.65 } }}
-              className="mx-auto w-full max-w-[1400px] px-3 py-5 sm:px-6 lg:px-8">
+            <div key={page} className="mx-auto w-full max-w-[1400px] px-3 py-5 sm:px-6 lg:px-8">
               <Suspense fallback={<Loading rows={6} />}>
                 <Shown page={page}><Page go={go} /></Shown>
               </Suspense>
-            </motion.div>
+            </div>
         </main>
       </SidebarInset>
 
-      <CommandDialog open={palette} onOpenChange={setPalette} title="Go to" description="Pages of Crownlab">
+      {palette && <CommandDialog open={palette} onOpenChange={setPalette} title="Go to" description="Pages of Crownlab">
         <Command>
         <CommandInput placeholder="Go to a page…" />
         <CommandList>
@@ -353,26 +324,26 @@ function Shell() {
           ))}
         </CommandList>
         </Command>
-      </CommandDialog>
+      </CommandDialog>}
     </SidebarProvider>
     </div>
   )
 }
 
-function NavButton({ it, active, go, badge }: { it: NavItem; active: boolean; go: (p: PageKey) => void; badge?: string }) {
+const NavButton = memo(function NavButton({ it, active, go, badge }: { it: NavItem; active: boolean; go: (p: PageKey) => void; badge?: string }) {
   const { setOpenMobile } = useSidebar()
   return (
     <SidebarMenuItem className="relative">
-      {active && <motion.span layoutId="crown-nav-active" className="crown-nav-active" transition={{ type: "spring", stiffness: 520, damping: 36, mass: 0.65 }} />}
+      {active && <span aria-hidden="true" className="crown-nav-active" />}
       <SidebarMenuButton isActive={active} tooltip={it.name} onPointerEnter={() => prefetchPage(it.key)} onFocus={() => prefetchPage(it.key)} onClick={() => { go(it.key); setOpenMobile(false) }}
         className="relative h-9 gap-3 rounded-lg text-[13.5px] data-[active=true]:bg-transparent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground [&>svg]:size-[18px] data-[active=true]:[&>svg]:text-primary">
         <it.icon />
-        <span className="flex-1 truncate">{it.name}</span>
+        <span className="crown-sidebar-label flex-1 truncate">{it.name}</span>
         {badge && <span className="crown-nav-badge">{badge}</span>}
       </SidebarMenuButton>
     </SidebarMenuItem>
   )
-}
+})
 
 /** Three lights under the main pages: the AI model, the emulator, the game. From the pushed state only. */
 function StatusList() {
@@ -388,13 +359,13 @@ function StatusList() {
       pulse: Boolean(state?.running || state?.analyzing) },
   ]
   return (
-    <SidebarGroup className="mt-2 py-1 group-data-[collapsible=icon]:hidden">
+    <SidebarGroup className="crown-sidebar-status mt-2 py-1">
       <SidebarGroupLabel className="h-7 px-2 text-[10px] font-semibold uppercase tracking-[.13em] text-muted-foreground">Status</SidebarGroupLabel>
       <SidebarGroupContent>
-        <dl className="mx-1 divide-y rounded-xl border border-sidebar-border bg-card/60 px-2.5" aria-label="Status">
-          {rows.map((r) => <div key={r.name} className="grid min-h-8 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-[12px]">
-            <dt className="flex min-w-0 items-center gap-2"><Dot tone={app ? r.tone : "idle"} pulse={r.pulse} /><span className="break-words [overflow-wrap:anywhere]">{r.name}</span></dt>
-            <dd className="text-end font-medium text-muted-foreground">{app ? r.text : "–"}</dd>
+        <dl className="crown-sidebar-status-list" aria-label="Status">
+          {rows.map((r) => <div key={r.name} title={`${r.name}: ${app ? r.text : "Waiting"}`} className="crown-sidebar-status-row grid min-h-8 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-[12px]">
+            <dt className="flex min-w-0 items-center gap-2"><Dot tone={app ? r.tone : "idle"} pulse={r.pulse} /><span className="crown-sidebar-label break-words [overflow-wrap:anywhere]">{r.name}</span></dt>
+            <dd className="crown-sidebar-label text-end font-medium text-muted-foreground">{app ? r.text : "–"}</dd>
           </div>)}
         </dl>
       </SidebarGroupContent>
@@ -507,9 +478,9 @@ function UpdateButton() {
         }
       }
     }
-    return <button type="button" className="crown-update" disabled={busy || checking} onClick={handleClick} title={info?.why}><Download className="size-3.5" />{busy ? "Updating…" : checking ? "Checking…" : label}</button>
+    return <button type="button" className="crown-update" disabled={busy || checking} onClick={handleClick} title={info?.why || label} aria-label={busy ? "Updating…" : checking ? "Checking…" : label}><Download className="size-4" /><span className="crown-update-label">{busy ? "Updating…" : checking ? "Checking…" : label}</span></button>
   }
-  if (!info?.packaged || !(info.available || info.rebuild)) return <span>Screen-only AI</span>
+  if (!info?.packaged || !(info.available || info.rebuild)) return null
   const apply = () => {
     if (!info.available) { toast.warning(info.why ?? "This update needs a full rebuild."); return }
     setBusy(true)
@@ -521,9 +492,9 @@ function UpdateButton() {
   const head = `${info.count} new ${info.count === 1 ? "change" : "changes"}${info.new_version ? ` · v${info.new_version}` : ""}`
   const title = info.available ? [head, ...(info.changes ?? []).slice(0, 6)].join(String.fromCharCode(10)) : info.why
   return (
-    <motion.button type="button" className="crown-update" onClick={apply} disabled={busy} title={title}
+    <motion.button type="button" className="crown-update" onClick={apply} disabled={busy} title={title} aria-label={busy ? "Updating…" : "Update"}
       initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
-      <Download className="size-3.5" />{busy ? "Updating…" : "Update"}
+      <Download className="size-4" /><span className="crown-update-label">{busy ? "Updating…" : "Update"}</span>
     </motion.button>
   )
 }
