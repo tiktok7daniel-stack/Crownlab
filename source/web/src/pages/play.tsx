@@ -8,7 +8,7 @@ import { CardArt, Dot, Empty, ErrorState, Loading, Panel } from "@/components/cf
 import { useApp } from "@/lib/app-state"
 import { SessionStatus } from "@/components/cf/session-status"
 import { call } from "@/lib/bridge"
-import { copyConfirmed } from "@/lib/action-confirmation"
+import { copyConfirmed, requireOk } from "@/lib/action-confirmation"
 import { ACTIVE, CONFIRM, DRAFT, deckReceipt, editDeck, readDeckValue, type SelectedDeck } from "@/lib/deck-workspace"
 import { usePlayLanguage } from "@/lib/play-language"
 import { useCall } from "@/lib/use-call"
@@ -33,7 +33,7 @@ type Pics = { pictures: DeckPicture[]; average_elixir: number | null; copy_url: 
 async function act(name: string, ...args: unknown[]) {
   try {
     const result = await call<{ error?: string; ok?: boolean }>(name, ...args)
-    if (result?.error || result?.ok === false) throw new Error(result.error || "Action did not complete.")
+    requireOk(result, "Action did not complete.")
     return true
   } catch (error) {
     toast.error((error as Error).message)
@@ -77,7 +77,7 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
     try {
       const result = await call<{ error?: string; code?: string }>("start_play", cards, supported.key)
       if (result.code === "needs_device") go("setup")
-      else if (result.error) toast.error(result.error)
+      else requireOk(result, "Start request was not confirmed.")
     } catch (e) { toast.error((e as Error).message) }
     finally { startPending.current = false; setStarting(false); refresh() }
   }
