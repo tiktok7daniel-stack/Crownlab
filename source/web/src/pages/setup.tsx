@@ -35,7 +35,7 @@ const ICON: Record<string, typeof Check> = {
 }
 const PLAN: [string, string, string][] = [
   ["emulator", "MuMu Player", "Not checked yet."], ["device", "Dedicated emulator", "Not checked yet."],
-  ["android", "Android 12 or 15", "Not checked yet."], ["display", "Display settings", "Not checked yet."],
+  ["android", "Android 12 or 15", "Not checked yet."], ["display", "Display and root", "Not checked yet."],
   ["game", "Clash Royale", "Not checked yet."], ["observer", "Observer helpers", "Not checked yet."],
   ["deck", "Your deck", "Not checked yet."], ["ready", "Readiness", "Not checked yet."],
 ]
@@ -78,6 +78,8 @@ function Checks({ go }: PageProps) {
   const [checkError, setCheckError] = useState("")
   const [busy, setBusy] = useState(false)
   const [action, setAction] = useState("")
+  const actionRef = useRef(false)
+  const [autoMessage,setAutoMessage] = useState("")
   const [display, setDisplay] = useState(["720","1280","240"])
   const [previewError, setPreviewError] = useState(false)
   const [previewAccount, setPreviewAccount] = useState<string | null>(null)
@@ -107,6 +109,7 @@ function Checks({ go }: PageProps) {
       setPreviewAccount(preview ? state?.account ?? null : null)
       setPreviewError(preview && !result.preview)
       refresh()
+      return result
     } catch (e) { if (scopeRef.current === requestedScope) { setCheckError((e as Error).message); toast.error("Check failed", { description: (e as Error).message }) } }
     finally { checking.current = false; setBusy(false) }
   }
@@ -121,19 +124,26 @@ function Checks({ go }: PageProps) {
   }, [answer, shown])
 
   const perform = async (name: string, ...args: unknown[]) => {
-    if (checking.current || action || !app) return
-    setAction(name); setCheckError("")
+    if (checking.current || actionRef.current || !app) return
+    actionRef.current=true
+    setAction(name); setCheckError(""); setAutoMessage("")
     try {
-      const result = await call<{ok?: boolean; error?: string; cancelled?: boolean}>(name, ...args)
+      const result = await call<{ok?: boolean; error?: string; cancelled?: boolean; step?: string; message?: string}>(name, ...args)
       if (result?.error) throw new Error(result.error)
-      if (!result?.cancelled) { refresh(); await check() }
+      if (!result?.cancelled) {
+        refresh(); const fresh=await check()
+        if (result?.step) {
+          const first=fresh?.steps.find(s=>s.state!== "pass")?.key
+          setOpen(first || result.step); setAutoMessage(result.message || "")
+        }
+      }
     } catch (e) { setCheckError(String(e)); toast.error(String(e)) }
-    finally { setAction("") }
+    finally { actionRef.current=false; setAction("") }
   }
   useEffect(() => {
     if (!app || busy || action || state?.running || state?.analyzing || !answer?.chosen) return
-    const id = window.setTimeout(() => { if (document.visibilityState === "visible") void check() }, 20000)
-    return () => window.clearTimeout(id)
+    const id = window.setInterval(() => { if (document.visibilityState === "visible" && !actionRef.current && !checking.current) void check() }, 20000)
+    return () => window.clearInterval(id)
   }, [app, busy, action, answer, state?.running, state?.analyzing])
   const steps = useMemo<Step[]>(() => {
     const fresh = answerScope === scope ? answer : null
@@ -169,31 +179,25 @@ function Checks({ go }: PageProps) {
         <h2 className="text-sm font-semibold">Game setup</h2>
         <p className="text-sm text-muted-foreground">Check the selected emulator, installed game and local components. Each step reports the result from this PC.</p>
       </section>
-      <Panel className="crown-setup-hero gap-0 p-0 overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4"><div><p className="font-medium">Game target</p><p className="text-sm text-muted-foreground">Android emulator</p></div><span className="crown-chip" data-tone="info">{state?.device?.name || "Not selected"}</span></div>
-        <div className="flex flex-wrap items-center gap-4 p-4">
-        <Button size="lg" onClick={() => void check()} disabled={busy || Boolean(action)} className="crown-cta">
-          {busy ? <Loader2 className="animate-spin" /> : <Wand2 />}{busy ? "Checking" : "Check everything"}
+      <div className="crown-setup-automation flex flex-wrap items-center gap-4 border-y py-4">
+        <Button size="lg" onClick={() => void perform("setup_auto_mumu")} disabled={locked} className="crown-cta">
+          {action === "setup_auto_mumu" ? <Loader2 className="animate-spin" /> : <Wand2 />}{action === "setup_auto_mumu" ? "Setting up…" : "Set up everything"}
         </Button>
-        <p className="min-w-0 flex-1 text-[13.5px] text-muted-foreground">
-          Checks MuMu Player, the selected device, the game and the local components. It only reads: nothing on the emulator or in the game is changed.
-        </p>
-        {answerScope === scope && answer && <span className="text-[12px] text-muted-foreground tabular">Checked {answer.checked_at}</span>}
-        </div>
-      </Panel>
+        <p className="min-w-0 flex-1 text-sm text-muted-foreground">Checks MuMu, opens the selected device when needed, and stops when you need to choose a device, approve settings or complete a manual step.</p>
+      </div>
+      {autoMessage && <p role="status" className="text-sm text-muted-foreground">{autoMessage}</p>}
       {checkError && <p role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">Check failed: {checkError}</p>}
 
       <div className="flex items-center gap-3" aria-live="polite">
         <div className="crown-progress" role="progressbar" aria-valuemin={0} aria-valuemax={8} aria-valuenow={passed} aria-label="Checks passed">
           <motion.span initial={false} animate={{ scaleX: passed / 8 }} style={{ width: "100%", originX: 0 }} transition={{ type: "spring", stiffness: 160, damping: 26 }} />
         </div>
-        <span className="shrink-0 text-[13px] text-muted-foreground tabular">{passed} of 8 checks passed</span>
+        <span className="shrink-0 text-[13px] text-muted-foreground tabular">{passed} of 8 steps done</span>
       </div>
 
       <div className="grid gap-7 lg:grid-cols-[minmax(260px,34%)_1fr]">
         <ol className="crown-steps grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-1" aria-label="Setup checks">
           {steps.map((s, i) => {
-            const Icon = ICON[s.key] ?? Check
             return <li key={s.key}>
               <button type="button" className="crown-step" data-state={s.state} aria-current={s.key === current.key ? "step" : undefined}
                 onClick={() => setOpen(s.key)}>
@@ -207,8 +211,8 @@ function Checks({ go }: PageProps) {
                   </AnimatePresence>
                 </span>
                 <span className="min-w-0 text-left">
-                  <span className="flex items-center gap-1.5 text-[13.5px] font-medium"><Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />{s.title}</span>
-                  <span className="line-clamp-2 text-[12.5px] text-muted-foreground">{s.state === "busy" ? "Checking…" : s.summary}</span>
+                  <span className="block text-[15px] font-medium">{s.title}</span>
+                  <span className="block text-[14px] leading-relaxed text-muted-foreground">{s.state === "busy" ? "Checking…" : s.summary}</span>
                 </span>
               </button>
             </li>
@@ -234,7 +238,7 @@ function Checks({ go }: PageProps) {
 
             {current.key === "emulator" && <div className="mt-4 space-y-3">
               <dl className="crown-setup-facts"><dt>Installation</dt><dd>{answer?.manager || "Not detected"}</dd><dt>MuMu version</dt><dd>{answer?.manager_version || "Not verified"}</dd></dl>
-              <Button disabled={locked} onClick={() => void perform("setup_locate_mumu")}>Locate MuMu</Button>
+              <div className="flex flex-wrap gap-2"><Button disabled={locked} onClick={() => void perform("setup_locate_mumu")}>Locate MuMu</Button><Button variant="outline" disabled={locked} onClick={() => void perform("setup_download_mumu")}>Download MuMu</Button></div>
               {answer?.discovery_error && <p role="status" className="text-sm text-muted-foreground">{answer.discovery_error}</p>}
             </div>}
             {current.key === "device" && <div className="mt-4 space-y-3">
@@ -257,13 +261,24 @@ function Checks({ go }: PageProps) {
               <dt>Last package update</dt><dd>{selected?.game_updated ?? "Not detected"}</dd>
             </dl>}
             {current.key === "game" && <p className="mt-3 text-xs text-muted-foreground">The reference is from the supplied package, not the latest published release. A match does not establish runtime compatibility.</p>}
-            {(current.key === "android" || current.key === "display") && <dl className="crown-setup-facts mt-5">
+            {current.key === "android" && <dl className="crown-setup-facts mt-5">
               <dt>Android</dt><dd>{selected?.android ?? "Not detected"}</dd><dt>CPU architecture</dt><dd>{selected?.abi ?? "Not detected"}</dd>
               <dt>Display</dt><dd>{selected?.size?.join(" × ") ?? "Not detected"}</dd><dt>Density</dt><dd>{selected?.dpi ?? "Not detected"}</dd><dt>Guest memory (MiB)</dt><dd>{selected?.ram_mb ?? "Not detected"}</dd><dt>ADB connection</dt><dd>{selected?.connection || "Not checked"}</dd><dt>Device ID</dt><dd>{selected?.device_id || "Not verified"}</dd><dt>Root status (ADB shell)</dt><dd>{selected?.root_status || "Not checked"}</dd>
             </dl>}
 
+            {current.key === "android" && <div className="mt-5 flex flex-wrap gap-2"><Button disabled={locked || !answer?.chosen} onClick={() => void perform("setup_open_mumu")}>Prepare Android</Button><Button variant="outline" disabled={locked} onClick={() => void perform("setup_android_help")}>Android help</Button></div>}
             {current.key === "display" && <div className="mt-5 space-y-3">
-              <p className="text-sm text-muted-foreground">Crownlab's reviewed default is 720 × 1280 at 240 DPI. Other portrait sizes require runtime compatibility testing. Root is reported, not enabled by this setup.</p>
+              <table className="crown-display-compare w-full text-sm"><thead><tr><th>Setting</th><th>Needed</th><th>{selected?.title || "Selected device"}</th></tr></thead><tbody>
+                {[
+                  ["Resolution","720 × 1280",selected?.size?.join(" × ")],
+                  ["DPI","240",selected?.dpi],
+                  ["RAM","Report available",selected?.ram_mb == null ? null : selected.ram_mb + " MiB"],
+                  ["Root","Status only",selected?.root_status],
+                  ["Android","12 or 15",selected?.android],
+                  ["Hyper-V","Not required by this check","Not checked"]
+                ].map(([label,needed,value]) => <tr key={String(label)}><td>{label}</td><td>{needed}</td><td>{value ?? "Not checked"}</td></tr>)}
+              </tbody></table>
+              <p className="text-xs text-muted-foreground">Values are read from the selected device. Crownlab's reviewed default differs from the reference; other sizes need runtime validation. Root is reported, not enabled.</p>
               <div className="grid grid-cols-3 gap-2">{["Width","Height","DPI"].map((label,i) => <label key={label} className="text-sm">{label}<input type="number" min={1} value={display[i]} disabled={locked || !selected?.boot_ready} className="mt-1 w-full rounded-md border bg-background p-2" onChange={e => setDisplay(v => v.map((x,j)=>i===j?e.target.value:x))}/></label>)}</div>
               <Button disabled={locked || !selected?.boot_ready || display.some(x => !/^\d+$/.test(x))} onClick={() => { if (window.confirm("Apply display settings to the selected MuMu device?")) void perform("setup_apply_display",...display.map(Number)) }}>Apply display settings</Button>
             </div>}

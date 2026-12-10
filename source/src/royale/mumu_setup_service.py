@@ -14,6 +14,9 @@ from mumu_runtime import MuMuRuntime, find_manager, _manager_from, adb_address, 
 NO_WINDOW=getattr(subprocess,"CREATE_NO_WINDOW",0)
 DEFAULT_DISPLAY=(720,1280,240)
 
+class DeviceIdentityError(RuntimeError):
+    """A selected device was replaced or its identity changed; never retry on another device."""
+
 def resolve_manager(configured=""):
     configured=str(configured or "").strip().strip('"')
     if configured:
@@ -95,7 +98,7 @@ def inventory(app,account="",runtime_factory=MuMuRuntime,version_reader=file_ver
 def checked_info(runtime,row):
     info=runtime.info(row["index"])
     if str(info.get("index",row["index"]))!=row["index"] or info.get("name")!=row["title"]:
-        raise RuntimeError("Dedicated device identity changed. Refresh and select again.")
+        raise DeviceIdentityError("Dedicated device identity changed. Refresh and select again.")
     return info
 
 def adb_run(adb,*args,timeout=8):
@@ -122,16 +125,21 @@ def inspect(runtime,row,run=adb_run):
     if not result["running"] or not info.get("is_android_started"):
         result["connection"]="Starting" if result["running"] else "Stopped"
         return result
-    adb,address=endpoint(runtime,row)
-    result["address"]=address
     try:
+        adb,address=endpoint(runtime,row)
+        result["address"]=address
         run(adb,"connect",address)
+        if endpoint(runtime,row)!=(adb,address):
+            raise RuntimeError("ADB endpoint changed during connect")
         state=run(adb,"-s",address,"get-state")
         result["adb"]=state if state in ("device","offline","unauthorized") else None
         if state!="device":
             result["connection"]="ADB not ready"
             return result
-        shell=lambda *args:run(adb,"-s",address,"shell",*args)
+        def shell(*args):
+            if endpoint(runtime,row)!=(adb,address):
+                raise RuntimeError("ADB endpoint changed during inspection")
+            return run(adb,"-s",address,"shell",*args)
         result["boot_ready"]=shell("getprop","sys.boot_completed")=="1"
         result["android"]=shell("getprop","ro.build.version.release") or None
         result["device_id"]=shell("getprop","ro.serialno") or None
@@ -139,9 +147,13 @@ def inspect(runtime,row,run=adb_run):
         # enabling root, or asserting availability of any elevated capability.
         uid=shell("id","-u")
         result["root_status"]="Root shell (uid 0)" if uid=="0" else "Non-root shell" if uid.isdecimal() else "Unknown"
+        if endpoint(runtime,row)!=(adb,address):
+            raise RuntimeError("ADB endpoint changed during inspection")
         result["connection"]="Ready" if result["boot_ready"] else "Android starting"
+    except DeviceIdentityError:
+        raise
     except (OSError,RuntimeError,subprocess.SubprocessError):
-        result.update(adb=None,boot_ready=False,connection="Connection failed",root_status="Not checked")
+        result.update(adb=None,address=None,boot_ready=False,android=None,device_id=None,connection="Waiting for ADB",root_status="Not checked")
     return result
 
 def dedicated(app,account,runtime_factory=MuMuRuntime):
@@ -159,10 +171,15 @@ def open_device(app,account,timeout=120,runtime_factory=MuMuRuntime,run=adb_run)
     until=time.monotonic()+timeout
     last=None
     while time.monotonic()<until:
-        last=inspect(runtime,row,run)
-        if last["boot_ready"] and last["adb"]=="device":
-            return last
-        time.sleep(1)
+        try:
+            last=inspect(runtime,row,run)
+            if last["boot_ready"] and last["adb"]=="device":
+                return last
+        except DeviceIdentityError:
+            raise
+        except (OSError,RuntimeError,subprocess.SubprocessError):
+            last={"connection":"Waiting for manager or ADB"}
+        time.sleep(min(1,max(0,until-time.monotonic())))
     raise RuntimeError("Selected Android device did not become ready: "+str((last or {}).get("connection","timeout")))
 
 def display_values(size,density):
@@ -219,3 +236,24 @@ def locate(path):
     manager=resolve_manager(path)
     rows=list_rows(MuMuRuntime(manager))
     return {"manager":str(manager),"version":file_version(manager),"devices":rows}
+
+def auto_setup(app,account):
+    """Continue safe setup on the explicitly selected local device; stop at manual steps.
+
+    No installation of unknown executables, device creation, root changes, game
+    actions or external helpers. Display changes require separate user confirmation.
+    """
+    try:
+        inv=inventory(app,account)
+    except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as e:
+        return {"ok":False,"step":"emulator","message":str(e)}
+    if inv["selected"] is None:
+        return {"ok":False,"step":"device","message":"Choose your dedicated MuMu device first."}
+    try:
+        device=open_device(app,account)
+    except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as e:
+        return {"ok":False,"step":"device","message":str(e)}
+    version=device.get("android") or ""
+    if not re.match(r"^(12|15)(?:\.|$)",version):
+        return {"ok":False,"step":"android","message":"Use MuMu's official device manager to prepare Android 12 or 15."}
+    return {"ok":True,"step":"display","message":"Android is ready. Review display settings and complete the remaining checks."}

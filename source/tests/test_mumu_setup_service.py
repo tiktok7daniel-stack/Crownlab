@@ -88,3 +88,40 @@ class SetupContract(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,"restored and verified"):
             S.apply_display(self.app,"account",1080,1920,270,self.factory,fail_once)
         self.assertEqual(S.display_values(self.size,self.dpi)[0],(720,1280,240))
+
+    def test_missing_endpoint_is_not_ready(self):
+        self.runtime.rows[0].pop("adb_port")
+        runtime,row=S.dedicated(self.app,"account",self.factory)
+        state=S.inspect(runtime,row,self.run_adb)
+        self.assertFalse(state["boot_ready"])
+        self.assertIsNone(state["adb"])
+        self.assertEqual(self.commands,[])
+    def test_transient_port_change_never_reports_stale_ready(self):
+        runtime,row=S.dedicated(self.app,"account",self.factory)
+        def changed(adb,*args):
+            result=self.run_adb(adb,*args)
+            if args[0]=="connect":
+                self.runtime.rows[0]["adb_port"]=16003
+            return result
+        state=S.inspect(runtime,row,changed)
+        self.assertFalse(state["boot_ready"])
+        self.assertIsNone(state["address"])
+        self.assertEqual(self.commands,[("connect","127.0.0.1:16002")])
+    def test_reconnect_uses_fresh_port(self):
+        runtime,row=S.dedicated(self.app,"account",self.factory)
+        self.runtime.rows[0]["adb_port"]=16003
+        def moved(adb,*args):
+            if args[0]=="connect":
+                self.assertEqual(args[1],"127.0.0.1:16003")
+                return self.run_adb(adb,"connect","127.0.0.1:16002")
+            self.assertEqual(args[:2],("-s","127.0.0.1:16003"))
+            return self.run_adb(adb,"-s","127.0.0.1:16002",*args[2:])
+        state=S.inspect(runtime,row,moved)
+        self.assertTrue(state["boot_ready"])
+        self.assertEqual(state["address"],"127.0.0.1:16003")
+    def test_replaced_device_not_retried(self):
+        runtime,row=S.dedicated(self.app,"account",self.factory)
+        self.runtime.rows[0]["name"]="Other"
+        with self.assertRaises(S.DeviceIdentityError):
+            S.inspect(runtime,row,self.run_adb)
+        self.assertEqual(self.commands,[])

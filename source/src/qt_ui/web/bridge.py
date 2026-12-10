@@ -62,7 +62,7 @@ class Bridge(QObject):
             args = []
         if name in self.actions:
             self.answered.emit(rid, self._wrap(lambda: self.actions[name](*args)))
-        elif name in ("setup_check", "setup_locate_mumu", "setup_open_mumu", "setup_apply_display"):
+        elif name in ("setup_check", "setup_locate_mumu", "setup_open_mumu", "setup_apply_display", "setup_auto_mumu", "setup_download_mumu", "setup_android_help"):
             self._start_mumu(rid,name,args)
         elif name == "select_emulator":
             self._select_emulator(rid, *args)
@@ -323,12 +323,22 @@ class Bridge(QObject):
             self.answered.emit(rid,json.dumps({"error":"Stop the current session first."}))
             return
         app=deepcopy(store.APP)
+        if name in ("setup_download_mumu","setup_android_help"):
+            from PySide6.QtCore import QUrl
+            from PySide6.QtGui import QDesktopServices
+            url=("https://www.mumuplayer.com/download/" if name=="setup_download_mumu" else
+                 "https://www.mumuplayer.com/help/win/how-to-upgrade-mumuplayer.html")
+            ok=QDesktopServices.openUrl(QUrl(url))
+            self.answered.emit(rid,json.dumps({"data":{"ok":bool(ok),"cancelled":True,**({} if ok else {"error":"Could not open official MuMu documentation."})}}))
+            return
         if name=="setup_locate_mumu":
             path,_=QFileDialog.getOpenFileName(self.w,"Locate MuMu Manager",str(app.get("mumu_path") or ""),"MuMu Manager (MuMuManager.exe)")
             if not path:
                 self.answered.emit(rid,json.dumps({"data":{"cancelled":True}}))
                 return
             fn=lambda:M.locate(path)
+        elif name=="setup_auto_mumu":
+            fn=lambda:M.auto_setup(app,account)
         elif name=="setup_open_mumu":
             fn=lambda:M.open_device(app,account)
         elif name=="setup_apply_display":
@@ -351,6 +361,10 @@ class Bridge(QObject):
         if (store.account or "")!=account:
             self.answered.emit(rid,json.dumps({"error":"Account changed during setup; refresh again."}))
             return
+        if name=="setup_check" and "data" in result:
+            snapshot=result["data"]
+            self._emulator_snapshot=(account,tuple(snapshot["devices"]))
+            self._mumu_manager_snapshot=snapshot.get("manager")
         if name!="setup_locate_mumu" or "error" in result:
             self.answered.emit(rid,answer)
             return
@@ -370,8 +384,6 @@ class Bridge(QObject):
 
     def _check_setup(self, account, preview=False):
         result = api.setup_check(account, preview=preview)
-        self._emulator_snapshot = (account, tuple(result["devices"]))
-        self._mumu_manager_snapshot = result.get("manager")
         return result
 
     def _select_emulator(self, rid, emulator=None, index=None, *extra):

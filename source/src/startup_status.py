@@ -32,8 +32,14 @@ def _write(row):
     try:
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(row, f, ensure_ascii=False)
-        os.replace(tmp, path)
-        return True
+        for attempt in range(10):
+            try:
+                os.replace(tmp, path)
+                return True
+            except PermissionError:
+                if attempt == 9:
+                    raise
+                time.sleep(.05)
     except OSError:
         return False
 
@@ -50,13 +56,13 @@ def ready():
     global _done
     if _done:
         return False
-    _done = True
-    return _write({"ready": True, "stage": "Ready", "step": len(STAGES), "of": len(STAGES)})
+    _done = _write({"ready": True, "stage": "Ready", "step": len(STAGES), "of": len(STAGES)})
+    return _done
 
 
 def failed(text, log=None):
     global _done
     if _done:
         return False
-    _done = True
-    return _write({"error": str(text)[-1500:], "log": str(log) if log else None})
+    _done = _write({"error": str(text)[-1500:], "log": str(log) if log else None})
+    return _done

@@ -622,3 +622,18 @@ html:not(.dark) .crown-compact { background:#eaeceb; }
 .crown-reference-setup .crown-copy { padding:1rem; }
 .crown-reference-setup .crown-copy[data-chosen="true"] { border-color:#8faee9; background:color-mix(in srgb,#245de3 9%,var(--card)); }
 .crown-reference-setup .crown-setup-facts { grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); }
+
+/* Screenshot-derived Setup proportions: keep the current Crownlab typeface and identity. */
+.crown-reference-setup { --setup-blue:#245de3; }
+html:not(.dark) .crown-reference-setup { --primary: var(--setup-blue); --primary-foreground:#fff; }
+.crown-reference-setup .crown-setup-automation .crown-cta,
+.crown-reference-setup .crown-step-panel button { border-radius:999px; min-height:2.6rem; padding-inline:1.15rem; }
+.crown-reference-setup .crown-progress { height:6px; max-width:32rem; }
+.crown-reference-setup .crown-step { min-height:4.15rem; align-items:flex-start; border-radius:.8rem; }
+.crown-reference-setup .crown-step-mark { flex-shrink:0; width:1.65rem; height:1.65rem; margin-top:.12rem; }
+.crown-reference-setup .crown-step-panel { min-height:25rem; border-radius:1rem; }
+.crown-reference-setup .crown-step-panel h2 { font-size:clamp(1.35rem,2vw,1.65rem); line-height:1.25; }
+.crown-display-compare { border-collapse:collapse; text-align:left; table-layout:auto; }
+.crown-display-compare th, .crown-display-compare td { padding:.85rem .35rem; border-bottom:1px solid var(--border); overflow-wrap:anywhere; }
+.crown-display-compare th { font-weight:500; color:var(--muted-foreground); }
+.crown-display-compare td:nth-child(2), .crown-display-compare td:nth-child(3) { font-family:var(--font-mono,monospace); }

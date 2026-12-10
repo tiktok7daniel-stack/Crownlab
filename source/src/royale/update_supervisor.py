@@ -140,7 +140,7 @@ def wait_ready(proc,status,timeout=180):
 def launch_child(root, package, qt=False):
     token=secrets.token_hex(32)
     status=root/("crownlab-health-"+token+".json")
-    python=package/"runtime/python/pythonw.exe"
+    python=package/"runtime/python/python.exe"
     main=package/"app/src/main.py"
     if not python.is_file() or not main.is_file():
         raise ValueError("Missing packaged executable or app")
@@ -152,14 +152,17 @@ def launch_child(root, package, qt=False):
     if qt:
         env["CF_WEB"]="0"
     log(root,"Starting candidate GUI")
-    proc=subprocess.Popen([str(python),str(main),"--gui"],cwd=str(package/"app"),env=env,
-                          stdin=subprocess.DEVNULL,creationflags=NO_WINDOW)
+    with (root/"crownlab-child-console.log").open("ab") as output:
+        proc=subprocess.Popen([str(python),str(main),"--gui"],cwd=str(package/"app"),env=env,
+                              stdin=subprocess.DEVNULL,stdout=output,stderr=subprocess.STDOUT,creationflags=NO_WINDOW)
     try:
         if not wait_ready(proc,status):
             log(root,"GUI readiness failed; child exit code: "+str(proc.poll()))
             try:
                 row=json.loads(status.read_text(encoding="utf-8"))
                 log(root,"Last startup stage: "+str(row.get("stage","unknown"))[:150])
+                if row.get("error"):
+                    log(root,"Child reported startup failure; see crownlab-child-console.log and crownlab-start.log")
             except (OSError,ValueError,AttributeError):
                 log(root,"No readable GUI startup status")
             stop_child(proc)

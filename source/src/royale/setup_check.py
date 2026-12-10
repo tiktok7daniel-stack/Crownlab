@@ -102,7 +102,6 @@ def _step(key, title, state, summary, detail="", **extra):
 
 def run(account="", *, preview=False):
     import settings
-    from gui_server import emu_setup as E
     app = settings.load_app()
 
     from royale import mumu_setup_service as M
@@ -122,13 +121,15 @@ def run(account="", *, preview=False):
                 if addr!=chosen.get("address"):
                     raise RuntimeError("Selected endpoint changed")
                 chosen.update(probe(adb,addr,preview=preview))
+                if M.endpoint(runtime,chosen)!=(adb,addr):
+                    raise RuntimeError("ADB endpoint changed during checks")
         for row in rows:
             row["chosen"]=row is chosen
             row["ok"]=bool(row.get("boot_ready") and row["adb"]=="device" and display_ok(*(row.get("size") or (0,0))))
     except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as e:
         discovery_error=str(e)
         if chosen is not None:
-            chosen.update(adb=None,boot_ready=False,connection="Check failed",root_status="Not checked")
+            chosen.update(adb=None,address=None,boot_ready=False,connection="Check failed",root_status="Not checked",android=None,size=None,dpi=None,ram_mb=None,abi=None,device_id=None,game_package_status="unknown",game_version=None,game_version_code=None,game_open=False,royale=False,screenshot=None,preview=None,ok=False)
         else:
             rows=[]
             installed=[]
@@ -165,7 +166,7 @@ def run(account="", *, preview=False):
                            f"Android {version}." if version else "Android version not read.",
                            "This setup profile requires Android 12 or 15; compatibility still needs validation."))
         w, h = live.get("size") or (None, None)
-        good = display_ok(w, h)
+        good = display_ok(w, h) and live.get("dpi") is not None
         steps.append(_step("display", "Display settings", "pass" if good else "fail",
                            f"{w} × {h} · {live.get('dpi') or '–'} DPI." if w else "Screen size not read.",
                            "Portrait 9:16, like the phone game. Recommended: "
