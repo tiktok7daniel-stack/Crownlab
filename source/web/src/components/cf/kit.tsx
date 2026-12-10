@@ -26,9 +26,9 @@ export function PageHeader({ title, description, actions }: { title: string; des
   )
 }
 
-export function Section({ title, description, actions, children, className }: { title: string; description?: string; actions?: ReactNode; children: ReactNode; className?: string }) {
+export function Section({ title, description, actions, children, className, id }: { title: string; description?: string; actions?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
-    <section className={cn("space-y-3", className)}>
+    <section id={id} className={cn("space-y-3 scroll-mt-6", className)}>
       <div className="flex items-end justify-between gap-3">
         <div>
           <h2 className="text-[15px] font-semibold text-foreground">{title}</h2>
@@ -239,7 +239,7 @@ export function ChampionBadge({ className }: { className?: string }) {
 
 export function DeckStrip({ pictures, size = 56, className }: { pictures: { file: string | null; name: string; cost: number | null; variant: Variant; exact: boolean; art?: Art | null; verified?: boolean }[]; size?: number; className?: string }) {
   return (
-    <div className={cn("grid grid-cols-8 justify-items-center gap-x-1.5", className)}>
+    <div className={cn("crown-deck-strip grid grid-cols-8 justify-items-center gap-x-1.5", className)}>
       {pictures.map((p, i) => <CardArt key={i} {...p} size={size} fluid />)}
     </div>
   )
