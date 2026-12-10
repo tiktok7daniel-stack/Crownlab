@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useCallback, useEffect, useState, useRef, type ComponentType, type LazyExoticComponent } from "react"
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useState, useRef, type ComponentType, type LazyExoticComponent } from "react"
 import type { PageKey, PageProps } from "@/lib/nav"
 import { MotionConfig, motion } from "motion/react"
 import {
@@ -192,6 +192,12 @@ function Shell() {
     setPage(target)
   }, [])
   useEffect(() => { window.cfGo = (p: string) => go(MOVED[p] ?? (Object.hasOwn(pages, p) ? p as PageKey : "dashboard")) }, [go])
+  const toggleTheme = useCallback(() => {
+    const next = theme === "dark" ? "light" : "dark"
+    setTheme(next)
+    localStorage.setItem("cf-theme", next)
+    if (app) void call("set_theme", next).then(result => requireOk(result, "Desktop theme save was not confirmed.")).catch(e => toast.error(String(e)))
+  }, [theme, app])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette((v) => !v) }
@@ -200,15 +206,12 @@ function Shell() {
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  })
-  const toggleTheme = () => {
-    const next = theme === "dark" ? "light" : "dark"
-    setTheme(next)
-    localStorage.setItem("cf-theme", next)
-    if (app) void call("set_theme", next).then(result => requireOk(result, "Desktop theme save was not confirmed.")).catch(e => toast.error(String(e)))
-  }
+  }, [go, toggleTheme])
 
-  const Page = pages[page]
+  const pageContent = useMemo(() => {
+    const Page = pages[page]
+    return <Shown page={page}><Page go={go} /></Shown>
+  }, [page, go])
   const current = ALL.find((i) => i.key === (SECTION[page] ?? page))
   void SYSTEM
   const switchCompact = async (value: boolean) => {
@@ -302,7 +305,7 @@ function Shell() {
         <main className="min-h-0 flex-1 overflow-y-auto" id="main">
             <div key={page} className="mx-auto w-full max-w-[1400px] px-3 py-5 sm:px-6 lg:px-8">
               <Suspense fallback={<Loading rows={6} />}>
-                <Shown page={page}><Page go={go} /></Shown>
+                {pageContent}
               </Suspense>
             </div>
         </main>
