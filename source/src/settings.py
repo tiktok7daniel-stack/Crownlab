@@ -214,6 +214,7 @@ def default_app_settings():
         "royale_show_confidence": False, "royale_show_metrics": True,
         "royale_wifi_serial": "",
         "mumu_path": _cfg("MUMU_BIN_PATH", ""),
+        "mumu_setup_devices": {},  # explicit per-account manager, index and name
         "start_with_windows": False,
         "telegram_bot_token": _cfg("TELEGRAM_BOT_TOKEN", ""),
         "groq_api_key": _cfg("GROQ_API_KEY", ""),

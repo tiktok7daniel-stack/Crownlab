@@ -20,6 +20,7 @@ class Bridge(QObject):
     answered = Signal(str, str)
     pushed = Signal(str)
     window = Signal(str)                              # the window's state (maximized, full screen) for the title bar
+    _mumu_done = Signal(object)
     _done = Signal(str, str)                          # worker thread -> Qt thread
 
     def __init__(self, window):
@@ -30,6 +31,8 @@ class Bridge(QObject):
         self.notices = []
         self._emulator_snapshot = ("", ())
         self._saving_emulator = False
+        self._mumu_busy = False
+        self._mumu_done.connect(self._finish_mumu)
         from royale.screen_record import ScreenRecorder
         self.recorder = ScreenRecorder()
         self.m.store.loaded.connect(self._restore_play_deck)
@@ -59,11 +62,8 @@ class Bridge(QObject):
             args = []
         if name in self.actions:
             self.answered.emit(rid, self._wrap(lambda: self.actions[name](*args)))
-        elif name == "setup_check":
-            account = self.m.store.account or ""
-            preview = len(args) == 2 and args[1] is True
-            threading.Thread(target=lambda: self._done.emit(rid, self._wrap(lambda: self._check_setup(account, preview))),
-                             daemon=True, name="cf-web-setup").start()
+        elif name in ("setup_check", "setup_locate_mumu", "setup_open_mumu", "setup_apply_display"):
+            self._start_mumu(rid,name,args)
         elif name == "select_emulator":
             self._select_emulator(rid, *args)
         elif name in api.CALLS:
@@ -310,14 +310,73 @@ class Bridge(QObject):
         self.w.view.page().runJavaScript("window.cfGo && window.cfGo('setup')")
         return self.state()
 
+    def _start_mumu(self,rid,name,args):
+        from copy import deepcopy
+        from royale import mumu_setup_service as M
+        from PySide6.QtWidgets import QFileDialog
+        store=self.m.store
+        account=store.account or ""
+        if self._mumu_busy or self._saving_emulator:
+            self.answered.emit(rid,json.dumps({"error":"A setup operation is already running."}))
+            return
+        if name!="setup_check" and (self.state()["running"] or self.state()["analyzing"] or self.m._auto_pending):
+            self.answered.emit(rid,json.dumps({"error":"Stop the current session first."}))
+            return
+        app=deepcopy(store.APP)
+        if name=="setup_locate_mumu":
+            path,_=QFileDialog.getOpenFileName(self.w,"Locate MuMu Manager",str(app.get("mumu_path") or ""),"MuMu Manager (MuMuManager.exe)")
+            if not path:
+                self.answered.emit(rid,json.dumps({"data":{"cancelled":True}}))
+                return
+            fn=lambda:M.locate(path)
+        elif name=="setup_open_mumu":
+            fn=lambda:M.open_device(app,account)
+        elif name=="setup_apply_display":
+            if not isinstance(args,list) or len(args)!=3:
+                self.answered.emit(rid,json.dumps({"error":"Expected width, height and DPI."}))
+                return
+            fn=lambda:M.apply_display(app,account,*args)
+        else:
+            preview=isinstance(args,list) and len(args)==2 and args[1] is True
+            fn=lambda:self._check_setup(account,preview)
+        self._mumu_busy=True
+        threading.Thread(target=lambda:self._mumu_done.emit((rid,name,account,self._wrap(fn))),
+                         daemon=True,name="cf-mumu-setup").start()
+
+    def _finish_mumu(self,payload):
+        rid,name,account,answer=payload
+        self._mumu_busy=False
+        result=json.loads(answer)
+        store=self.m.store
+        if (store.account or "")!=account:
+            self.answered.emit(rid,json.dumps({"error":"Account changed during setup; refresh again."}))
+            return
+        if name!="setup_locate_mumu" or "error" in result:
+            self.answered.emit(rid,answer)
+            return
+        from copy import deepcopy
+        previous=deepcopy(store.APP.get("mumu_path"))
+        self._saving_emulator=True
+        store.APP["mumu_path"]=result["data"]["manager"]
+        store.changed()
+        def saved(ok):
+            self._saving_emulator=False
+            self._emulator_snapshot=("",())
+            if not ok:
+                store.APP["mumu_path"]=previous
+                store.changed()
+            self.answered.emit(rid,answer if ok else json.dumps({"error":"Could not save MuMu path."}))
+        store.save(silent=True,done=saved)
+
     def _check_setup(self, account, preview=False):
         result = api.setup_check(account, preview=preview)
         self._emulator_snapshot = (account, tuple(result["devices"]))
+        self._mumu_manager_snapshot = result.get("manager")
         return result
 
     def _select_emulator(self, rid, emulator=None, index=None, *extra):
         from copy import deepcopy
-        from ..components.emulator_picker import remember, usable
+        from ..components.emulator_picker import remember
         from settings import set_emulator_link
         m, status = self.m, self.state()
         store = m.store
@@ -325,21 +384,23 @@ class Bridge(QObject):
         row = next((copy for copy in rows if copy["emulator"] == emulator
                     and str(copy["index"]) == str(index)), None)
         error = ""
-        if self._saving_emulator or status["running"] or status["analyzing"] or m._auto_pending:
+        if self._mumu_busy or self._saving_emulator or status["running"] or status["analyzing"] or m._auto_pending:
             error = "Stop the current session before changing the emulator."
         elif emulator != "mumu":
             error = "This setup supports MuMu Player only."
         elif extra or not store.account or account != store.account or not row:
             error = "Refresh the emulator list for the current account and try again."
-        elif not usable(row):
-            error = "This running copy needs an ADB connection and Clash Royale."
+        elif not getattr(self,"_mumu_manager_snapshot",None):
+            error = "Locate MuMu and refresh devices first."
         if error:
             self.answered.emit(rid, json.dumps({"data": {"error": error}}))
             return
 
         self._saving_emulator = True
-        keys = ("royale_emulator", "royale_live_source", "royale_emulator_links", "emulator_links")
+        keys = ("royale_emulator", "royale_live_source", "royale_emulator_links", "emulator_links", "mumu_setup_devices", "mumu_path")
         previous = {key: deepcopy(store.APP[key]) for key in keys if key in store.APP}
+        store.APP["mumu_path"] = self._mumu_manager_snapshot
+        store.APP.setdefault("mumu_setup_devices",{})[account]={"manager":self._mumu_manager_snapshot,"index":str(row["index"]),"title":row["title"]}
         store.APP["royale_emulator"] = row["emulator"]
         store.APP["royale_live_source"] = "emulator"
         set_emulator_link(store.APP, account, row["index"], royale=True)

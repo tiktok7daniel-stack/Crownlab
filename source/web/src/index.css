@@ -615,3 +615,10 @@ html:not(.dark) .crown-reference-setup .crown-progress > span { background:#245d
 html:not(.dark) .crown-compact { background:#eaeceb; }
 .crown-reference-setup .crown-step { padding: .85rem 1rem; }
 .crown-reference-setup .crown-step-panel { padding:clamp(1rem,3vw,2rem); }
+
+/* Eight-step setup: reference spacing, clear focus and real status. */
+.crown-reference-setup .crown-step { min-height:4rem; }
+.crown-reference-setup .crown-step-panel button { border-radius:999px; }
+.crown-reference-setup .crown-copy { padding:1rem; }
+.crown-reference-setup .crown-copy[data-chosen="true"] { border-color:#8faee9; background:color-mix(in srgb,#245de3 9%,var(--card)); }
+.crown-reference-setup .crown-setup-facts { grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); }
