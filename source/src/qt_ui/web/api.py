@@ -267,24 +267,29 @@ def models():
     out = []
     for m in model_library.roster(sim_train.checkpoints()):
         ck = m.checkpoint
+        size = None
         try:
             status = m.status
-        except Exception as e:                      # a broken entry is shown, not hidden
+            size = ck.stat().st_size if ck and ck.is_file() else None
+        except Exception as e:                      # a broken entry is shown, never marked ready
             status = f"error: {e}"
-        size = ck.stat().st_size if ck and ck.is_file() else None
-        problem = "weights missing" if status == "needs_files" else (
-            "listed, not playable from here" if m.mode == "inventory" else "")
+        problem = ("required model files or runtime missing" if status == "needs_files" else
+                   "listed, not playable from here" if m.mode == "inventory" or status == "incompatible" else
+                   status if status.startswith("error:") else
+                   "experimental or unverified runtime" if status not in ("ready", "simulation") else "")
         out.append({"key": m.key, "name": m.name, "architecture": m.architecture, "mode": m.mode, "status": status,
                     "ready": not problem, "problem": problem, "trained": bool(m.trained),
                     "checkpoint": str(ck) if ck else None, "size_mb": round(size / 1e6, 1) if size else None,
                     "cards": list(m.cards or ()), "deck_name": m.deck_name})
-    from royale.memory_runtime import capabilities
+    from royale.memory_runtime import ROOT as reference_root, capabilities
     weight = capabilities()['larryzero']
+    worker = reference_root / "worker/royalemind-backend.exe"
     out.append(dict(key='larryzero', name='LarryZero', architecture='RoyaleMind ONNX', mode='inventory',
                     status='needs_files' if not weight['present'] else 'unverified', ready=False,
                     problem=weight['reason'], trained=False, checkpoint=weight['path'], size_mb=None,
                     cards=[], deck_name='Requires compatible weights and a verified memory session'))
-    return {"models": out, "ready": sum(1 for m in out if m["ready"]), "provider": provider()}
+    return {"models": out, "ready": sum(1 for m in out if m["ready"]), "provider": provider(),
+            "reference_backend": {"present": worker.is_file(), "runtime_verified": False}}
 
 
 def provider():

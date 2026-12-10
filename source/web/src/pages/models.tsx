@@ -23,17 +23,18 @@ export default function Models({ go }: { go: (p: PageKey) => void }) {
   const other = data?.models.filter((m) => !m.ready) ?? []
   return (
     <div className="space-y-6">
-      <PageHeader title="AI Models" description="Model inventory and readiness. Remote services require valid authorization; local files are checked separately."
+      <PageHeader title="AI Models" description="Model inventory and local prerequisites. An available file is not proof of runtime compatibility or model accuracy."
         actions={<>
           <Button variant="outline" disabled={loading} onClick={reload}><RefreshCw /> {loading ? "Loading…" : "Reload"}</Button>
           <Button variant="outline" disabled={!app} onClick={() => call("open_library").catch((e) => toast.error(e.message))}><ExternalLink /> Model library</Button>
         </>} />
-      <Section title="RoyaleMind integration status" description="Read-only diagnostics. File presence is not runtime validation.">
+      <Section title="RoyaleMind integration status" description="Inventory and reported session status only. No live memory or game compatibility is established by this page.">
         <Panel className="gap-3">
           {!backend ? <p className="text-sm text-muted-foreground">Status available in the running desktop app.</p> : <>
             <div className="flex flex-wrap gap-2">
               {backend.modules && <Pill>{Object.values(backend.modules).filter(Boolean).length}/{Object.keys(backend.modules).length} module files present</Pill>}
-              <Pill tone={backend.larryzero.ready ? "good" : "idle"}>LarryZero: {backend.larryzero.ready ? "Verified" : backend.larryzero.present ? "Present, not verified" : backend.larryzero.present === false ? "Missing weights" : "Not verified"}</Pill>
+              <Pill tone={backend.larryzero.ready ? "info" : "idle"}>LarryZero: {backend.larryzero.ready ? "Weight check passed" : backend.larryzero.present ? "Present, not verified" : backend.larryzero.present === false ? "Missing weights" : "Not verified"}</Pill>
+              {data?.reference_backend && <Pill tone={data.reference_backend.present ? "info" : "warn"}>Reference backend: {data.reference_backend.present ? "File present, not tested" : "Missing"}</Pill>}
               <Pill tone="idle">Remote access: {backend.access.enabled ? "Configured" : "Disabled"}</Pill>
             </div>
             <p className="text-sm text-muted-foreground">{backend.larryzero.reason || "Local weight verification passed."}</p>
@@ -44,13 +45,13 @@ export default function Models({ go }: { go: (p: PageKey) => void }) {
       </Section>
 
       {data && <div className="flex flex-wrap gap-2 text-[12.5px] text-muted-foreground">
-        <Pill tone="good">{data.ready} ready</Pill><Pill>{data.models.length - data.ready} need files or are listed only</Pill>
+        <Pill tone="info">{data.ready} listed as available</Pill><Pill>{data.models.length - data.ready} unavailable or unverified</Pill>
         <Pill title="Inference provider of this window's Python"><Cpu className="size-3.5" />{data.provider}</Pill>
       </div>}
       {error ? <ErrorState error={error} retry={reload} /> : loading && !data ? <Loading rows={5} /> : data && (
         data.models.length === 0 ? <Empty icon={<Bot />} title="No model installed" /> : (
           <div className="space-y-8">
-            <Group title="Ready" models={ready} app={app && !state?.running && !state?.analyzing} current={state?.model} selecting={selecting} onSelect={async (m) => {
+            <Group title="Available — runtime validation separate" models={ready} app={app && !state?.running && !state?.analyzing} current={state?.model} selecting={selecting} onSelect={async (m) => {
               const i = state?.models.find((x) => x.name === m.name)?.index
               if (i == null || pending.current) return
               pending.current = true; setSelecting(m.name)

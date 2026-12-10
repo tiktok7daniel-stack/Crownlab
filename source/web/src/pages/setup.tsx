@@ -167,9 +167,9 @@ function Checks({ go }: PageProps) {
     const before = base.slice(0, 7).every((s) => s.state === "pass")
     const model = app ? Boolean(state?.model && !state.model_problem) : false
     base[7] = { key: "ready", title: "Readiness", state: !fresh || shown < 6 ? "idle" : before && model ? "pass" : model ? "wait" : "todo",
-      summary: !fresh || shown < 6 ? "Not checked yet." : before && model ? "Setup checks passed." : !model
+      summary: !fresh || shown < 6 ? "Not checked yet." : before && model ? "Setup inventory and screen checks passed. Live memory is not verified." : !model
         ? (state?.model_problem ? `AI model: ${state.model_problem}` : "No AI model is ready.") : "Waiting for the checks above.",
-      detail: "These checks report local setup status. They do not verify live gameplay or model accuracy." }
+      detail: "These checks report local setup status only. Root detection, a screenshot, and helper files do not establish live memory access, gameplay compatibility, or model accuracy." }
     return base.map((s, i) => busy ? { ...s, state: "busy" as State } : i < shown || i >= 6 ? s : { ...s, state: "idle" as State })
   }, [answer, answerScope, scope, busy, shown, deck?.name, deck?.cards.length, deck?.playable, confirmed, app, state?.model, state?.model_problem])
   const passed = steps.filter((s) => s.state === "pass").length

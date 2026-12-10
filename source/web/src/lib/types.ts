@@ -31,7 +31,7 @@ export type CardsAnswer = { meta: CardMeta; cards: CardRow[]; conflicts: { card:
 export type CardMeta = { version: string; checked_against: string; count: number; playable: number; conflicts: number; sources: Record<string, string> }
 export type BuilderCard = { key: string; id: number; name: string; cost: number | null; rarity: string; kind: string; file: string | null; forms: Form[] }
 export type Model = { key: string; name: string; architecture: string; mode: string; status: string; ready: boolean; problem: string; trained: boolean; checkpoint: string | null; size_mb: number | null; cards: string[]; deck_name: string | null }
-export type ModelsAnswer = { models: Model[]; ready: number; provider: string }
+export type ModelsAnswer = { models: Model[]; ready: number; provider: string; reference_backend?: { present: boolean; runtime_verified: boolean } }
 export type HistoryRow = {
   id: string; started_text: string; model: string | null; deck: string | null; device: string; mode: string
   duration_s: number | null; plays_proposed: number; result: string; crowns_for: number | null; crowns_against: number | null
