@@ -115,7 +115,33 @@ def source_stage(repo, commit, dist, stage, node_version, npm_version):
             "frontend_lock_sha256":digest(repo/"source/web/package-lock.json"),
             "unbundled_gitlinks":gitlinks, "external":{}, "production_approved":False}
     write_json(stage/"PACKAGE.json",meta)
+    for rel in ("app/src/main.py","app/src/configs.py","app/web/dist/index.html"):
+        if not (stage/rel).is_file():
+            raise ValueError("Required staged source missing: "+rel)
     return meta
+
+def parse_lock(path):
+    result = {}
+    for raw in Path(path).read_text(encoding="utf-8").splitlines():
+        line=raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        m=re.fullmatch(r"([a-z0-9][a-z0-9_.-]*)==([A-Za-z0-9][A-Za-z0-9.!+_-]*) --hash=sha256:([a-f0-9]{64})",line)
+        if not m:
+            raise ValueError("Invalid hash-pinned lock entry")
+        name=re.sub(r"[-_.]+","-",m[1]).lower()
+        if name in result:
+            raise ValueError("Duplicate lock dependency: "+name)
+        result[name]=m[2]
+    if not result:
+        raise ValueError("Empty runtime lock")
+    return result
+
+def require_locked_versions(expected, rows):
+    actual={re.sub(r"[-_.]+","-",x["name"]).lower():x["version"] for x in rows}
+    if actual != expected:
+        differing=sorted(k for k in actual.keys()|expected.keys() if actual.get(k)!=expected.get(k))
+        raise ValueError("Runtime differs from lock: "+", ".join(differing[:12]))
 
 def seal(stage, runtime_lock, python_version, compiler_version):
     stage, lock = Path(stage), Path(runtime_lock)
@@ -140,6 +166,7 @@ def seal(stage, runtime_lock, python_version, compiler_version):
         rows.append({"name":name,"version":d.version})
     if not {"cryptography","pyside6","numpy","opencv-python"}.issubset(seen):
         raise ValueError("Required runtime dependencies missing")
+    require_locked_versions(parse_lock(lock),rows)
     result={"schema":1,"commit":meta["commit"],"version":meta["version"],"mode":"unsigned-review",
             "python_version":python_version,"installer_compiler":compiler_version,
             "node_version":meta["node_version"],"npm_version":meta["npm_version"],

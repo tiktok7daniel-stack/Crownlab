@@ -42,3 +42,7 @@ Do not publish stable or enable auto_apply based on this report. Update each ent
 - Local startup verifier now resolves active version metadata and requires the exact active Python executable. Manual UI visibility is separate from startup and bridge checks. No actual Windows run here.
 - Reference atlas inspected pages 2–4 and 25–27. Full visual audit and installed screenshots still outstanding.
 - All acceptance rows remain evidence-scoped. No merge, release, signing, permission changes or deletion.
+
+- Source review run 48542431447 failed at checkout (unconfigured legacy submodule URL, exit 128); tests did not run. Replaced checkout action with scoped authenticated git fetch and exact commit verification, without submodule enumeration or credential persistence.
+- Manual resolve-lock produces a hash-pinned Windows wheel proposal only. Manual build-installer requires a reviewed committed source/requirements-windows.lock, validates exact installed dependency versions, builds a fresh runtime and launcher, seals the manifest, compiles an unsigned installer and checks every installed file in an isolated stage. No runtime lock yet committed. These new paths are NOT TESTED; they do not prove reproducibility, real UI or signed updating until executed.
+- New lock parser and proposal fixture tests reject unhashed, duplicate, non-PyPI and mismatched dependency inputs. Await CI evidence. Production and main remain untouched.

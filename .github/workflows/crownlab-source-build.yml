@@ -3,21 +3,43 @@ on:
   push:
     branches: [codex/github-update-bootstrap]
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Review only; resolve a proposed dependency lock; or build with a reviewed committed lock
+        type: choice
+        options: [source-check, resolve-lock, build-installer]
+        default: source-check
 permissions:
   contents: read
 jobs:
   source:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: |
-            source
-            LICENSES
-          submodules: false
-          lfs: false
-          persist-credentials: false
+      - name: Fetch exact commit without enumerating legacy submodules
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:GH_TOKEN"))
+          Write-Output "::add-mask::$auth"
+          $env:GIT_CONFIG_COUNT = '1'
+          $env:GIT_CONFIG_KEY_0 = 'http.https://github.com/.extraheader'
+          $env:GIT_CONFIG_VALUE_0 = "AUTHORIZATION: basic $auth"
+          $env:GIT_LFS_SKIP_SMUDGE = '1'
+          try {
+            git init
+            git remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
+            git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 --filter=blob:none origin $env:GITHUB_SHA
+            git sparse-checkout init --no-cone
+            git sparse-checkout set --no-cone '/source/' '/LICENSES/'
+            git -c submodule.recurse=false checkout --detach FETCH_HEAD
+            if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Unexpected checkout commit' }
+          } finally {
+            Remove-Item Env:GIT_CONFIG_COUNT, Env:GIT_CONFIG_KEY_0, Env:GIT_CONFIG_VALUE_0, Env:GH_TOKEN -ErrorAction SilentlyContinue
+          }
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11.9'
@@ -27,7 +49,7 @@ jobs:
           node-version: '24.12.0'
       - name: Test full manifest contracts
         working-directory: source/scripts
-        run: python -m unittest -v test_build_source_candidate test_package_config test_package_archive
+        run: python -m unittest -v test_build_source_candidate test_package_config test_package_archive test_propose_windows_lock
       - name: Build frontend from npm lock
         working-directory: source/web
         run: |
@@ -52,3 +74,82 @@ jobs:
         run: |
           npx playwright install chromium
           node preview-smoke.mjs
+
+      - name: Resolve Windows wheel hashes (proposal only)
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'resolve-lock'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$true
+          New-Item -ItemType Directory -Path lock-review | Out-Null
+          python -m pip --isolated install --dry-run --ignore-installed --only-binary=:all: --index-url https://pypi.org/simple --report lock-review/resolution.json -r source/src/requirements.txt -r source/app/requirements.txt 'cryptography==47.0.0' 'pip==25.3'
+          python source/scripts/propose_windows_lock.py lock-review/resolution.json lock-review/requirements-windows.lock
+          @('## Proposed Windows runtime lock (NOT APPROVED)', 'Review before committing to source/requirements-windows.lock.', '~~~text') | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          Get-Content lock-review/requirements-windows.lock | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          '~~~' | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+      - name: Retain dependency proposal
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'resolve-lock'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-lock-proposal
+          path: lock-review/requirements-windows.lock
+          retention-days: 1
+      - name: Build unsigned installer from fresh stage and reviewed lock
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'build-installer'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$true
+          $lock=(Resolve-Path source/requirements-windows.lock).Path
+          git ls-files --error-unmatch source/requirements-windows.lock
+          $stage=Join-Path $env:RUNNER_TEMP 'crownlab-fresh'
+          $runtime=Join-Path $stage 'runtime/python'
+          $base=(python -c "import sys; print(sys.base_prefix)").Trim()
+          New-Item -ItemType Directory -Path (Split-Path $runtime) | Out-Null
+          Copy-Item -LiteralPath $base -Destination $runtime -Recurse
+          $site=Join-Path $runtime 'Lib/site-packages'
+          if (Test-Path -LiteralPath $site) { Remove-Item -LiteralPath $site -Recurse -Force }
+          New-Item -ItemType Directory -Path $site | Out-Null
+          python -m pip --isolated install --require-hashes --only-binary=:all: --no-deps --index-url https://pypi.org/simple --target $site -r $lock
+          $bundled=Join-Path $runtime 'python.exe'
+          & $bundled -I -m pip check
+          & $bundled -I -c "import cryptography, PySide6, numpy, cv2, onnxruntime; from PySide6 import QtWebEngineWidgets"
+          foreach ($rel in @('Doc','include','libs','Lib/site-packages/torch/include','Lib/site-packages/onnx/backend/test')) {
+            $p=Join-Path $runtime $rel
+            if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force }
+          }
+          Get-ChildItem -LiteralPath $runtime -Directory -Filter __pycache__ -Recurse -Force | Sort-Object FullName -Descending | Remove-Item -Recurse -Force
+          $csc=Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+          $launcher=(Resolve-Path 'source/scripts/launcher/ClashFarmerLauncher.cs').Path
+          $icon=(Resolve-Path 'source/src/qt_ui/assets/crownlab.ico').Path
+          $exe=Join-Path $stage 'Crownlab.exe'
+          & $csc /nologo /target:winexe /platform:anycpu /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/win32icon:$icon" "/out:$exe" $launcher
+          if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Launcher missing' }
+          $compiler=Get-Command ISCC.exe -ErrorAction SilentlyContinue
+          if ($compiler) { $iscc=$compiler.Source } else { $iscc=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6/ISCC.exe' }
+          if (!(Test-Path -LiteralPath $iscc)) { throw 'Inno Setup unavailable' }
+          $version=(Get-Content (Join-Path $stage 'PACKAGE.json') -Raw | ConvertFrom-Json).version
+          $compilerVersion=(Get-Item -LiteralPath $iscc).VersionInfo.FileVersion
+          python source/scripts/build_source_candidate.py seal --stage $stage --runtime-lock $lock --python-version (& $bundled --version) --compiler-version $compilerVersion
+          $output=Join-Path $PWD 'unsigned-review'
+          New-Item -ItemType Directory -Path $output | Out-Null
+          $iss=(Resolve-Path 'source/scripts/installer/Crownlab.iss').Path
+          & $iscc "/DStageDir=$stage" "/DOutputDir=$output" "/DPackageVersion=$version" '/DIncludeBuildManifest=1' $iss
+          $setup=Join-Path $output 'Crownlab-Setup.exe'
+          if (!(Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Installer missing' }
+          $target=Join-Path $env:RUNNER_TEMP 'crownlab-installed-review'
+          $proc=Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CROWNLABSTAGE=1',("/DIR=`"$target`"")) -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "Stage install failed: $($proc.ExitCode)" }
+          python source/scripts/build_source_candidate.py verify --stage $target --expected (Join-Path $stage 'BUILD-MANIFEST.json')
+          Copy-Item -LiteralPath (Join-Path $stage 'BUILD-MANIFEST.json') -Destination $output
+          $hash=(Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  Crownlab-Setup.exe" | Set-Content (Join-Path $output 'SHA256SUMS.txt') -Encoding ascii
+          @('## Unsigned fresh-source installer review', "- Commit: $env:GITHUB_SHA", "- Installer SHA-256: $hash", "- Size: $((Get-Item -LiteralPath $setup).Length)", '- Exact installed inventory: PASS', '- Interactive UI, real MuMu, signed update and production approval: NOT TESTED') | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+      - name: Retain verified unsigned installer
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'build-installer'
+        uses: actions/upload-artifact@v4
+        with:
+          name: crownlab-fresh-source-unsigned
+          path: unsigned-review/
+          retention-days: 1
+          compression-level: 0

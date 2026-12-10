@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from build_source_candidate import MANIFEST, digest, inventory, safe_rel, verify, write_json
+from build_source_candidate import MANIFEST, digest, inventory, safe_rel, verify, write_json, parse_lock, require_locked_versions
 
 class ManifestTests(unittest.TestCase):
     def setUp(self):
@@ -32,3 +32,19 @@ class ManifestTests(unittest.TestCase):
             with self.assertRaises(ValueError): safe_rel(name)
         (self.root/"passphrase.dpapi").write_text("fixture")
         with self.assertRaisesRegex(ValueError,"secret"): inventory(self.root)
+
+    def test_hash_lock_versions_exact(self):
+        lock=self.root/"lock.txt"
+        lock.write_text("demo==1.2 --hash=sha256:"+"a"*64+"\n")
+        expected=parse_lock(lock)
+        require_locked_versions(expected,[{"name":"demo","version":"1.2"}])
+        with self.assertRaisesRegex(ValueError,"differs"):
+            require_locked_versions(expected,[{"name":"demo","version":"1.3"}])
+        with self.assertRaisesRegex(ValueError,"differs"):
+            require_locked_versions(expected,[{"name":"demo","version":"1.2"},{"name":"stale","version":"1"}])
+    def test_reject_unhashed_and_duplicate(self):
+        lock=self.root/"lock.txt"
+        lock.write_text("demo==1.2\n")
+        with self.assertRaisesRegex(ValueError,"Invalid"): parse_lock(lock)
+        lock.write_text(("demo==1.2 --hash=sha256:"+"a"*64+"\n")*2)
+        with self.assertRaisesRegex(ValueError,"Duplicate"): parse_lock(lock)
