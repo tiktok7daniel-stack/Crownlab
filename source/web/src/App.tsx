@@ -409,33 +409,88 @@ function UpdateButton() {
   const { app } = useApp()
   const [info, setInfo] = useState<UpdateInfo | null>(null)
   const [busy, setBusy] = useState(false)
+  const [checking, setChecking] = useState(false)
+  const pendingCheck = useRef<Promise<UpdateInfo> | null>(null)
+  const actionInFlight = useRef(false)
+
+  // Share an in-flight status request between the timer and a manual click.
+  // Never apply an update using a stale status or silently open a browser.
+  const refresh = useCallback((): Promise<UpdateInfo> => {
+    if (pendingCheck.current) return pendingCheck.current
+    const request = call<UpdateInfo>("update_status").then(next => {
+      if (!next || typeof next.packaged !== "boolean") {
+        throw new Error("Invalid update status received.")
+      }
+      setInfo(next)
+      return next
+    }).catch(error => {
+      setInfo(null)
+      throw error
+    }).finally(() => {
+      pendingCheck.current = null
+    })
+    pendingCheck.current = request
+    return request
+  }, [])
+
   useEffect(() => {
     if (!app) return
-    const check = () => call<UpdateInfo>("update_status").then(setInfo).catch(() => setInfo(null))
+    const check = () => {
+      if (!actionInFlight.current) void refresh().catch(() => {})
+    }
     const first = window.setTimeout(check, 2500)
     const id = window.setInterval(check, 60_000)
     return () => { window.clearTimeout(first); window.clearInterval(id) }
-  }, [app])
-  if (app && info?.channel === "github-preview") {
-    const label = info.remote_available
+  }, [app, refresh])
+
+  if (app && (!info || info.channel === "github-preview")) {
+    const label = info?.remote_available
       ? info.auto_apply && info.new_version ? `Update to ${info.new_version}` : "New release"
-      : info.check_state === "current" ? "Up to date" : "Check updates"
-    const open = () => {
-      if (info.auto_apply && info.remote_available && info.new_version) {
-        if (!window.confirm("Install " + info.new_version + "? Crownlab will close, verify the update and restart.")) return
+      : info?.check_state === "current" ? "Up to date" : "Check updates"
+    const handleClick = async () => {
+      if (actionInFlight.current) return
+      actionInFlight.current = true
+      setChecking(true)
+      let handedOff = false
+      try {
+        const fresh = await refresh()
+        if (fresh.channel !== "github-preview") {
+          toast.message(fresh.why ?? "Update status refreshed.")
+          return
+        }
+        if (fresh.check_state === "current" && !fresh.remote_available) {
+          toast.success(fresh.why ?? "Crownlab is up to date.")
+          return
+        }
+        if (!fresh.remote_available) {
+          toast.error(fresh.why ?? "Could not check for updates. Please try again.")
+          return
+        }
+        if (!fresh.auto_apply || !fresh.new_version) {
+          toast.warning(fresh.why ?? "A newer release exists, but automatic installation is unavailable.")
+          return
+        }
+        if (!window.confirm("Install " + fresh.new_version + "? Crownlab will close, verify the update and restart.")) return
+        setChecking(false)
         setBusy(true)
-        call<{ ok?: boolean; error?: string }>("update_apply", info.new_version).then(r => {
-          if (!r?.ok) { toast.error(r?.error ?? "Update request failed."); setBusy(false) }
-          else toast.message("Update requested. Crownlab will close and restart.")
-        }).catch(e => { toast.error(String(e)); setBusy(false) })
-        return
+        const result = await call<{ ok?: boolean; error?: string }>("update_apply", fresh.new_version)
+        if (result?.ok !== true) {
+          toast.error(result?.error ?? "Update request failed.")
+          return
+        }
+        handedOff = true
+        toast.message("Update requested. Crownlab will close and restart.")
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : String(error))
+      } finally {
+        setChecking(false)
+        if (!handedOff) {
+          setBusy(false)
+          actionInFlight.current = false
+        }
       }
-      if (info.why) toast.message(info.why)
-      call<{ ok?: boolean; error?: string }>("open_update_releases").then(r => {
-        if (!r?.ok) toast.error(r?.error ?? "Could not open GitHub Releases.")
-      }).catch(e => toast.error(String(e)))
     }
-    return <button type="button" className="crown-update" disabled={busy} onClick={open} title={info.why}><Download className="size-3.5" />{busy ? "Updating…" : label}</button>
+    return <button type="button" className="crown-update" disabled={busy || checking} onClick={handleClick} title={info?.why}><Download className="size-3.5" />{busy ? "Updating…" : checking ? "Checking…" : label}</button>
   }
   if (!info?.packaged || !(info.available || info.rebuild)) return <span>Screen-only AI</span>
   const apply = () => {
