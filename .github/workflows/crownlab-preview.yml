@@ -29,7 +29,7 @@ jobs:
             git remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
             git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 --filter=blob:none origin $env:GITHUB_SHA
             git sparse-checkout init --no-cone
-            git sparse-checkout set --no-cone '/source/web/' '/source/scripts/launcher/' '/source/src/qt_ui/assets/' '/source/assets/royale/card_intel.json' '/source/assets/royale/card_forms.json' '/source/assets/royale/display/manifest.json' '/source/scripts/audit_reference_payload.py' '/source/scripts/test_audit_reference_payload.py'
+            git sparse-checkout set --no-cone '/source/web/' '/source/scripts/launcher/' '/source/src/qt_ui/assets/' '/source/assets/royale/card_intel.json' '/source/assets/royale/card_forms.json' '/source/assets/royale/display/manifest.json' '/source/scripts/audit_reference_payload.py' '/source/scripts/test_audit_reference_payload.py' '/source/src/royale/setup_check.py' '/source/tests/test_setup_check.py'
             git -c submodule.recurse=false checkout --detach FETCH_HEAD
             if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Unexpected checkout commit' }
           } finally {
@@ -43,6 +43,12 @@ jobs:
       - name: Test offline inventory tool
         working-directory: source/scripts
         run: python -m unittest -v test_audit_reference_payload
+      - name: Test game package diagnostics with mocked ADB
+        working-directory: source/tests
+        shell: pwsh
+        run: |
+          $env:PYTHONPATH = (Resolve-Path '../src').Path
+          python -m unittest -v test_setup_check.SetupCheckTest.test_png_size_and_display_shape test_setup_check.SetupCheckTest.test_package_name_must_match_exactly test_setup_check.SetupCheckTest.test_empty_package_list_is_not_verified test_setup_check.SetupCheckTest.test_installed_version_code_can_be_unknown test_setup_check.SetupCheckTest.test_command_error_output_is_not_used
       - name: Build updated React UI
         working-directory: source/web
         run: |
