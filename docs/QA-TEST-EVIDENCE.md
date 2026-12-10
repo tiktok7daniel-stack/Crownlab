@@ -174,3 +174,31 @@ Independently retrieved CI evidence:
 - Deployment 48553030981 / job 149174788666: 17 passed, 0 failed on Windows PowerShell 5.1.20348.5773 and 17 passed, 0 failed on PowerShell 7.6.10; exact deployment commit above. No real signed installer.
 
 Independent Windows QA workflow: initial run 48553363316 had invalid YAML scalar (corrected); run 48553491215 fetched refs but failed during git status promisor fetch after authentication removal (corrected in 31083651e8e0807d71f6f4d37cf40260e827f882). Run 48553808963 successfully fetched detached refs, installed isolated QA dependency, assembled inventory, installed locked UI dependencies and Chromium, and started central suites at observation. Final suite outcomes must be recorded from the run log, not assumed. No artifact uploads.
+
+
+### Completed independent Windows run 48553808963
+
+Exact QA executable ref 31083651e8e0807d71f6f4d37cf40260e827f882, job 149177577553. Core d8b51c61a28e6f58e5f072f030ce88c5c36819f3; UI 40b8313ec23bb4c055c3664c2d47e1d157bd155d; Deployment 2fd76dc325ab4c38d8412b24ed81b9e61514d2a6. Separate snapshots, inventory verified, Python 3.11.9/Node 24. No integrated commit.
+
+| Suite | Executed result |
+|---|---|
+| Independent candidate verifier | 9/9 |
+| Independent baseline regressions QA-003/004 | 2/2 |
+| Phase II Core contracts QA-008–012 | 8/8 |
+| Signed acceptance edges | 4/5; QA-015 FAIL |
+| Phase III fault recovery | 8/9; QA-006 FAIL |
+| Independent Bridge / Deck / Polling / stress | 3/3 + 5/5 + 3/3 + 1/1 |
+| Core transaction, startup, signed download, trust, supervisor, manifest | 5+4+6+1+6+11 = 33/33 |
+| UI TypeScript and production build | PASS |
+| UI regression tests | 26/26 |
+| UI offline smoke | PASS |
+| UI responsive/acceptance | 28/28 |
+| Independent deployment contracts, PowerShell 7 | 8/8 |
+| Independent deployment contracts, PowerShell 5.1 | FAIL before cases: PSScriptRoot empty in param default |
+| Visual approval / signed installer / installed integrity | BLOCKED, no candidate |
+
+Raw logs show the new fault tests for settings preservation, ENOSPC, nested deck recovery, partial save retry, stage/health/pointer failures, committed-pointer journal recovery, 12 owned fixture child cycles and frozen guard pass. Legacy packaged handler dispatch assertion and missing-manifest assertion fail exactly as local reproduction. 45 independent Python/JS cases (43 PASS, 2 FAIL), plus 33 Core, 26 UI unit and 28 browser cases (130/132 combined, excludes deployment, compile and smoke). No measurements from actual native app.
+
+PowerShell 5.1 harness issue is independent QA infrastructure, not a QA-013 product regression. Fixed param default evaluation (ed0dba4418d4fe4245b8b3cda70152cadc48a289), pass explicit deployment path in both shells (13dbadfb01dedf7a8ae291c0febff2a55b032667). Added crash/restart and previous activated version rollback cases (e57d403c9f0db59f08f10add52df97a7872ab35e). Added Agent 04 Phase III test suite execution (07e926b5b41dc636006162dfcf779e88972cef78). These later modifications require their own CI evidence.
+
+Latest observed UI e86c65de96dcb5ef0d58b007dfd0de3f6a7285bc and Deployment 792d77d2280805469a24a403bd9cd19a938f18ac advanced while testing; reviewed changed paths. Core unchanged. Updated workflow immutable pins (b381d3dfb28fbef2948e59833b3057dfbb6c5e69), run 48554888088 in progress at checkpoint. Independently fetched Agent 04 run 48554315278, job 149179292272, exact tested 45b1374a53b0030fb21a15f6a9d6f2bae8314ad6: 17/17 original + 30/30 Phase III fixture cases each PowerShell 5.1 and 7 (94 executions; not independent native scenarios). No real deployment. 
