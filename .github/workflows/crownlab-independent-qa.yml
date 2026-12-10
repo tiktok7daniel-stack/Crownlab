@@ -19,8 +19,8 @@ jobs:
     timeout-minutes: 40
     env:
       CORE_SHA: d8b51c61a28e6f58e5f072f030ce88c5c36819f3
-      UI_SHA: 646d24414f63f50d946c96b4e55020dc29b77272
-      DEPLOY_SHA: f93e53bd904158569e86e2a7fddae14c4fcfcbfd
+      UI_SHA: 40b8313ec23bb4c055c3664c2d47e1d157bd155d
+      DEPLOY_SHA: 2fd76dc325ab4c38d8412b24ed81b9e61514d2a6
       GIT_LFS_SKIP_SMUDGE: '1'
     steps:
       - name: Fetch detached exact refs (no merge, no submodule initialization)
@@ -62,7 +62,8 @@ jobs:
         with:
           node-version: '24'
       - name: Isolated QA test dependency only
-        run: python -m pip install --only-binary=:all: cryptography==46.0.4
+        run: |
+          python -m pip install --only-binary=:all: cryptography==46.0.4
       - name: Assemble scoped test snapshots
         shell: pwsh
         run: |
