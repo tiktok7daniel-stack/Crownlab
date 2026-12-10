@@ -8,6 +8,8 @@ export type EmulatorCopy = {
   emulator: string; name: string; index: string; title: string; running: boolean
   adb: string | null; size: number[] | null; dpi?: number | null; android?: string | null
   royale: boolean; game_open: boolean; ok: boolean
+  game_version?: string | null; game_version_code?: number | null; game_updated?: string | null
+  ram_mb?: number | null; abi?: string | null
 }
 
 export function EmulatorChoices({ copies, busy, onSelected }: {
