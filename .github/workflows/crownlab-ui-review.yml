@@ -1,0 +1,119 @@
+name: Crownlab UI branch review
+on:
+  push:
+    branches: ['codex/ui-completion']
+    paths:
+      - 'source/web/**'
+      - '.github/workflows/crownlab-ui-review.yml'
+      - 'docs/UI-ENGINEERING-HANDOFF.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: crownlab-ui-review-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ui-review:
+    if: github.ref == 'refs/heads/codex/ui-completion'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      GIT_LFS_SKIP_SMUDGE: '1'
+      UI_BASELINE_COMMIT: '4ce7727671559b1c90139b37827c114351298438'
+    steps:
+      - name: Fetch exact UI source and previous visual reference
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:GH_TOKEN"))
+          Write-Output "::add-mask::$auth"
+          $env:GIT_CONFIG_COUNT = '1'
+          $env:GIT_CONFIG_KEY_0 = 'http.https://github.com/.extraheader'
+          $env:GIT_CONFIG_VALUE_0 = "AUTHORIZATION: basic $auth"
+          function Fetch-UI($directory, $sha) {
+            git init $directory
+            git -C $directory remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
+            git -C $directory -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 --filter=blob:none origin $sha
+            git -C $directory sparse-checkout init --no-cone
+            git -C $directory sparse-checkout set --no-cone '/source/web/'
+            git -C $directory -c submodule.recurse=false checkout --detach FETCH_HEAD
+            if ((git -C $directory rev-parse HEAD) -ne $sha) { throw "Unexpected commit in $directory" }
+          }
+          try {
+            Fetch-UI '.' $env:GITHUB_SHA
+            Fetch-UI "$env:RUNNER_TEMP/crownlab-ui-baseline" $env:UI_BASELINE_COMMIT
+          } finally {
+            Remove-Item Env:GIT_CONFIG_COUNT, Env:GIT_CONFIG_KEY_0, Env:GIT_CONFIG_VALUE_0, Env:GH_TOKEN -ErrorAction SilentlyContinue
+          }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: source/web/package-lock.json
+      - name: Install locked frontend dependencies
+        working-directory: source/web
+        run: npm ci
+      - name: TypeScript compilation
+        working-directory: source/web
+        run: npx --no-install tsc -b
+      - name: React production build
+        working-directory: source/web
+        run: npm run build
+      - name: Deck, bridge and polling regression tests
+        working-directory: source/web
+        run: node --experimental-strip-types --test tests/*.test.mjs
+      - name: Install Chromium
+        working-directory: source/web
+        run: npx playwright install chromium
+      - name: Browser smoke tests
+        working-directory: source/web
+        run: node preview-smoke.mjs
+      - name: UI acceptance and responsive checks
+        working-directory: source/web
+        run: npx playwright test --config playwright.ui-review.config.ts e2e/ui-completion.spec.ts e2e/ui-review.spec.ts
+      - name: Generate visual comparison reference from pinned previous UI commit
+        shell: pwsh
+        working-directory: source/web
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $env:UI_VISUAL_ROOT = "$env:GITHUB_WORKSPACE/ui-visual-baseline"
+          $baseline = "$env:RUNNER_TEMP/crownlab-ui-baseline/source/web"
+          Copy-Item playwright.ui-review.config.ts $baseline
+          Copy-Item e2e/ui-visual.spec.ts "$baseline/e2e/"
+          Copy-Item e2e/ui-review-fixtures.ts "$baseline/e2e/"
+          Push-Location $baseline
+          try {
+            npm ci
+            npm run build
+            npx playwright test --config playwright.ui-review.config.ts e2e/ui-visual.spec.ts --update-snapshots
+          } finally { Pop-Location }
+      - name: Compare candidate screenshots (differences require review)
+        shell: pwsh
+        working-directory: source/web
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $env:UI_VISUAL_ROOT = "$env:GITHUB_WORKSPACE/ui-visual-baseline"
+          npx playwright test --config playwright.ui-review.config.ts e2e/ui-visual.spec.ts --update-snapshots=none
+      - name: Record evidence scope
+        if: always()
+        shell: pwsh
+        run: |
+          "UI candidate: $env:GITHUB_SHA" >> $env:GITHUB_STEP_SUMMARY
+          "Visual baseline: $env:UI_BASELINE_COMMIT" >> $env:GITHUB_STEP_SUMMARY
+          "Browser screenshots use isolated test fixtures, not a native Windows or MuMu session. Visual differences are review failures, not silently updated snapshots." >> $env:GITHUB_STEP_SUMMARY
+          "No installer, release, signing, production publication or merge performed." >> $env:GITHUB_STEP_SUMMARY
+      - name: Retain UI test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crownlab-ui-review-${{ github.sha }}
+          path: |
+            source/web/test-results/
+            ui-visual-baseline/
+          if-no-files-found: warn
+          retention-days: 1
