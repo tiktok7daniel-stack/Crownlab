@@ -55,11 +55,11 @@ try {
   await page.getByRole('radiogroup', { name: 'Deck layout' }).waitFor();
   assert.equal(await page.getByRole('radio', { name: '1 row', exact: true }).getAttribute('aria-checked'), 'true');
   assert.equal(await page.getByRole('radio', { name: '7:30 PM', exact: true }).getAttribute('aria-checked'), 'true');
-  await page.getByRole('button', { name: 'Leaderboard', exact: true }).click();
+  await page.getByRole('button', { name: 'Local results', exact: true }).click();
   await page.getByText('Your local results', { exact: true }).waitFor();
   assert.equal(await page.locator('#settings-leaderboard').getByText('3', { exact: true }).count(), 1);
-  await page.getByRole('button', { name: 'Streamer Mode', exact: true }).click();
-  assert.match(await page.getByRole('textbox', { name: 'Stream summary' }).inputValue(), /Wins: 3/);
+  assert.equal(await page.getByRole('button', { name: 'Streamer Mode', exact: true }).count(), 0);
+  assert.equal(await page.getByText('OBS overlay', { exact: true }).count(), 0);
   await page.getByRole('button', { name: 'Test notification', exact: true }).click();
   await page.getByText('Crownlab notification test', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Reset appearance', exact: true }).click();
