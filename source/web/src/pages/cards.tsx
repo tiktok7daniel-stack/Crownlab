@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode, useMemo, useState } from "react"
 import { toast } from "sonner"
 import { call, inApp } from "@/lib/bridge"
+import { copyConfirmed } from "@/lib/action-confirmation"
 import { Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -129,7 +130,7 @@ function CardDetail({ c, conflicts }: { c: CardRow; conflicts: { field: string; 
           </div>
         )}
         <div className="flex flex-wrap gap-1.5"><Pill>{c.version}</Pill><Pill title={c.source}>Source</Pill></div>
-        <Button variant="outline" className="w-full" disabled={c.id == null} onClick={async () => { try { if (inApp()) { const r = await call<{ok?: boolean; error?: string}>("copy", String(c.id)); if (r?.error || r?.ok === false) throw new Error(r.error || "Copy failed.") } else { await navigator.clipboard.writeText(String(c.id)) } toast.success("Card ID copied") } catch (e) { toast.error(String(e)) } }}>Copy card ID</Button>
+        <Button variant="outline" className="w-full" disabled={c.id == null} onClick={async () => { try { const native = inApp(); await copyConfirmed(String(c.id), native ? text => call("copy", text) : navigator.clipboard?.writeText.bind(navigator.clipboard), native) toast.success("Card ID copied") } catch (e) { toast.error(String(e)) } }}>Copy card ID</Button>
       </div>
     </>
   )
