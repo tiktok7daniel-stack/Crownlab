@@ -1,7 +1,7 @@
 name: Crownlab fresh-source review
 on:
   push:
-    branches: [codex/github-update-bootstrap]
+    branches: [codex/github-update-bootstrap, codex/integration-8.1.0]
   workflow_dispatch:
     inputs:
       mode:
@@ -75,8 +75,45 @@ jobs:
           npx playwright install chromium
           node preview-smoke.mjs
 
+      # Integrated review only. No installer, credentials, production publishing or artifact storage.
+      - name: Integrated UI regression tests
+        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        working-directory: source/web
+        run: node --experimental-strip-types --test tests/*.test.mjs
+      - name: Integrated UI acceptance and responsive checks
+        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        env:
+          UI_REVIEW_STAGE: integrated-responsive
+        working-directory: source/web
+        run: npx --no-install playwright test --config playwright.ui-review.config.ts e2e/ui-completion.spec.ts e2e/ui-review.spec.ts
+      - name: Install isolated signature-test dependency
+        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        run: python -m pip --isolated install --only-binary=:all: --index-url https://pypi.org/simple "cryptography==47.0.0"
+      - name: Independent Python QA including Phase III fault injection
+        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python -m unittest discover -s source/tests/qa_independent -v
+      - name: Independent Bridge regression
+        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        run: node source/scripts/qa/bridge-regression.cjs
+      - name: Independent Deck storage and polling regressions
+        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        run: node --experimental-strip-types --test source/scripts/qa/deck-storage-regression.mjs source/scripts/qa/job-polling-regression.mjs
+      - name: Deployment tools Windows PowerShell 5.1 fixture suite
+        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        shell: powershell
+        run: ./source/scripts/deployment/test-deployment-tools.ps1
+      - name: Deployment tools PowerShell 7 fixture suite
+        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        shell: pwsh
+        run: ./source/scripts/deployment/test-deployment-tools.ps1
+      - name: Independent deployment acceptance contracts
+        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        shell: powershell
+        run: ./source/scripts/qa/deployment-contract.ps1
       - name: Resolve Windows wheel hashes (proposal only)
-        if: (github.event_name == 'push' && hashFiles('source/requirements-windows.lock') == '') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'resolve-lock')
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/codex/github-update-bootstrap' && hashFiles('source/requirements-windows.lock') == '') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'resolve-lock')
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
