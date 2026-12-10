@@ -71,7 +71,7 @@ export default function Matches({ go }: PageProps) {
         </div>
       </div>
 
-      {!app && <p className="text-xs text-muted-foreground" role="status">Export is available in the desktop app.</p>}
+      {!app && <p className="crown-export-note text-xs text-muted-foreground" role="status">Export is available in the desktop app.</p>}
       {error ? <ErrorState error={error} retry={reload} /> : loading && !data ? <Loading rows={6} /> : <AnimatePresence mode="wait" initial={false}>
         <motion.div key={view} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
           {view === "matches" && (matches.length ? <>
