@@ -38,10 +38,22 @@ const load: Record<PageKey, () => Promise<{ default: ComponentType<PageProps> }>
   device: () => import("@/pages/device"),
   settings: () => import("@/pages/settings"),
 }
-const pages = Object.fromEntries(Object.entries(load).map(([k, f]) => [k, lazy(f)])) as Record<PageKey, LazyExoticComponent<ComponentType<PageProps>>>
-/** Pages whose code is here already: rendered directly, so React does not suspend (its fallback throttle is 300 ms). */
-const ready: Partial<Record<PageKey, ComponentType<PageProps>>> = {}
-for (const [k, f] of Object.entries(load) as [PageKey, (typeof load)[PageKey]][]) load[k] = () => f().then((m) => { ready[k] = m.default; return m })
+// Each route shares one import promise across lazy render, hover and idle prefetch.
+const pending = new Map<PageKey, Promise<{ default: ComponentType<PageProps> }>>()
+function loadPage(key: PageKey) {
+  const existing = pending.get(key)
+  if (existing) return existing
+  const task = load[key]().catch((error: unknown) => {
+    pending.delete(key)
+    throw error
+  })
+  pending.set(key, task)
+  return task
+}
+const pages = Object.fromEntries(Object.keys(load).map((key) => [key, lazy(() => loadPage(key as PageKey))])) as Record<PageKey, LazyExoticComponent<ComponentType<PageProps>>>
+function prefetchPage(key: PageKey) {
+  void loadPage(key).catch(() => {})
+}
 export type { PageKey }
 
 type NavItem = { key: PageKey; name: string; icon: ComponentType<{ className?: string }> }
@@ -182,7 +194,15 @@ function Shell() {
     call("set_theme", next).catch(() => {})
   }
 
-  const Page = ready[page] ?? pages[page]
+  const Page = pages[page]
+  useEffect(() => {
+    // Warm at most two common routes after first paint; do not load all laboratory pages.
+    const candidates = (["play", "decks", "setup"] as const).filter((key) => key !== page).slice(0, 2)
+    let stopped = false
+    const warm = () => { if (!stopped && document.visibilityState === "visible") for (const key of candidates) prefetchPage(key) }
+    const timer = window.setTimeout(() => { if ("requestIdleCallback" in window) window.requestIdleCallback(warm, { timeout: 3000 }); else warm() }, 900)
+    return () => { stopped = true; window.clearTimeout(timer) }
+  }, [page])
   const current = ALL.find((i) => i.key === page)
   void SYSTEM
 
@@ -285,7 +305,7 @@ function NavButton({ it, active, go, badge }: { it: NavItem; active: boolean; go
   return (
     <SidebarMenuItem className="relative">
       {active && <motion.span layoutId="crown-nav-active" className="crown-nav-active" transition={{ type: "spring", stiffness: 520, damping: 36, mass: 0.65 }} />}
-      <SidebarMenuButton isActive={active} tooltip={it.name} onClick={() => { go(it.key); setOpenMobile(false) }}
+      <SidebarMenuButton isActive={active} tooltip={it.name} onPointerEnter={() => prefetchPage(it.key)} onFocus={() => prefetchPage(it.key)} onClick={() => { go(it.key); setOpenMobile(false) }}
         className="relative h-9 gap-3 rounded-lg text-[13.5px] data-[active=true]:bg-transparent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground [&>svg]:size-[18px] data-[active=true]:[&>svg]:text-primary">
         <it.icon />
         <span className="flex-1 truncate">{it.name}</span>
@@ -350,9 +370,9 @@ function UpdateButton() {
   useEffect(() => {
     if (!app) return
     const check = () => call<UpdateInfo>("update_status").then(setInfo).catch(() => {})
-    check()
+    const first = window.setTimeout(check, 2500)
     const id = window.setInterval(check, 600_000)
-    return () => window.clearInterval(id)
+    return () => { window.clearTimeout(first); window.clearInterval(id) }
   }, [app])
   if (!info?.packaged || !(info.available || info.rebuild)) return <span>Screen-only AI</span>
   const apply = () => {
