@@ -12,8 +12,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const refreshing = useRef(false)
   const queued = useRef(false)
   const accept = useCallback((next: AppState) => {
-    if (!mounted.current || !next || !Number.isFinite(next.t) || !Array.isArray(next.modes) || !Array.isArray(next.decks)) return
-    setState(previous => previous && previous.t > next.t ? previous : next)
+    if (!mounted.current || !next || next.app !== true || !Array.isArray(next.modes) || !Array.isArray(next.decks) || !Array.isArray(next.models) || !Array.isArray(next.notices)) return
+    setState(previous => previous && typeof previous.t === "number" && typeof next.t === "number" && previous.t > next.t ? previous : next)
   }, [])
   const refresh = useCallback(async () => {
     if (!inApp() || !mounted.current) return
@@ -32,7 +32,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [accept])
   useEffect(() => {
     mounted.current = true
-    const off = onState(next => { if (!next || !Number.isFinite(next.t) || !Array.isArray(next.modes) || !Array.isArray(next.decks)) return; ++revision.current; accept(next) })
+    const off = onState(next => { if (!next || next.app !== true || !Array.isArray(next.modes) || !Array.isArray(next.decks) || !Array.isArray(next.models) || !Array.isArray(next.notices)) return; ++revision.current; accept(next) })
     void refresh()
     return () => { mounted.current = false; queued.current = false; ++revision.current; off() }
   }, [accept, refresh])
