@@ -66,11 +66,22 @@ jobs:
           python -m pip install --only-binary=:all: cryptography==46.0.4
       - name: Assemble scoped test snapshots
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference='Stop'
           $PSNativeCommandUseErrorActionPreference=$true
+          $auth=[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:GH_TOKEN"))
+          Write-Output "::add-mask::$auth"
+          $env:GIT_CONFIG_COUNT='1'
+          $env:GIT_CONFIG_KEY_0='http.https://github.com/.extraheader'
+          $env:GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
           $root="$env:RUNNER_TEMP/qa-checkouts"
-          python "$root/qa/source/scripts/qa/assemble_snapshots.py" --checkouts "$root" --destination "$env:RUNNER_TEMP/qa-fixture" --manifest "$env:RUNNER_TEMP/qa-provenance.json" --core $env:CORE_SHA --ui $env:UI_SHA --deployment $env:DEPLOY_SHA --qa $env:GITHUB_SHA
+          try {
+            python "$root/qa/source/scripts/qa/assemble_snapshots.py" --checkouts "$root" --destination "$env:RUNNER_TEMP/qa-fixture" --manifest "$env:RUNNER_TEMP/qa-provenance.json" --core $env:CORE_SHA --ui $env:UI_SHA --deployment $env:DEPLOY_SHA --qa $env:GITHUB_SHA
+          } finally {
+            Remove-Item Env:GIT_CONFIG_COUNT,Env:GIT_CONFIG_KEY_0,Env:GIT_CONFIG_VALUE_0,Env:GH_TOKEN -ErrorAction SilentlyContinue
+          }
       - name: Install locked UI dependencies and Chromium in scratch
         shell: pwsh
         run: |
