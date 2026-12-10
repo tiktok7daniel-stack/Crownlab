@@ -87,17 +87,21 @@ function initialTheme(): "light" | "dark" {
 export default function App() {
   const [motionPreference, setMotionPreference] = useState(() => localStorage.getItem("cf-motion") ?? "system")
   useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)")
     const apply = () => {
       document.documentElement.classList.toggle("large-text", localStorage.getItem("cf-text-size") === "large")
       document.documentElement.dataset.deckLayout = localStorage.getItem("cf-deck-layout") === "1" ? "1" : "2"
-      setMotionPreference(localStorage.getItem("cf-motion") ?? "system")
+      const preference = localStorage.getItem("cf-motion") ?? "system"
+      setMotionPreference(preference)
+      document.documentElement.dataset.motion = preference === "reduced" || (preference !== "full" && media.matches) ? "reduced" : "full"
     }
     apply()
     window.addEventListener("cf-ui-preferences", apply)
-    return () => window.removeEventListener("cf-ui-preferences", apply)
+    media.addEventListener("change", apply)
+    return () => { window.removeEventListener("cf-ui-preferences", apply); media.removeEventListener("change", apply) }
   }, [])
   return (
-    <MotionConfig reducedMotion={motionPreference === "reduced" ? "always" : motionPreference === "full" ? "never" : "user"}>
+    <MotionConfig transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }} reducedMotion={motionPreference === "reduced" ? "always" : motionPreference === "full" ? "never" : "user"}>
       <TooltipProvider delayDuration={250}>
         <AppStateProvider>
           <Shell />
@@ -235,8 +239,8 @@ function Shell() {
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto" id="main">
           {/* enter-only: the new page never waits for the old one to fade out */}
-            <motion.div key={page} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
+            <motion.div key={page} initial={{ opacity: 0, y: 7 }} animate={{ opacity: 1, y: 0 }}
+              transition={{ opacity: { duration: 0.14 }, y: { type: "spring", stiffness: 440, damping: 38, mass: 0.65 } }}
               className="mx-auto w-full max-w-[1400px] px-3 py-5 sm:px-6 lg:px-8">
               <Suspense fallback={<Loading rows={6} />}>
                 <Shown page={page}><Page go={go} /></Shown>
@@ -271,7 +275,7 @@ function NavButton({ it, active, go, badge }: { it: NavItem; active: boolean; go
   const { setOpenMobile } = useSidebar()
   return (
     <SidebarMenuItem className="relative">
-      {active && <motion.span layoutId="crown-nav-active" className="crown-nav-active" transition={{ type: "spring", stiffness: 760, damping: 48, mass: 0.6 }} />}
+      {active && <motion.span layoutId="crown-nav-active" className="crown-nav-active" transition={{ type: "spring", stiffness: 520, damping: 36, mass: 0.65 }} />}
       <SidebarMenuButton isActive={active} tooltip={it.name} onClick={() => { go(it.key); setOpenMobile(false) }}
         className="relative h-9 gap-3 rounded-lg text-[13.5px] data-[active=true]:bg-transparent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground [&>svg]:size-[18px] data-[active=true]:[&>svg]:text-primary">
         <it.icon />
