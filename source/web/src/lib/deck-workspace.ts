@@ -1,8 +1,25 @@
 import type { BuilderCard, Variant } from "./types"
 
-export type DeckDraft = {
+type DeckSnapshot = {
   name: string; slots: (string | null)[]; flex: "evo" | "hero"
-  presetId?: string; dirty?: boolean; forms?: (Variant | null)[]
+  presetId?: string; forms?: (Variant | null)[]
+}
+export type DeckDraft = DeckSnapshot & { dirty?: boolean; original?: DeckSnapshot }
+
+/** Keep the original deck immutable while editing a personal draft. */
+export function editDraft(previous: DeckDraft, next: DeckDraft): DeckDraft {
+  const original = previous.original ?? (previous.dirty !== true ? {
+    name: previous.name, slots: [...previous.slots], flex: previous.flex,
+    presetId: previous.presetId, forms: previous.forms ? [...previous.forms] : undefined,
+  } : undefined)
+  const copy = previous.dirty !== true && previous.presetId &&
+    !previous.presetId.startsWith("preset:") && next.name === previous.name
+  return { ...next, name: copy ? previous.name + " (my copy)" : next.name, dirty: true, original }
+}
+
+export function restoreDraft(draft: DeckDraft): DeckDraft | null {
+  return draft.original ? { ...draft.original, slots: [...draft.original.slots],
+    forms: draft.original.forms ? [...draft.original.forms] : undefined, dirty: false } : null
 }
 export type SelectedDeck = { name: string; cards: string[]; playable: boolean }
 
