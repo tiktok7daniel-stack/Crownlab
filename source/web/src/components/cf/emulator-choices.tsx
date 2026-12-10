@@ -34,7 +34,7 @@ export function EmulatorChoices({ copies, busy, onSelected }: {
       const id = item.emulator + ":" + item.index
       const chosen = state?.device?.emulator === item.emulator && String(state.device.index) === String(item.index)
       const usable = !item.running || (item.adb === "device" && item.royale)
-      const detail = [item.android && "Android " + item.android, item.size?.join(" × "), item.dpi && item.dpi + " DPI",
+      const detail = [item.android && "Android " + item.android, item.size?.join(" × "), item.dpi && item.dpi + " DPI", item.game_version && "Clash Royale " + item.game_version, item.game_version_code && "Build " + item.game_version_code,
         item.running && (item.adb !== "device" ? "ADB unavailable" : item.game_open ? "Clash Royale open" : item.royale ? "Clash Royale installed" : "Clash Royale missing")].filter(Boolean).join(" · ")
       return <div key={id} className="crown-copy flex-wrap" data-chosen={chosen}>
         <TabletSmartphone className="size-5 shrink-0 text-primary" aria-hidden />
