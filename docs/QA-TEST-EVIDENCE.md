@@ -113,3 +113,38 @@ FAILED (failures=1)
 ```
 
 All signing keys were generated in memory for synthetic tests. No production key, signed installer or network was used. Final Phase II new count: 18 cases (10 PASS, 8 FAIL/error); combined with previous rerun: 32 cases (20 PASS, 12 FAIL/error). Actual signed update, rollback, Authenticode and installed-tree verification remain NOT TESTED/BLOCKED. QA-013 is separate static failure.
+
+## Latest-fix checkpoint — separate from original red runs
+
+Core 8a1b8dd12059366bb6cee11f7784c1ca1851c13f and UI 4a022c5e35f56a90682428aadad688a5cb2faafd. Local Core source bodies copied verbatim into minimal AST fixtures; exact full Python modules not claimed. Complete new bridge.ts matched Git blob 7d788a2da93067796a012a572b2d520eff920b66.
+
+```text
+python -m unittest discover -s source/tests/qa_independent -p test_baseline_regressions.py -v
+test_malformed_bridge_request_does_not_dispatch ... ok
+test_windows_reserved_device_names_rejected ... ok
+Ran 2 tests in 0.002s
+OK
+
+node source/scripts/qa/bridge-regression.cjs
+PASS valid reply resolves
+PASS malformed reply rejects without escaping signal callback
+PASS missing reply has a bounded timeout
+```
+
+Complete job-polling.ts matched Git blob b424848d5865990d1135bee9efd3b8e0133e2ff2. Independent test local Git blob 4698fded1a46a9472199ef0d928174413740bf88.
+
+```text
+node --experimental-strip-types --test source/scripts/qa/job-polling-regression.mjs
+ok 1 - QA-007: 100 concurrent poll attempts collapse to one; rejection permits recovery
+ok 2 - QA-007: replaced job is not overwritten by late old reply
+ok 3 - QA-007: stale sequence is ignored and retained event history is bounded
+# tests 3
+# pass 3
+# fail 0
+```
+
+Phase II added-case totals: 21 cases, 13 PASS, 8 FAIL/error. Old four red regressions now pass in updated isolated source, but this is not a single combined candidate test.
+
+Independent retrieval of Agent 04 Windows CI log run 48547735509, job 149156248619: tested 5416d184266347c889c098ebdbc0b52e49dedb2c; completed success. Raw result lines reported 17 passed, 0 failed in Windows PowerShell 5.1.20348.5773, and 17 passed, 0 failed in PowerShell 7.6.10. Compared all four tool and test harness blob IDs to f93e53bd904158569e86e2a7fddae14c4fcfcbfd; equal. This evidence is external Agent 04 CI, not a locally executed Windows test.
+
+Core CI run 48548686245, job 149159546261: failure at Resolve Windows wheel hashes (proposal only). Logs: ERROR: Could not find a version that satisfies the requirement pure-python-adb (from versions: none); ERROR: No matching distribution found for pure-python-adb. Source manifest tests/build/stage/browser steps passed, lock artifact and installer skipped. No production release or actual Windows/MuMu/installer/rollback acceptance.

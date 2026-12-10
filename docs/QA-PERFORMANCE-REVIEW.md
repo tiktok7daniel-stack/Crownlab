@@ -9,3 +9,7 @@ For final acceptance record actual startup-to-ready duration, idle CPU/RSS and p
 ## Phase II
 
 UI polling and bridge source blobs unchanged at 4ce7727671559b1c90139b37827c114351298438; QA-001/007 risks remain. New UI Setup uses in-flight and scope guards around setup_check; this is static evidence of a control, not a measured runtime result. The synthetic suites were timed only as test execution, not startup, CPU, RSS or load performance. Actual process supervision, child cleanup, performance and stress remain NOT TESTED. See QA-PHASE2-ACCEPTANCE.md for real runtime gate.
+
+### Latest-fix checkpoint
+
+Independent synthetic polling test at 4a022c5e35f56a90682428aadad688a5cb2faafd: 100 concurrent poll attempts while one request pending produced exactly one transport call, recovery after rejection succeeded, stale job reply ignored and log bounded to 300 events. 3/3 passed. This closes the isolated polling contract gap only; actual process and UI load, Qt performance, CPU, RSS and startup timing remain NOT TESTED.

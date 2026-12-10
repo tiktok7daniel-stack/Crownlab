@@ -65,7 +65,8 @@ def main():
                       "source/tests/qa_independent", "-p", name, "-v"])
     node = shutil.which("node")
     for name, flags in (("bridge-regression.cjs", []),
-                        ("deck-storage-regression.mjs", ["--experimental-strip-types", "--test"])):
+                        ("deck-storage-regression.mjs", ["--experimental-strip-types", "--test"]),
+                        ("job-polling-regression.mjs", ["--experimental-strip-types", "--test"])):
         record(name, [node, *flags, "source/scripts/qa/"+name] if node else None,
                reason="Node unavailable")
     ps = shutil.which("powershell.exe") or shutil.which("pwsh")

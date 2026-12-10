@@ -25,3 +25,13 @@ Agent 04: QA-013; see QA-PHASE2-DEPLOYMENT-REVIEW.md. Run deployment-contract.ps
 Agent 03: centralized independent runner and instructions in QA-PHASE2-ACCEPTANCE.md. Red regressions intentionally remain red until responsible agents repair code. No production workflow or source modification by QA.
 
 Additional Agent 01 gate QA-015: ensure source commit and independently trusted BUILD-MANIFEST.json are bound to verified release metadata and checked against the installed tree before activation, including negative test and rollback. Existing signature checks must remain intact. Central runner includes the new signed acceptance tests and requires cryptography from reviewed test dependencies.
+
+### Latest-fix checkpoint
+
+Core 8a1b8dd12059366bb6cee11f7784c1ca1851c13f: QA-003/004 passed isolated reruns. CI 48548686245 failed resolving pure-python-adb under binary-only Windows lock proposal. Prioritize QA-005 and QA-008–012/015; investigate QA-006. No installer approved.
+
+UI 4a022c5e35f56a90682428aadad688a5cb2faafd: QA-001/002/007 scoped regression PASS. QA-014 remains open (deck storage validation). Retest all after integration with real Qt.
+
+Deployment f93e53bd904158569e86e2a7fddae14c4fcfcbfd: QA-013 corrected and CI evidence verified; all four scripts and tests unchanged since CI-tested 5416d184266347c889c098ebdbc0b52e49dedb2c. Real installer signature acceptance still pending.
+
+QA: job-polling-regression.mjs added to central runner; do not treat scoped fixes as integrated release closure. Integrator must pin exact candidate and execute the central runner plus manual gates.

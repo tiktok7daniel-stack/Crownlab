@@ -55,3 +55,19 @@ QA-001–004 rerun: same failure outcomes, no changes to affected Core/UI blobs 
 Status: OPEN; isolated reproduction. At Core 865b34d340de5b1e2cb3b7c1f1d6d5542e8dd0bb, source/src/royale/update_transaction.py:64-70 validates release tag and presence of four files but not BUILD-MANIFEST.json, full source commit identity or the hashes of the extracted payload. update_supervisor.py:176-188 re-verifies the downloaded installer signature and bytes, then checks the installer exit code. This is separate from verifying the extracted files. The fresh-source acceptance contract requires both.
 
 Reproduction: test_signed_acceptance_edges.py::test_staged_candidate_requires_build_manifest creates a harmless synthetic directory with the expected release tag and placeholder required files but no build manifest. validate_package accepts it. This is not a demonstration of unsigned installer execution or a signature bypass. Proposed repair: bind the reviewed build manifest/source commit to trusted release metadata and check the installed inventory against it before activation/health, keeping previous version on failure. If implemented in a distinct stage, replace this gate-level regression with an equivalent end-to-end isolated transaction test.
+
+## Latest-fix checkpoint — supersedes statuses above, not historical evidence
+
+Core 8a1b8dd12059366bb6cee11f7784c1ca1851c13f; UI 4a022c5e35f56a90682428aadad688a5cb2faafd; Deployment f93e53bd904158569e86e2a7fddae14c4fcfcbfd. No integrated build yet.
+
+| IDs | Latest scoped result | Remaining gate |
+|---|---|---|
+| QA-001, QA-002 | PASS — independent three-case bridge harness on exact new UI bridge.ts; timeout and malformed response both fixed | Real Qt and integrated candidate |
+| QA-003, QA-004 | PASS — original independent two-case regression on updated Core function excerpts | Full Core checkout / integrated candidate |
+| QA-005 | FAIL / BLOCKED — current Core lock absent; CI 48548686245 failed resolving Windows wheel proposal: no matching distribution for pure-python-adb (source/src/requirements.txt:16). Manifest tests, frontend build, source stage and browser smoke passed; installer skipped. | Resolve reviewed dependency wheel/provenance strategy, without weakening hash verification; commit lock and build fresh candidate |
+| QA-006 | INVESTIGATE — unchanged legacy path | Prove release path isolation |
+| QA-007 | PASS — independent polling harness (3 cases, 100 simultaneous calls, stale response, bounded history) on exact new job-polling.ts | Real React/Qt lifecycle and integrated load |
+| QA-013 | PASS within Agent 04 Windows fixture scope — fixed parser; independently checked GitHub Actions run 48547735509, 17/17 each shell; identical tool blobs at current head | Actual signed installer and independent acceptance harness |
+| QA-008–012, QA-014–015 | OPEN; affected product paths not modified in compared snapshots | Repair and rerun |
+
+No formal integrated closure. Six findings have scoped fix evidence; nine still require remediation/investigation or a blocked dependency gate.
