@@ -36,7 +36,7 @@ export default function Cards() {
         <Seg label="Card type" value={kind} set={(v) => setKind(v as typeof kind)} items={KINDS.map((k) => ({ k, n: k === "all" ? "All" : k === "hero" ? "Champions" : `${k[0].toUpperCase()}${k.slice(1)}s` }))} />
         <Seg label="Card form" value={form} set={(v) => setForm(v as typeof form)} items={FORMS as unknown as { k: string; n: string }[]} />
         <span aria-live="polite" className="ms-auto text-[12.5px] tabular text-muted-foreground">{loading && !data ? "Loading cards…" : `${list.length} cards`}</span>
-        {(q || kind !== "all" || form !== "all") && <Button variant="ghost" size="sm" onClick={() => { setQ(""); setKind("all"); setForm("all") }}>Clear filters</Button>
+        {(q || kind !== "all" || form !== "all") && <Button variant="ghost" size="sm" onClick={() => { setQ(""); setKind("all"); setForm("all") }}>Clear filters</Button>}
       </div>
       {error ? <ErrorState error={error} retry={reload} /> : loading && !data ? <Loading rows={6} /> : list.length === 0 ? <Empty title="No card matches">Try another name or filter.</Empty> : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-x-3 gap-y-4">
