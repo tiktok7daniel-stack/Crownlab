@@ -35,6 +35,7 @@ try{
     $null=New-Item -ItemType Directory -Path (Join-Path $data 'settings') -Force
     Set-Content -LiteralPath (Join-Path $data 'app_settings.json') -Value '{"accounts":["fixture"]}' -Encoding UTF8
     Set-Content -LiteralPath (Join-Path $data 'settings\fixture.json') -Value '{"placeholder":"synthetic"}' -Encoding UTF8
+    Set-Content -LiteralPath (Join-Path $data 'royale_decks.json') -Value '{"decks":[]}' -Encoding UTF8
     $dest=Join-Path $root 'backup'
     $install=Join-Path $root 'install'
     $null=New-Item -ItemType Directory -Path $install
@@ -98,8 +99,8 @@ try{
         Assert ($j.Activation -eq 'InvalidPointer' -and $j.Package.Status -eq 'InvalidPointer' -and !$j.LauncherPresent) 'Unsafe fallback'
     }
     Case 'backup preview writes nothing' {
-        $b=& $backup -DataRoot $data -RelativeFile @('app_settings.json','settings/fixture.json') -Destination $dest
-        Assert ($b.Files -eq 2 -and !$b.Written -and !(Test-Path -LiteralPath $dest)) 'Preview wrote data'
+        $b=& $backup -DataRoot $data -RelativeFile @('app_settings.json','settings/fixture.json','royale_decks.json') -Destination $dest
+        Assert ($b.Files -eq 3 -and !$b.Written -and !(Test-Path -LiteralPath $dest)) 'Preview wrote data'
     }
     Case 'backup rejects traversal' {Reject {& $backup -DataRoot $data -RelativeFile '../app_settings.json' -Destination $dest} 'Only selected'}
     Case 'backup rejects duplicate' {Reject {& $backup -DataRoot $data -RelativeFile @('settings/fixture.json','settings\fixture.json') -Destination $dest} 'Duplicate selection'}
@@ -107,10 +108,10 @@ try{
         & $backup -DataRoot $data -RelativeFile 'app_settings.json' -Destination $dest -Execute -WhatIf
         Assert (!(Test-Path -LiteralPath $dest)) 'WhatIf wrote data'
     }
-    Case 'backup explicit copy preserves global and account bytes' {
-        $b=& $backup -DataRoot $data -RelativeFile @('app_settings.json','settings/fixture.json') -Destination $dest -Execute -Confirm:$false
-        Assert ($b.HashVerified -and $b.Files -eq 2) 'Backup not verified'
-        foreach($rel in @('app_settings.json','settings\fixture.json')){
+    Case 'backup explicit copy preserves global, account and deck bytes' {
+        $b=& $backup -DataRoot $data -RelativeFile @('app_settings.json','settings/fixture.json','royale_decks.json') -Destination $dest -Execute -Confirm:$false
+        Assert ($b.HashVerified -and $b.Files -eq 3) 'Backup not verified'
+        foreach($rel in @('app_settings.json','settings\fixture.json','royale_decks.json')){
             Assert ((Get-FileHash -LiteralPath (Join-Path $data $rel)).Hash -eq (Get-FileHash -LiteralPath (Join-Path $dest $rel)).Hash) 'Copied bytes differ'
         }
     }
