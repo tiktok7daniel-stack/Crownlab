@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => { await installReviewFixtures(page) })
 // Browser/offline acceptance only. Never treat these results as a real MuMu or Qt test.
 test("Setup shows all eight checks and disables unavailable desktop actions", async ({ page }, testInfo) => {
   await page.goto("/#/setup")
-  await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Setup", exact: true, level: 1 })).toBeVisible()
   await expect(page.getByRole("progressbar", { name: "Checks passed" })).toHaveAttribute("aria-valuemax", "8")
   const steps = page.getByRole("list", { name: "Setup checks" })
   await expect(steps.getByRole("button")).toHaveCount(8)
