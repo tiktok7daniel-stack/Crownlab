@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { ExternalLink, Keyboard, Moon, ShieldCheck, Sun, Image as ImageIcon, Wrench } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Panel, PageHeader, Section, Pill, ErrorState, Loading } from "@/components/cf/kit"
+import { Panel, PageHeader, Section, Pill, ErrorState, Loading, Seg } from "@/components/cf/kit"
 import { useApp } from "@/lib/app-state"
 import { call } from "@/lib/bridge"
 import { useCall } from "@/lib/use-call"
@@ -25,11 +25,14 @@ export default function Settings() {
   const [dark, setDark] = useState(document.documentElement.classList.contains("dark"))
   const [textSize, setTextSizeState] = useState(() => localStorage.getItem("cf-text-size") ?? "default")
   const [deckLayout, setDeckLayoutState] = useState(() => localStorage.getItem("cf-deck-layout") ?? "2")
+  const [motionPreference, setMotionPreference] = useState(() => localStorage.getItem("cf-motion") ?? "system")
+  const [timeFormat, setTimeFormat] = useState(() => localStorage.getItem("cf-time-format") ?? "24")
+  const applyPreference = (key: string, value: string) => { localStorage.setItem(key, value); window.dispatchEvent(new Event("cf-ui-preferences")) }
   const [switchMode, setSwitchModeState] = useState(() => localStorage.getItem("cf-switch-mode-deck") === "1")
   const [autoReplay, setAutoReplayState] = useState(() => localStorage.getItem("cf-auto-replay") === "1")
   const [rememberLimits, setRememberLimitsState] = useState(() => localStorage.getItem("cf-remember-limits") === "1")
-  const setTextSize = (s: string) => { localStorage.setItem("cf-text-size", s); setTextSizeState(s); document.documentElement.classList.toggle("large-text", s === "large") }
-  const setDeckLayout = (s: string) => { localStorage.setItem("cf-deck-layout", s); setDeckLayoutState(s) }
+  const setTextSize = (s: string) => { applyPreference("cf-text-size", s); setTextSizeState(s); document.documentElement.classList.toggle("large-text", s === "large") }
+  const setDeckLayout = (s: string) => { applyPreference("cf-deck-layout", s); setDeckLayoutState(s) }
   const setSwitchMode = (v: boolean) => { localStorage.setItem("cf-switch-mode-deck", v ? "1" : "0"); setSwitchModeState(v) }
   const setAutoReplay = (v: boolean) => { localStorage.setItem("cf-auto-replay", v ? "1" : "0"); setAutoReplayState(v) }
   const setRememberLimits = (v: boolean) => { localStorage.setItem("cf-remember-limits", v ? "1" : "0"); setRememberLimitsState(v) }
@@ -39,7 +42,10 @@ export default function Settings() {
   return (
     <div className="max-w-5xl space-y-8">
       <PageHeader title="Settings" description="Appearance, shortcuts, the full classic tools and where every picture comes from." />
-      <Section title="Appearance">
+      <nav aria-label="Settings sections" className="flex flex-wrap gap-2">
+        {[["general", "General"], ["leaderboard", "Leaderboard"], ["streamer", "Streamer Mode"], ["notifications", "Notifications"], ["updates", "Updates"], ["advanced", "Advanced"], ["playing", "Playing"], ["hotkeys", "Hotkeys"]].map(([id, label]) => <button key={id} type="button" className="crown-pill" onClick={() => document.getElementById(`settings-${id}`)?.scrollIntoView({ block: "start" })}>{label}</button>)}
+      </nav>
+      <Section title="General" id="settings-general">
         <Panel className="flex-row items-center justify-between">
           <label htmlFor="play-language">Play &amp; Decks language / اللغة</label>
           <select id="play-language" className="rounded border bg-background p-2" value={state?.language ?? "en"} disabled={!app}
@@ -62,18 +68,29 @@ export default function Settings() {
           </div>
         </Panel>
         <Panel className="flex-row items-center gap-4">
-          <div className="flex-1"><div className="text-[13.5px] font-medium">Deck layout</div><div className="text-[12.5px] text-muted-foreground">How cards are laid out in deck lists.</div></div>
+          <div className="flex-1"><div className="text-[13.5px] font-medium">Deck layout</div><div className="text-[12.5px] text-muted-foreground">How your 8 cards show on Play and Decks.</div></div>
           <div className="inline-flex rounded-lg bg-muted p-[3px]" role="radiogroup" aria-label="Deck layout">
             <button type="button" role="radio" aria-checked={deckLayout === "1"} onClick={() => setDeckLayout("1")} className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] ${deckLayout === "1" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>1 row</button>
             <button type="button" role="radio" aria-checked={deckLayout === "2"} onClick={() => setDeckLayout("2")} className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] ${deckLayout === "2" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>2 rows</button>
           </div>
         </Panel>
+        <Panel className="flex-row flex-wrap items-center justify-between gap-3">
+          <div><p className="font-medium">Motion</p><p className="text-sm text-muted-foreground">Reduce interface animations and transitions.</p></div>
+          <Seg label="Motion" value={motionPreference} set={(v) => { setMotionPreference(v); applyPreference("cf-motion", v) }} items={[{ k: "system", n: "Match Windows" }, { k: "reduced", n: "Reduced" }, { k: "full", n: "Full" }]} />
+        </Panel>
+        <Panel className="flex-row flex-wrap items-center justify-between gap-3">
+          <div><p className="font-medium">Time format</p><p className="text-sm text-muted-foreground">Display format for dated match history entries.</p></div>
+          <Seg label="Time format" value={timeFormat} set={(v) => { setTimeFormat(v); applyPreference("cf-time-format", v) }} items={[{ k: "12", n: "7:30 PM" }, { k: "24", n: "19:30" }]} />
+        </Panel>
       </Section>
+      <Section title="Leaderboard" id="settings-leaderboard"><Panel><p className="text-sm text-muted-foreground">A Crownlab leaderboard service is not configured. No results are published from this section.</p></Panel></Section>
+      <Section title="Streamer Mode" id="settings-streamer"><Panel><p className="text-sm text-muted-foreground">A streaming overlay integration is not configured in this build.</p></Panel></Section>
+      <Section title="Notifications" id="settings-notifications"><Panel><p className="text-sm text-muted-foreground">Existing application notices remain available. External notification delivery is not configured.</p></Panel></Section>
       {app && <PowerSettings />}
-      <Section title="Component versions" description="Statuses: Available, Compatible, Verified, Unsupported, Update required, Not tested.">
+      <Section title="Updates & component versions" id="settings-updates" description="Statuses: Available, Compatible, Verified, Unsupported, Update required, Not tested.">
         <Versions />
       </Section>
-      <Section title="Playing" description="Automation and session behaviour.">
+      <Section title="Playing" id="settings-playing" description="Saved preferences; session behavior has not been validated.">
         <Panel className="gap-0 divide-y divide-border">
           <div className="flex items-center justify-between p-4">
             <div><div className="text-[13.5px] font-medium">Switch mode to match the deck</div><div className="text-[12.5px] text-muted-foreground">Picking a deck from a mode&#39;s best decks also selects that mode on Play.</div></div>
@@ -98,12 +115,12 @@ export default function Settings() {
           </div>
         </Panel>
       </Section>
-      <Section title="Keyboard">
+      <Section title="Hotkeys" id="settings-hotkeys">
         <Panel className="gap-2.5">
           {KEYS.map(([k, v]) => <div key={k} className="flex items-center gap-3 text-[13px]"><Keyboard className="size-4 text-muted-foreground" /><kbd className="min-w-24 rounded border bg-muted px-2 py-0.5 text-center text-[12px] font-medium">{k}</kbd><span className="text-muted-foreground">{v}</span></div>)}
         </Panel>
       </Section>
-      <Section title="Advanced tools" description="The complete engineering screens: every option of the bot, logs and diagnostics.">
+      <Section title="Advanced tools" id="settings-advanced" description="The complete engineering screens: every option of the bot, logs and diagnostics.">
         <Panel className="flex-row flex-wrap gap-2">
           <Button variant="outline" disabled={!app} onClick={() => call("open_workbench", "settings")}><Wrench /> Bot settings & diagnostics</Button>
           <Button variant="outline" disabled={!app} onClick={() => call("open_workbench", "live")}><ExternalLink /> Live view</Button>
