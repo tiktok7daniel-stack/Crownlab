@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import importlib.metadata
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import shutil
@@ -63,7 +64,12 @@ def inventory(root):
 def extract_tree(repo, tree, dest, application=False):
     with tempfile.TemporaryDirectory() as d:
         archive = Path(d) / "tree.tar"
-        subprocess.run(["git", "-C", str(repo), "archive", "--format=tar", "-o", str(archive), tree], check=True)
+        # Archives may run Git LFS filters again, after checkout credentials
+        # have been removed. Keep pointers offline; the extraction policy
+        # ignores excluded media and rejects any unresolved shipped pointer.
+        env = dict(os.environ, GIT_LFS_SKIP_SMUDGE="1", GIT_TERMINAL_PROMPT="0")
+        subprocess.run(["git", "-C", str(repo), "archive", "--format=tar",
+                        "-o", str(archive), tree], check=True, env=env)
         dest.mkdir(parents=True, exist_ok=False)
         with tarfile.open(archive, "r") as t:
             for m in t:

@@ -1,7 +1,10 @@
+import io
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
-from build_source_candidate import MANIFEST, digest, inventory, safe_rel, verify, write_json, parse_lock, require_locked_versions
+from unittest.mock import patch
+from build_source_candidate import MANIFEST, digest, inventory, safe_rel, verify, write_json, parse_lock, require_locked_versions, extract_tree
 
 class ManifestTests(unittest.TestCase):
     def setUp(self):
@@ -48,3 +51,35 @@ class ManifestTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Invalid"): parse_lock(lock)
         lock.write_text(("demo==1.2 --hash=sha256:"+"a"*64+"\n")*2)
         with self.assertRaisesRegex(ValueError,"Duplicate"): parse_lock(lock)
+
+class SourceArchiveTests(unittest.TestCase):
+    POINTER = (b"version https://git-lfs.github.com/spec/v1\n"
+               b"oid sha256:" + b"a"*64 + b"\nsize 12\n")
+
+    def archive_fixture(self, entries):
+        def run(args, **kwargs):
+            self.assertTrue(kwargs["check"])
+            self.assertEqual(kwargs["env"]["GIT_LFS_SKIP_SMUDGE"], "1")
+            self.assertEqual(kwargs["env"]["GIT_TERMINAL_PROMPT"], "0")
+            with tarfile.open(args[args.index("-o")+1], "w") as archive:
+                for name, data in entries.items():
+                    member = tarfile.TarInfo(name)
+                    member.size = len(data)
+                    archive.addfile(member, io.BytesIO(data))
+        return run
+
+    def test_excluded_lfs_media_does_not_block_source_archive(self):
+        with tempfile.TemporaryDirectory() as d:
+            target = Path(d)/"app"
+            entries = {"media/demo.mov": self.POINTER, "src/main.py": b"fixture"}
+            with patch("build_source_candidate.subprocess.run", side_effect=self.archive_fixture(entries)):
+                extract_tree(d, "HEAD:source", target, application=True)
+            self.assertEqual((target/"src/main.py").read_bytes(), b"fixture")
+            self.assertFalse((target/"media").exists())
+
+    def test_required_lfs_pointer_still_fails_closed(self):
+        with tempfile.TemporaryDirectory() as d:
+            entries = {"assets/required.mov": self.POINTER}
+            with patch("build_source_candidate.subprocess.run", side_effect=self.archive_fixture(entries)):
+                with self.assertRaisesRegex(ValueError, "Unresolved Git LFS pointer"):
+                    extract_tree(d, "HEAD:source", Path(d)/"app", application=True)
