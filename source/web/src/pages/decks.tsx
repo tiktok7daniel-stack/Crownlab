@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
-import { Copy, Heart, Link2, Plus, Search, Trash2, GraduationCap, Play as PlayIcon } from "lucide-react"
+import { Copy, Heart, Link2, Plus, Search, Trash2, Play as PlayIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -194,7 +194,7 @@ function DeckActions({ d, reload, go }: { d: Deck; reload: () => void; go: (p: P
           go("play")
         }}><PlayIcon />{t("Use", "استخدم")}</Button>
         {!playable && (
-          <Button size="sm" variant="outline" onClick={() => { toast.message("No live model plays this deck: train or test it in FirstLight / CRForge."); go("firstlight") }}><GraduationCap /> Train in FirstLight</Button>
+          <Button size="sm" variant="outline" onClick={() => go("models")}>{t("Model compatibility", "توافق الموديل")}</Button>
         )}
       </div>
     </Panel>
