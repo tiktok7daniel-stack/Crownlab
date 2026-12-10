@@ -1,0 +1,10 @@
+# Security review — initial scope
+
+Baseline 865b34d340de5b1e2cb3b7c1f1d6d5542e8dd0bb. This review records code evidence, not an exploit attempt or full dependency audit.
+
+- Positive controls observed: Core CI uses contents: read, masks encoded authorization and removes environment credentials after checkout; source staging rejects links/nonregular archive members, checks SHA-256, rejects certain sensitive filenames and unresolved Git LFS pointers. Installer uses lowest privileges and refuses a nonempty destination.
+- Gaps: action references in crownlab-source-build.yml are mutable major-version tags, not immutable SHAs. Pin reviewed commits and automate controlled updates. Filename-based secret detection is not a content or history scan. Run a redacted secret scanner against the distributed tree and relevant history; never print values.
+- QA-004: Windows path validation does not explicitly reject reserved device aliases. Independent verifier rejects those, alternate data streams, case-fold collisions, symlinks/reparse points, wrong manifest identity and unexpected files.
+- QA-006: legacy source updater uses an unsigned branch archive and per-file replacement. Treat its reachability as an investigation and release gate; do not execute it against production data.
+- Signing, package authenticity, key management, revocation, downgrade/replay prevention, trusted rollback, dependency CVEs and actual shipped secrets: NOT TESTED. No secrets extracted or shown. Independent manifest comparison requires an externally trusted expected manifest and establishes integrity only.
+- Acceptance requires a signed installer and update metadata, independently verified trust chain and hashes, negative tamper/wrong signer/wrong version cases, safe rollback, no secrets in output, immutable dependency and CI provenance.

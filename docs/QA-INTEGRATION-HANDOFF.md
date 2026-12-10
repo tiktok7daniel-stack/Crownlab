@@ -1,0 +1,11 @@
+# Agent 03 handoff — 8.1.0
+
+Baseline 865b34d340de5b1e2cb3b7c1f1d6d5542e8dd0bb. UI ref observed at b7509fc7a60f36f70c952360e9c7d1530d56499f. QA is independent, no merges or production release.
+
+Agent 01: own QA-003, QA-004, QA-005, QA-006; supply exact candidate commit, reviewed lock, signed release metadata, installer and independent manifest artifact. Provide Windows evidence for clean install, readiness, duplicate launch, shutdown, crash, recovery, update and rollback; use disposable MuMu devices for setup/reconnect/display and persistence scenarios.
+
+Agent 02: own QA-001, QA-002, QA-007; supply exact UI candidate commit. Demonstrate bounded Bridge calls, rejection on malformed reply, stale-response protection, error rendering and no false success; test actual Qt in addition to browser preview.
+
+Agent 03: rerun the independent suite against a pinned integrated candidate, retain raw test output and record each finding closure. See source/scripts/qa/README.md for commands. Performance report: no measurements collected; capture real startup durations, CPU/RSS and process counts during idle, repeated setup and close/reopen, then compare against agreed limits. Stress and recovery tests need actual runtime evidence.
+
+Gate: all HIGH/CRITICAL defects closed or formally rejected with evidence; independent regression tests and candidate verifier pass; authenticated install/update/rollback plus actual Windows/Qt/MuMu acceptance pass; no production enablement from source-build success alone. Overall readiness BLOCKED.
