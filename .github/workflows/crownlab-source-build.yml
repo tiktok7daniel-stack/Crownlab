@@ -88,7 +88,8 @@ jobs:
         run: npx --no-install playwright test --config playwright.ui-review.config.ts e2e/ui-completion.spec.ts e2e/ui-review.spec.ts
       - name: Install isolated signature-test dependency
         if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
-        run: python -m pip --isolated install --only-binary=:all: --index-url https://pypi.org/simple "cryptography==47.0.0"
+        run: |
+          python -m pip --isolated install --only-binary=:all: --index-url https://pypi.org/simple "cryptography==47.0.0"
       - name: Independent Python QA including Phase III fault injection
         if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
         env:
