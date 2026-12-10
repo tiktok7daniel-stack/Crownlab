@@ -68,6 +68,11 @@ def metadata(path):
 def validate_package(path, tag):
     if metadata(path)!=tag:
         raise ValueError("Staged package release identity mismatch")
+    info=json.loads((path/"PACKAGE.json").read_text(encoding="utf-8-sig"))
+    if info.get("distribution_build")=="fresh-source":
+        manifest=path/"BUILD-MANIFEST.json"
+        if manifest.is_symlink() or not manifest.is_file():
+            raise ValueError("Fresh-source package requires BUILD-MANIFEST.json")
     for rel in ("Crownlab.exe","app/src/main.py","app/web/dist/index.html","runtime/python/pythonw.exe"):
         p=path/rel
         if not p.is_file() or p.is_symlink() or not p.resolve().is_relative_to(path.resolve()):

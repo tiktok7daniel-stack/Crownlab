@@ -47,10 +47,10 @@ class SignedAcceptanceEdges(unittest.TestCase):
         # Release acceptance contract for the new fresh-source package, not the legacy preview.
         path = SOURCE / "src/royale/update_transaction.py"
         metadata = extract_function(path, "metadata", globals_={"json": json, "version_tuple": lambda tag: (8, 1, 0)})
-        validate = extract_function(path, "validate_package", globals_={"metadata": metadata})
+        validate = extract_function(path, "validate_package", globals_={"metadata": metadata, "json": json})
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            (root / "PACKAGE.json").write_text(json.dumps({"release_tag": TAG, "version": "8.1.0", "commit": "a"*40}), encoding="utf-8")
+            (root / "PACKAGE.json").write_text(json.dumps({"release_tag": TAG, "version": "8.1.0", "commit": "a"*40, "distribution_build": "fresh-source"}), encoding="utf-8")
             for rel in ("Crownlab.exe", "app/src/main.py", "app/web/dist/index.html", "runtime/python/pythonw.exe", "runtime/python/python.exe"):
                 p = root / rel
                 p.parent.mkdir(parents=True, exist_ok=True)

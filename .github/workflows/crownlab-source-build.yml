@@ -1,7 +1,7 @@
 name: Crownlab fresh-source review
 on:
   push:
-    branches: [codex/github-update-bootstrap, codex/integration-8.1.0]
+    branches: [main]
   workflow_dispatch:
     inputs:
       mode:
@@ -77,51 +77,51 @@ jobs:
 
       # Integrated review only. No installer, credentials, production publishing or artifact storage.
       - name: Integrated UI regression tests
-        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        if: always() && github.ref == 'refs/heads/main'
         working-directory: source/web
         run: node --experimental-strip-types --test tests/*.test.mjs
       - name: Integrated UI acceptance and responsive checks
-        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        if: always() && github.ref == 'refs/heads/main'
         env:
           UI_REVIEW_STAGE: integrated-responsive
         working-directory: source/web
         run: npx --no-install playwright test --config playwright.ui-review.config.ts e2e/ui-completion.spec.ts e2e/ui-review.spec.ts
       - name: Install isolated signature-test dependency
-        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        if: always() && github.ref == 'refs/heads/main'
         run: |
           python -m pip --isolated install --only-binary=:all: --index-url https://pypi.org/simple "cryptography==47.0.0"
       - name: Independent Python QA including Phase III fault injection
-        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        if: always() && github.ref == 'refs/heads/main'
         env:
           PYTHONDONTWRITEBYTECODE: '1'
         run: python -m unittest discover -s source/tests/qa_independent -v
       - name: Independent Bridge regression
-        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        if: always() && github.ref == 'refs/heads/main'
         run: node source/scripts/qa/bridge-regression.cjs
       - name: Independent Bridge stress regression
-        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        if: always() && github.ref == 'refs/heads/main'
         run: node --experimental-strip-types --test source/scripts/qa/bridge-stress.mjs
       - name: Independent Deck storage and polling regressions
-        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        if: always() && github.ref == 'refs/heads/main'
         run: node --experimental-strip-types --test source/scripts/qa/deck-storage-regression.mjs source/scripts/qa/job-polling-regression.mjs
       - name: Deployment tools Windows PowerShell 5.1 fixture suite
-        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        if: always() && github.ref == 'refs/heads/main'
         shell: powershell
         run: ./source/scripts/deployment/test-deployment-tools.ps1
       - name: Deployment tools PowerShell 7 fixture suite
-        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        if: always() && github.ref == 'refs/heads/main'
         shell: pwsh
         run: ./source/scripts/deployment/test-deployment-tools.ps1
       - name: Deployment Phase III Windows PowerShell 5.1 fixture suite
-        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        if: always() && github.ref == 'refs/heads/main'
         shell: powershell
         run: ./source/scripts/deployment/test-phase3.ps1
       - name: Deployment Phase III PowerShell 7 fixture suite
-        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        if: always() && github.ref == 'refs/heads/main'
         shell: pwsh
         run: ./source/scripts/deployment/test-phase3.ps1
       - name: Independent deployment acceptance contracts
-        if: always() && github.ref == 'refs/heads/codex/integration-8.1.0'
+        if: always() && github.ref == 'refs/heads/main'
         shell: powershell
         run: ./source/scripts/qa/deployment-contract.ps1
       - name: Resolve Windows wheel hashes (proposal only)

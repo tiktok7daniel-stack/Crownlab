@@ -1,5 +1,5 @@
-VERSION = "8.1.0"
+VERSION = "8.2.2"
 
 # Where "check for updates" / "update now" in the GUI pull new versions from
-UPDATE_REPO = "tiktok7daniel-stack/CoC_Bot"
-UPDATE_BRANCH = "ccr-d344ab20-onpy71"
+UPDATE_REPO = "tiktok7daniel-stack/Crownlab"
+UPDATE_BRANCH = "main"
