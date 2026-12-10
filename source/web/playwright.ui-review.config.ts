@@ -4,12 +4,12 @@ import { defineConfig, devices } from "@playwright/test"
 export default defineConfig({
   testDir: "e2e",
   testMatch: /ui-(completion|review|visual)\.spec\.ts$/,
-  outputDir: "test-results/ui-review",
+  outputDir: "test-results/" + (process.env.UI_REVIEW_STAGE || "ui-review"),
   snapshotPathTemplate: (process.env.UI_VISUAL_ROOT || "{testDir}/ui-visual-baseline") + "/{arg}{ext}",
   timeout: 60_000,
   expect: { timeout: 12_000 },
   workers: 1,
-  reporter: [["list"], ["json", { outputFile: "test-results/ui-review-report.json" }]],
+  reporter: [["list"], ["json", { outputFile: "test-results/" + (process.env.UI_REVIEW_STAGE || "ui-review") + "-report.json" }]],
   use: {
     baseURL: "http://127.0.0.1:4173",
     ...devices["Desktop Chrome"],
