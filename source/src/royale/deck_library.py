@@ -180,16 +180,33 @@ def parse_link(text):
 
 # --- custom decks and favourites -------------------------------------------------------------------------------
 
-def _load():
+def _load(*, strict=False):
     try:
         data = json.loads(STORE.read_text(encoding="utf-8"))
-        return {"custom": list(data.get("custom", [])), "favorites": list(data.get("favorites", [])),
-                "active": data.get("active")}
-    except (OSError, ValueError):
-        return {"custom": [], "favorites": []}
+        if not isinstance(data, dict):
+            raise ValueError("Expected deck storage object")
+        custom, favorites, active = data.get("custom", []), data.get("favorites", []), data.get("active")
+        def valid_deck(d):
+            return (isinstance(d, dict) and isinstance(d.get("id"), str)
+                    and isinstance(d.get("name"), str) and isinstance(d.get("cards"), list)
+                    and len(d["cards"]) == 8 and all(isinstance(c, str) and c for c in d["cards"]))
+        if (not isinstance(custom, list) or not all(valid_deck(d) for d in custom)
+                or not isinstance(favorites, list) or not all(isinstance(f, str) for f in favorites)
+                or (active is not None and not valid_deck(active))):
+            raise ValueError("Invalid deck storage fields")
+        return {"custom": custom, "favorites": favorites, "active": active}
+    except FileNotFoundError:
+        return {"custom": [], "favorites": [], "active": None}
+    except (OSError, ValueError, RecursionError):
+        if strict:
+            raise ValueError("Existing deck storage is invalid or unreadable; preserve the file for recovery.") from None
+        import warnings
+        warnings.warn("Invalid or unreadable deck storage; original file preserved.", RuntimeWarning)
+        return {"custom": [], "favorites": [], "active": None}
 
 
 def _save(data):
+    _load(strict=True)
     STORE.parent.mkdir(parents=True, exist_ok=True)
     tmp = STORE.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")

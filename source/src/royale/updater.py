@@ -49,7 +49,9 @@ def status():
            "available": False, "changes": [], "count": 0, "rebuild": False}
     source, branch = info.get("source"), info.get("branch")
     if not source or not Path(source, ".git").exists():
-        return {**out, "why": "The source folder this copy was built from is not on this PC."}
+        from royale import github_release_check
+        from royale.update_supervisor import enabled
+        return github_release_check.status(info, allow_apply=enabled(info, APP.parent))
     try:
         latest = _git(source, "rev-parse", f"refs/heads/{branch}")
         installed = info.get("commit", "")
@@ -68,8 +70,12 @@ def status():
             if rebuild else f"{len(log)} new {'change' if len(log) == 1 else 'changes'}."}
 
 
-def start():
+def start(target=None):
     """Start the update in its own process; the caller closes Crownlab right after. -> {"ok": True} or {"error"}."""
+    info = package()
+    if info is not None and not info.get("source"):
+        from royale.update_supervisor import request_update
+        return request_update(info, APP.parent, target)
     s = status()
     if not s.get("available"):
         return {"error": s.get("why") or "No update."}

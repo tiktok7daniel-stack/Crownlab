@@ -1,0 +1,9 @@
+# December 10 startup and reference UI review
+
+User reported actual desktop startup failure "Crownlab supervisor stopped". The exact local exception is unknown until crownlab-update.log / crownlab-start.log / crownlab-supervisor-console.log is collected. Switch the supervisor parent to bundled console Python with hidden window, redirect streams locally, add phase/traceback logging and run the installed supervisor self-test in CI. This is a diagnostic hardening candidate, not confirmation of a fix on the owner PC.
+
+Setup scopes read-only discovery to MuMu, permits only MuMu selection through the setup bridge and shows Android 12/15 as the setup profile. Existing other device paths outside Setup are not globally removed. Retain Crownlab's actual portrait screen requirements rather than copying unsupported reference dimensions. The compact view is a read-only status panel with Live/Session/Enemy tabs, and a return to the full window. No opponent data is invented. No third-party helpers, private binaries, licensed model, access configuration, or memory-reading/automation behavior are copied or added.
+
+Archive metadata comparison: RoyaleMind(3).rar has 1003 files, 96 directories, 109837840 bytes. Compared with (2) no added/deleted files; five size/CRC changes (.prepared.json, bundle-manifest.json, worker/_internal/base_library.zip, worker/royalemind-backend.exe, royalemind.exe). Compared with original and (1), 1 file added (match_tracker.py), 25 changed, 0 removed. 13 ONNX entries unchanged by size/CRC. This is inventory comparison, not verified semantic changes. No third-party executable run. Screenshot light palette approximate sidebar #EAECEB, card #F5F8F7, selected #EDF0EF, white #FFFFFF.
+
+Auto-apply remains disabled pending real startup and signed two-version test. Do not publish this candidate as final.

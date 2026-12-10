@@ -555,9 +555,12 @@ html.crown-carrying, html.crown-carrying * { cursor: grabbing !important; user-s
 .crown-update:disabled { opacity: .7; }
 .dark .crown-update { color: #b4a9ff; background: color-mix(in srgb, #8b7dff 16%, transparent); }
 
-/* Explicit deck preferences override the responsive default without changing card art or theme. */
-html[data-deck-layout="1"] .crown-deck-grid,
+/* Eight cards on wide screens by default; keep the actual artwork and form badges intact.
+   A narrow deck workspace still wraps into two rows. Explicit two-row choice is respected. */
 html[data-deck-layout="1"] .crown-deck-strip { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+@container crown-deck-area (min-width: 880px) {
+  html[data-deck-layout="1"] .crown-deck-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
 html[data-deck-layout="2"] .crown-deck-grid,
 html[data-deck-layout="2"] .crown-deck-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: .75rem; }
 
@@ -603,3 +606,69 @@ html[data-motion="reduced"] .crown-frame-probe { animation: none; will-change: a
 .crown-settings [role="radiogroup"] { flex-shrink: 0; flex-wrap: wrap; }
 .crown-settings [role="switch"]:disabled { opacity: .5; cursor: not-allowed; }
 @media (max-width: 640px) { .crown-settings [data-slot="card"] { flex-wrap: wrap; } }
+
+/* Reference-inspired, scoped light UI; preserve Crownlab branding and dark theme. */
+html:not(.dark) .crown-reference-setup .crown-step-panel { background:#f5f8f7; border-color:#dfe4e2; }
+html:not(.dark) .crown-reference-setup .crown-step[aria-current="step"] { background:#edf0ef; border-color:#d2d7d4; }
+html:not(.dark) .crown-reference-setup .crown-step[data-state="pass"] .crown-step-mark { background:#245de3; border-color:#245de3; color:white; }
+html:not(.dark) .crown-reference-setup .crown-progress > span { background:#245de3; }
+html:not(.dark) .crown-compact { background:#eaeceb; }
+.crown-reference-setup .crown-step { padding: .85rem 1rem; }
+.crown-reference-setup .crown-step-panel { padding:clamp(1rem,3vw,2rem); }
+
+/* Eight-step setup: reference spacing, clear focus and real status. */
+.crown-reference-setup .crown-step { min-height:4rem; }
+.crown-reference-setup .crown-step-panel button { border-radius:999px; }
+.crown-reference-setup .crown-copy { padding:1rem; }
+.crown-reference-setup .crown-copy[data-chosen="true"] { border-color:#8faee9; background:color-mix(in srgb,#245de3 9%,var(--card)); }
+.crown-reference-setup .crown-setup-facts { grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); }
+
+/* Screenshot-derived Setup proportions: keep the current Crownlab typeface and identity. */
+.crown-reference-setup { --setup-blue:#245de3; }
+html:not(.dark) .crown-reference-setup { --primary: var(--setup-blue); --primary-foreground:#fff; }
+.crown-reference-setup .crown-setup-automation .crown-cta,
+.crown-reference-setup .crown-step-panel button { border-radius:999px; min-height:2.6rem; padding-inline:1.15rem; }
+.crown-reference-setup .crown-progress { height:6px; max-width:32rem; }
+.crown-reference-setup .crown-step { min-height:4.15rem; align-items:flex-start; border-radius:.8rem; }
+.crown-reference-setup .crown-step-mark { flex-shrink:0; width:1.65rem; height:1.65rem; margin-top:.12rem; }
+.crown-reference-setup .crown-step-panel { min-height:25rem; border-radius:1rem; }
+.crown-reference-setup .crown-step-panel h2 { font-size:clamp(1.35rem,2vw,1.65rem); line-height:1.25; }
+.crown-display-compare { border-collapse:collapse; text-align:left; table-layout:auto; }
+.crown-display-compare th, .crown-display-compare td { padding:.85rem .35rem; border-bottom:1px solid var(--border); overflow-wrap:anywhere; }
+.crown-display-compare th { font-weight:500; color:var(--muted-foreground); }
+.crown-display-compare td:nth-child(2), .crown-display-compare td:nth-child(3) { font-family:var(--font-mono,monospace); }
+
+/* UI completion: use the compact, softly rounded setup controls from atlas pp. 25–27.
+   Keep the app's validated calibration and theme tokens; these are presentation rules only. */
+.crown-reference-setup .crown-setup-automation {
+  border: 1px solid var(--border);
+  border-radius: .65rem;
+  padding: .8rem 1rem;
+}
+.crown-reference-setup .crown-setup-automation .crown-cta,
+.crown-reference-setup .crown-step-panel button[data-slot="button"] {
+  border-radius: .45rem;
+  min-height: 2.25rem;
+  padding-inline: .85rem;
+}
+.crown-reference-setup .crown-step { min-height: 0; padding: .65rem .75rem; }
+.crown-reference-setup .crown-step-panel { min-height: 0; padding: clamp(1rem, 2vw, 1.5rem); }
+.crown-reference-setup .crown-step[data-state="fail"] .text-muted-foreground { color: var(--destructive); }
+.crown-display-compare th, .crown-display-compare td { padding: .65rem .4rem; }
+.crown-display-compare tbody th { color: var(--foreground); font-weight: 400; }
+.crown-display-compare td:last-child { white-space: nowrap; }
+.crown-compact [role="tabpanel"] > * { max-width: 100%; }
+@media (max-width: 640px) {
+  .crown-reference-setup .crown-setup-automation > p { flex-basis: 100%; }
+  .crown-reference-setup .crown-step-panel { padding: 1rem; }
+  .crown-display-compare { min-width: 22rem; }
+}
+
+/* Phase III: keep the atlas-style panel inset at tablet/compact-desktop widths.
+   The 4+4 deck grid is deliberate while the navigation sidebar consumes space;
+   the 8-card strip returns with sufficient content width. Phone panels keep
+   the existing responsive padding to avoid clipping controls. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .crown-deck-workspace > [data-slot="card"] { padding: 1.25rem; }
+}
+.crown-export-note { margin-block-start: -.5rem; }

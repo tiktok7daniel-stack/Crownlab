@@ -20,6 +20,7 @@ import { Dot, type Tone } from "@/components/cf/kit"
 import { TitleBar } from "@/components/cf/titlebar"
 import { AppStateProvider, useApp } from "@/lib/app-state"
 import { call, init } from "@/lib/bridge"
+import { requireOk } from "@/lib/action-confirmation"
 import { Loading } from "@/components/cf/kit"
 
 /** Page code, loaded on first use and prefetched when the window is idle after the first paint. */
@@ -102,7 +103,7 @@ export default function App() {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)")
     const apply = () => {
       document.documentElement.classList.toggle("large-text", localStorage.getItem("cf-text-size") === "large")
-      document.documentElement.dataset.deckLayout = localStorage.getItem("cf-deck-layout") === "1" ? "1" : "2"
+      document.documentElement.dataset.deckLayout = localStorage.getItem("cf-deck-layout") === "2" ? "2" : "1"
       const preference = localStorage.getItem("cf-motion") ?? "system"
       setMotionPreference(preference)
       document.documentElement.dataset.motion = preference === "reduced" || (preference !== "full" && media.matches) ? "reduced" : "full"
@@ -131,6 +132,10 @@ function Shell() {
   const [theme, setTheme] = useState(initialTheme)
   const [version, setVersion] = useState("")
   const [palette, setPalette] = useState(false)
+  const [compact, setCompact] = useState(false)
+  const [compactPending, setCompactPending] = useState(false)
+  const switchingCompact = useRef(false)
+  const [compactTab, setCompactTab] = useState<"Live" | "Session" | "Enemy">("Live")
   const { state, app } = useApp()
   const wasActive = useRef<boolean | null>(null)
   useEffect(() => {
@@ -191,7 +196,7 @@ function Shell() {
     const next = theme === "dark" ? "light" : "dark"
     setTheme(next)
     localStorage.setItem("cf-theme", next)
-    call("set_theme", next).catch(() => {})
+    if (app) void call("set_theme", next).then(result => requireOk(result, "Desktop theme save was not confirmed.")).catch(e => toast.error(String(e)))
   }
 
   const Page = pages[page]
@@ -205,7 +210,43 @@ function Shell() {
   }, [page])
   const current = ALL.find((i) => i.key === page)
   void SYSTEM
-
+  const switchCompact = async (value: boolean) => {
+    if (switchingCompact.current) return false
+    switchingCompact.current = true
+    setCompactPending(true)
+    try {
+      if (app) {
+        const result = await call<{ ok?: boolean; error?: string }>("win_compact", value)
+        if (!result.ok) throw new Error(result.error || "Window mode unavailable")
+      }
+      setCompact(value)
+      return true
+    } catch (e) { toast.error(String(e)); return false }
+    finally { switchingCompact.current = false; setCompactPending(false) }
+  }
+  if (compact) return (
+    <div className="crown-compact flex h-svh flex-col overflow-hidden" aria-busy={compactPending}>
+      <TitleBar />
+      <div className="flex items-center gap-2 px-4 py-2"><CrownlabMark className="size-7" /><span className="font-semibold">Crownlab</span></div>
+      <div className="mx-3 grid grid-cols-3 gap-1 rounded-full bg-muted p-1" role="tablist" aria-label="Compact views">
+        {(["Live", "Session", "Enemy"] as const).map((t, i, tabs) => <button type="button" key={t} role="tab" id={"compact-tab-" + t} aria-controls="compact-panel" aria-selected={compactTab === t} tabIndex={compactTab === t ? 0 : -1} onClick={() => setCompactTab(t)} onKeyDown={event => {
+          const next = event.key === "ArrowRight" ? (i + 1) % tabs.length : event.key === "ArrowLeft" ? (i + tabs.length - 1) % tabs.length : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : -1
+          if (next >= 0) { event.preventDefault(); setCompactTab(tabs[next]); document.getElementById("compact-tab-" + tabs[next])?.focus() }
+        }} className={"rounded-full py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring " + (compactTab === t ? "bg-background font-semibold" : "text-muted-foreground")}>{t}</button>)}
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col items-center gap-5 overflow-y-auto p-5 text-center" role="tabpanel" id="compact-panel" aria-labelledby={"compact-tab-" + compactTab} tabIndex={0}>
+        {compactTab === "Live" && <>
+          <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Live status</span>
+          <h2 className="text-xl font-semibold">{state?.running ? "Session active" : state?.can_start ? "Ready" : "Not ready to start"}</h2>
+          <dl className="grid w-full grid-cols-[auto_1fr] gap-x-3 gap-y-3 text-left text-sm"><dt className="text-muted-foreground">Deck</dt><dd className="min-w-0 break-words text-right">{state?.active_deck?.name || "Not selected"}</dd><dt className="text-muted-foreground">Device</dt><dd className="min-w-0 break-words text-right">{state?.device?.emulator === "mumu" ? state.device.title || "MuMu Player" : "MuMu not selected"}</dd></dl>
+          <p className="break-words text-sm text-muted-foreground" aria-live="polite">{!app ? "Desktop connection unavailable." : state?.start_reason || state?.model_problem || (state?.can_start ? "Setup checks permit starting from Play." : "Open the full window for setup.")}</p>
+        </>}
+        {compactTab === "Session" && <><h2 className="text-xl font-semibold">Session</h2><p>{state?.session?.active ? "Active" : "No active session"}</p><p className="text-sm text-muted-foreground">{state?.session?.reason || "No session details available."}</p></>}
+        {compactTab === "Enemy" && <><h2 className="text-xl font-semibold">Enemy</h2><p className="text-sm text-muted-foreground">No verified opponent data available.</p></>}
+      </div>
+      <div className="space-y-2 px-4 pb-4"><Button disabled={compactPending} className="w-full rounded-full" onClick={async () => { if (await switchCompact(false)) go("play") }}>Open Play</Button><Button disabled={compactPending} variant="outline" className="w-full rounded-full" onClick={() => void switchCompact(false)}>{compactPending ? "Changing window…" : "Open full window"}</Button><div className="flex justify-between text-xs text-muted-foreground"><span>{state?.running ? "Active" : "Idle"}</span><span>{version ? "v"+version : ""}</span></div></div>
+    </div>
+  )
   return (
     <div className="flex h-svh flex-col overflow-hidden">
     <TitleBar />
@@ -261,6 +302,7 @@ function Shell() {
               <Search /> <span className="hidden md:inline">Search</span>
               <kbd className="hidden rounded border bg-muted px-1.5 text-[10.5px] font-medium md:inline">Ctrl K</kbd>
             </Button>
+            <Button disabled={compactPending} variant="outline" size="sm" onClick={() => void switchCompact(true)}>Compact</Button>
             <Button variant="ghost" size="icon" className="size-8" onClick={toggleTheme} aria-label={theme === "dark" ? "Light theme" : "Dark theme"} title="Light / dark (Ctrl+T)">
               {theme === "dark" ? <Sun /> : <Moon />}
             </Button>
@@ -360,20 +402,39 @@ function Shown({ page, children }: { page: string; children: React.ReactNode }) 
   return <>{children}</>
 }
 
-type UpdateInfo = { packaged: boolean; available: boolean; count?: number; changes?: string[]; new_version?: string; rebuild?: boolean; why?: string }
+type UpdateInfo = { packaged: boolean; available: boolean; count?: number; changes?: string[]; new_version?: string; rebuild?: boolean; why?: string; channel?: string; check_state?: string; remote_available?: boolean; version?: string; download_size?: number; auto_apply?: boolean }
 
-/** Update from the folder this copy was built from (royale.updater): checked on start and every 10 minutes. */
+/** Check private GitHub preview metadata on startup and every minute. Local developer mode is separate. */
 function UpdateButton() {
   const { app } = useApp()
   const [info, setInfo] = useState<UpdateInfo | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     if (!app) return
-    const check = () => call<UpdateInfo>("update_status").then(setInfo).catch(() => {})
+    const check = () => call<UpdateInfo>("update_status").then(setInfo).catch(() => setInfo(null))
     const first = window.setTimeout(check, 2500)
-    const id = window.setInterval(check, 600_000)
+    const id = window.setInterval(check, 60_000)
     return () => { window.clearTimeout(first); window.clearInterval(id) }
   }, [app])
+  if (app && info?.channel === "github-preview") {
+    const label = info.remote_available ? "New release" : info.check_state === "current" ? "Up to date" : "Check updates"
+    const open = () => {
+      if (info.auto_apply && info.remote_available && info.new_version) {
+        if (!window.confirm("Install " + info.new_version + "? Crownlab will close, verify the update and restart.")) return
+        setBusy(true)
+        call<{ ok?: boolean; error?: string }>("update_apply", info.new_version).then(r => {
+          if (!r?.ok) { toast.error(r?.error ?? "Update request failed."); setBusy(false) }
+          else toast.message("Update requested. Crownlab will close and restart.")
+        }).catch(e => { toast.error(String(e)); setBusy(false) })
+        return
+      }
+      if (info.why) toast.message(info.why)
+      call<{ ok?: boolean; error?: string }>("open_update_releases").then(r => {
+        if (!r?.ok) toast.error(r?.error ?? "Could not open GitHub Releases.")
+      }).catch(e => toast.error(String(e)))
+    }
+    return <button type="button" className="crown-update" disabled={busy} onClick={open} title={info.why}><Download className="size-3.5" />{busy ? "Updating…" : label}</button>
+  }
   if (!info?.packaged || !(info.available || info.rebuild)) return <span>Screen-only AI</span>
   const apply = () => {
     if (!info.available) { toast.warning(info.why ?? "This update needs a full rebuild."); return }

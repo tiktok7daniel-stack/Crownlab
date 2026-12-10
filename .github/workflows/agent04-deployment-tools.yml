@@ -1,0 +1,53 @@
+name: Agent 04 Windows deployment tools
+on:
+  push:
+    branches: [codex/deployment-readiness]
+    paths:
+      - 'source/scripts/deployment/**'
+      - '.github/workflows/agent04-deployment-tools.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deployment-tools:
+    if: github.ref == 'refs/heads/codex/deployment-readiness'
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - name: Fetch exact commit, deployment scripts only
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_LFS_SKIP_SMUDGE: '1'
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          git init .
+          git remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
+          git sparse-checkout init --cone
+          git sparse-checkout set source/scripts/deployment
+          $auth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:GH_TOKEN"))
+          Write-Host "::add-mask::$auth"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 --filter=blob:none origin $env:GITHUB_SHA
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" checkout --detach FETCH_HEAD
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Unexpected commit' }
+      - name: Windows PowerShell 5.1 regression suite
+        shell: powershell
+        run: |
+          & ./source/scripts/deployment/test-deployment-tools.ps1
+      - name: PowerShell 7 regression suite
+        if: always()
+        shell: pwsh
+        run: |
+          & ./source/scripts/deployment/test-deployment-tools.ps1
+
+      - name: Phase III Windows PowerShell 5.1 fixture suite
+        shell: powershell
+        run: |
+          & ./source/scripts/deployment/test-phase3.ps1
+      - name: Phase III PowerShell 7 fixture suite
+        if: always()
+        shell: pwsh
+        run: |
+          & ./source/scripts/deployment/test-phase3.ps1

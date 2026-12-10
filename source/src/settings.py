@@ -214,6 +214,7 @@ def default_app_settings():
         "royale_show_confidence": False, "royale_show_metrics": True,
         "royale_wifi_serial": "",
         "mumu_path": _cfg("MUMU_BIN_PATH", ""),
+        "mumu_setup_devices": {},  # explicit per-account manager, index and name
         "start_with_windows": False,
         "telegram_bot_token": _cfg("TELEGRAM_BOT_TOKEN", ""),
         "groq_api_key": _cfg("GROQ_API_KEY", ""),
@@ -261,19 +262,36 @@ def default_app_settings():
 def _merge(base, override):
     """Recursively overlay saved values on top of defaults (new keys keep their default)."""
     out = copy.deepcopy(base)
-    for k, v in (override or {}).items():
+    if not isinstance(override, dict):
+        return out
+    for k, v in override.items():
+        if k in out and isinstance(out[k], dict) and not isinstance(v, dict):
+            continue
         if k in out and isinstance(out[k], dict) and isinstance(v, dict) and out[k]:
             out[k] = _merge(out[k], v)
         elif k in out:
             out[k] = v
     return out
 
-def _read(path):
+def _read(path, *, strict=False):
     try:
-        with open(path, "r", encoding="utf-8") as f: return json.load(f)
-    except (OSError, ValueError): return {}
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if not isinstance(data, dict):
+            raise ValueError("Expected settings object")
+        return data
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError, RecursionError):
+        if strict:
+            raise ValueError("Existing settings are invalid or unreadable; preserve the file for recovery.") from None
+        import warnings
+        warnings.warn("Invalid or unreadable settings; using defaults. Original file preserved.", RuntimeWarning)
+        return {}
 
 def _write(path, data):
+    # Never overwrite an unreadable or malformed existing file with defaults.
+    _read(path, strict=True)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
     with open(tmp, "w", encoding="utf-8") as f: json.dump(data, f, indent=2, ensure_ascii=False)

@@ -29,7 +29,7 @@ export class BridgeError extends Error {
 let qt: QtBridge | null = null
 let root = ""
 let officialRoot = ""
-const waiting = new Map<string, { ok: (v: unknown) => void; bad: (e: Error) => void }>()
+const waiting = new Map<string, { ok: (v: unknown) => void; bad: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>()
 const listeners = new Set<(state: AppState) => void>()
 const windowListeners = new Set<(w: WindowState) => void>()
 let seq = 0
@@ -37,50 +37,113 @@ let ready: Promise<void> | null = null
 
 export const inApp = () => Boolean(window.qt?.webChannelTransport)
 
+// A timeout is not evidence that the underlying action stopped. Never retry mutations automatically.
+const CONNECT_TIMEOUT = 10_000
+const REQUEST_TIMEOUT = 30_000
+const LONG_REQUEST_TIMEOUT = 300_000
+const LONG_ACTIONS = new Set(["setup_auto_mumu", "setup_open_mumu", "setup_locate_mumu", "setup_apply_display", "setup_check", "scan_collection", "update_apply", "job_start"])
+const timeoutFor = (name: string) => LONG_ACTIONS.has(name) ? LONG_REQUEST_TIMEOUT : REQUEST_TIMEOUT
+
+function parseObject(value: unknown): Record<string, unknown> {
+  const decoded: unknown = typeof value === "string" ? JSON.parse(value) : value
+  if (!decoded || typeof decoded !== "object" || Array.isArray(decoded)) throw new BridgeError("Invalid bridge response.")
+  return decoded as Record<string, unknown>
+}
+function parseAnswer(value: unknown): Answer {
+  const a = parseObject(value)
+  if (typeof a.error === "string" && a.error.length > 0) return a as Answer
+  if (Object.hasOwn(a, "error") || !Object.hasOwn(a, "data")) throw new BridgeError("Invalid bridge response envelope.")
+  return a as Answer
+}
+function asError(e: unknown): Error {
+  return e instanceof Error ? e : new BridgeError(String(e))
+}
+function settle(rid: string, value: unknown, failure = false) {
+  const w = waiting.get(rid)
+  if (!w) return
+  waiting.delete(rid)
+  clearTimeout(w.timer)
+  if (failure) w.bad(asError(value))
+  else w.ok(value)
+}
+function receive(rid: string, json: string) {
+  if (!waiting.has(rid)) return // timed-out, duplicate or unsolicited reply
+  try {
+    const a = parseAnswer(json)
+    if (a.error) settle(rid, new BridgeError(a.error), true)
+    else settle(rid, a.data)
+  } catch { settle(rid, new BridgeError("Invalid bridge response."), true) }
+}
+function broadcast<T>(json: string, subscribers: Set<(value: T) => void>) {
+  let value: T
+  try { value = parseObject(json) as T } catch { return }
+  for (const fn of subscribers) {
+    try { fn(value) } catch (e) { console.error("Bridge subscriber failed", e) }
+  }
+}
+
 function connect(): Promise<void> {
+  if (!inApp()) return Promise.resolve()
   if (ready) return ready
-  ready = new Promise((resolve) => {
-    if (!inApp() || !window.QWebChannel) {
-      resolve()
-      return
+  const channel = new Promise<void>((resolve, reject) => {
+    let finished = false
+    const finish = (error?: Error) => {
+      if (finished) return
+      finished = true
+      clearTimeout(timer)
+      if (error) reject(error)
+      else resolve()
     }
-    new window.QWebChannel(window.qt!.webChannelTransport, (ch) => {
-      qt = ch.objects.cf
-      qt.answered.connect((rid, json) => {
-        const w = waiting.get(rid)
-        if (!w) return
-        waiting.delete(rid)
-        const a = JSON.parse(json) as Answer
-        if (a.error) w.bad(new BridgeError(a.error))
-        else w.ok(a.data)
+    const timer = setTimeout(() => finish(new BridgeError("Desktop connection timed out. Reopen or retry the connection.")), CONNECT_TIMEOUT)
+    try {
+      if (!window.QWebChannel) throw new BridgeError("Desktop bridge is not available.")
+      new window.QWebChannel(window.qt!.webChannelTransport, (ch) => {
+        if (finished) return
+        try {
+          const candidate = ch.objects.cf
+          candidate.answered.connect(receive)
+          candidate.pushed.connect(json => broadcast(json, listeners))
+          candidate.window?.connect(json => broadcast(json, windowListeners))
+          qt = candidate
+          finish()
+        } catch (e) { finish(asError(e)) }
       })
-      qt.pushed.connect((json) => {
-        const s = JSON.parse(json) as AppState
-        listeners.forEach((fn) => fn(s))
-      })
-      qt.window?.connect((json) => {
-        const w = JSON.parse(json) as WindowState
-        windowListeners.forEach((fn) => fn(w))
-      })
-      resolve()
-    })
+    } catch (e) { finish(asError(e)) }
   })
-  return ready
+  ready = channel
+  void channel.catch(() => { if (ready === channel) { ready = null; qt = null } })
+  return channel
 }
 
 export async function call<T = unknown>(name: string, ...args: unknown[]): Promise<T> {
   await connect()
+  const timeoutMessage = "Bridge request timed out: " + name + ". Check current status before retrying."
   if (qt) {
     const rid = `r${++seq}`
     return new Promise<T>((ok, bad) => {
-      waiting.set(rid, { ok: ok as (v: unknown) => void, bad })
-      qt!.request(rid, name, JSON.stringify(args))
+      const timer = setTimeout(() => settle(rid, new BridgeError(timeoutMessage), true), timeoutFor(name))
+      waiting.set(rid, { ok: ok as (v: unknown) => void, bad, timer })
+      try { qt!.request(rid, name, JSON.stringify(args)) }
+      catch (e) { settle(rid, e, true) }
     })
   }
-  const res = await fetch("/bridge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, args }) })
-  const a = (await res.json()) as Answer
-  if (a.error) throw new BridgeError(a.error === "needs the app" ? "Available in the app" : a.error, a.app === false)
-  return a.data as T
+  const controller = new AbortController()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    const deadline = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => { reject(new BridgeError(timeoutMessage)); controller.abort() }, timeoutFor(name))
+    })
+    const response = async () => {
+      const res = await fetch("/bridge", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, args }), signal: controller.signal })
+      if (!res.ok) throw new BridgeError("Bridge HTTP error " + res.status)
+      let a: Answer
+      try { a = parseAnswer(await res.json()) } catch { throw new BridgeError("Invalid bridge response.") }
+      if (a.error) throw new BridgeError(a.error === "needs the app" ? "Available in the app" : a.error, a.app === false)
+      return a.data as T
+    }
+    return await Promise.race([response(), deadline])
+  } finally { if (timer !== undefined) clearTimeout(timer) }
 }
 
 /** A picture path relative to the app folder -> a URL the page can load. */

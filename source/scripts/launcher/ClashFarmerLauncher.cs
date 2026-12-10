@@ -89,11 +89,45 @@ static class Launcher
             if (File.Exists(path) || Directory.Exists(path)) env[External[i, 0]] = path;
         }
 
+        string supervisor = Path.Combine(app, @"src\royale\update_supervisor.py");
+        if (File.Exists(supervisor))
+        {
+            // The supervisor owns the app lifetime and the exclusive update lock.
+            // Reuse the sanitized environment configured above.
+            string consolePython = Path.Combine(root, @"runtime\python\python.exe");
+            if (!File.Exists(consolePython)) return Fail("Crownlab supervisor Python is missing.");
+            info.FileName = consolePython;
+            info.RedirectStandardError = true;
+            info.RedirectStandardOutput = true;
+            info.Arguments = "-I \"" + supervisor + "\"" + (Array.IndexOf(args, "--qt") >= 0 ? " --qt" : "");
+            try
+            {
+                using (var process = new Process())
+                {
+                    process.StartInfo = info;
+                    string diagnostics = Path.Combine(root, "crownlab-supervisor-console.log");
+                    DataReceivedEventHandler write = (sender, line) => {
+                        if (line.Data == null) return;
+                        try { lock (log) { File.AppendAllText(diagnostics, line.Data + Environment.NewLine); } } catch (IOException) { }
+                    };
+                    process.ErrorDataReceived += write;
+                    process.OutputDataReceived += write;
+                    if (!process.Start()) return Fail(Name + " supervisor could not start.");
+                    process.BeginErrorReadLine();
+                    process.BeginOutputReadLine();
+                    process.WaitForExit();
+                    if (process.ExitCode != 0) return Fail(Name + " supervisor stopped. See crownlab-update.log and crownlab-supervisor-console.log in the installation folder.");
+                    return 0;
+                }
+            }
+            catch (Exception ex) { return Fail(Name + " supervisor could not start. " + ex.Message); }
+        }
         try
         {
             using (var child = Process.Start(info))
             {
                 if (child == null) return Fail(Name + " could not start.");
+                var startup = Stopwatch.StartNew();
                 while (true)
                 {
                     string body = ReadStatus(status);
@@ -101,6 +135,11 @@ static class Launcher
                     if (Regex.IsMatch(body, "\"error\"\\s*:") || child.HasExited)
                         return Fail(Name + " could not start. See " + log);
                     if (!env.ContainsKey("CF_STARTUP_STATUS")) return 0;
+                    if (startup.Elapsed > TimeSpan.FromMinutes(3))
+                    {
+                        try { File.AppendAllText(log, "\r\nStartup readiness not reported within 3 minutes. Child was left running.\r\n"); } catch (Exception) { }
+                        return Fail(Name + " has not reported readiness. The app process was left running; see " + log);
+                    }
                     Thread.Sleep(100);
                 }
             }

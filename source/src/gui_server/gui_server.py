@@ -1149,13 +1149,9 @@ def api_update_check():
 
 @app.route("/api/update/apply", methods=["POST"])
 def api_update_apply():
-    if (Path(__file__).resolve().parents[2] / ".git").is_file():
-        return jsonify({"ok": False, "error": "Updates are disabled in Git worktrees."})
-    try:
-        import updater
-        return jsonify({"ok": True, **updater.apply()})
-    except Exception as e:
-        return jsonify({"ok": False, "error": str(e)})
+    # The legacy source-archive updater is not an authenticated transaction.
+    # This route must never dispatch it, including source-based Windows installs.
+    return jsonify({"ok": False, "error": "Legacy updates are disabled. Use Crownlab's signed release update flow."})
 
 # ---------------------------------------------------------------- endpoints used by the bot processes
 

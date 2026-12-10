@@ -1,14 +1,16 @@
 name: Crownlab incremental UI verification
 on:
   push:
-    branches: [main]
+    branches: [main, codex/windows-install-appearance-fix]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   preview:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
+    permissions:
+      contents: write
     steps:
       # Only UI files are needed. Do not initialize or enumerate legacy submodules.
       - name: Fetch UI source without legacy submodules
@@ -29,7 +31,7 @@ jobs:
             git remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
             git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 --filter=blob:none origin $env:GITHUB_SHA
             git sparse-checkout init --no-cone
-            git sparse-checkout set --no-cone '/source/web/' '/source/assets/royale/card_intel.json' '/source/assets/royale/card_forms.json' '/source/assets/royale/display/manifest.json' '/source/scripts/incremental_ui.py' '/source/scripts/test_incremental_ui.py'
+            git sparse-checkout set --no-cone '/source/web/' '/source/assets/royale/card_intel.json' '/source/assets/royale/card_forms.json' '/source/assets/royale/display/manifest.json' '/source/scripts/incremental_ui.py' '/source/scripts/test_incremental_ui.py' '/source/scripts/installer/' '/source/src/qt_ui/assets/' '/source/scripts/launcher/'
             git -c submodule.recurse=false checkout --detach FETCH_HEAD
             if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Unexpected checkout commit' }
           } finally {
@@ -73,3 +75,119 @@ jobs:
           python source/scripts/incremental_ui.py baseline/source/web/dist source/web/dist crownlab-ui-delta.zip
           Get-FileHash crownlab-ui-delta.zip -Algorithm SHA256
           Write-Output 'Unsigned review delta only; not published or installed.'
+      - name: Compile and verify installer shortcuts with synthetic payload
+        shell: pwsh
+        run: ./source/scripts/installer/smoke.ps1
+      - name: Compile branded Windows launcher
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+          $launcher = (Resolve-Path 'source/scripts/launcher/ClashFarmerLauncher.cs').Path
+          $icon = (Resolve-Path 'source/src/qt_ui/assets/crownlab.ico').Path
+          $output = Join-Path $PWD 'Crownlab-branded-test.exe'
+          & $csc /nologo /target:winexe /platform:anycpu /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/win32icon:$icon" "/out:$output" $launcher
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $output -PathType Leaf)) { throw 'Launcher compilation failed' }
+          $pe = [IO.File]::ReadAllBytes($output)
+          if ($pe.Length -lt 2 -or $pe[0] -ne 77 -or $pe[1] -ne 90) { throw 'Launcher is not a Windows PE' }
+          Write-Host 'PASS: branded Windows launcher compiled.'
+      - name: Download previously published private installer
+        if: github.ref == 'refs/heads/codex/windows-install-appearance-fix' && github.repository == 'tiktok7daniel-stack/Crownlab'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $repo = gh api "repos/$env:GITHUB_REPOSITORY" | ConvertFrom-Json
+          if ($repo.private -ne $true) { throw 'Private repository required' }
+          gh release download v8.0.0-dev.1 --repo $env:GITHUB_REPOSITORY --pattern 'Crownlab-Setup.exe' --dir previous-release
+          $file = Get-Item 'previous-release/Crownlab-Setup.exe'
+          if ($file.Length -ne 556141271 -or (Get-FileHash $file.FullName -Algorithm SHA256).Hash -ine 'e4e072bba592793d409d3c6fd4df12692de4dfce420473e4250d40bfd26a092d') { throw 'Baseline installer size or hash mismatch' }
+      - name: Repackage verified baseline with new UI and branded launcher
+        if: github.ref == 'refs/heads/codex/windows-install-appearance-fix' && github.repository == 'tiktok7daniel-stack/Crownlab'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $stage = Join-Path $env:RUNNER_TEMP 'crownlab-preview-stage'
+          $target = Join-Path $env:RUNNER_TEMP 'crownlab-preview-install'
+          $output = Join-Path $PWD 'release-output'
+          foreach ($dir in @($stage, $target, $output)) {
+            if (Test-Path -LiteralPath $dir) { throw "Nonempty or pre-existing build directory: $dir" }
+          }
+          $old = (Resolve-Path 'previous-release/Crownlab-Setup.exe').Path
+          $params = @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-','/NOICONS',('/DIR="' + $stage + '"'),('/LOG="' + (Join-Path $env:RUNNER_TEMP 'crownlab-baseline-install.log') + '"'))
+          $proc = Start-Process -FilePath $old -ArgumentList $params -PassThru -Wait
+          if ($proc.ExitCode -ne 0) { throw "Baseline installation failed: $($proc.ExitCode)" }
+          foreach ($file in @('PACKAGE.json','app/src/main.py','app/web/dist/index.html','runtime/python/pythonw.exe','runtime/python/python.exe','Crownlab.exe','LICENSES')) {
+            if (!(Test-Path -LiteralPath (Join-Path $stage $file))) { throw "Missing baseline file: $file" }
+          }
+          Remove-Item -LiteralPath (Join-Path $stage 'app/web/dist') -Recurse -Force
+          New-Item -ItemType Directory -Force (Join-Path $stage 'app/web/dist') | Out-Null
+          Copy-Item 'source/web/dist/*' (Join-Path $stage 'app/web/dist') -Recurse -Force
+          Copy-Item 'Crownlab-branded-test.exe' (Join-Path $stage 'Crownlab.exe') -Force
+          $meta = Get-Content (Join-Path $stage 'PACKAGE.json') -Raw | ConvertFrom-Json
+          $meta | Add-Member -NotePropertyName 'preview_base_release' -NotePropertyValue 'v8.0.0-dev.1' -Force
+          $meta | Add-Member -NotePropertyName 'preview_ui_commit' -NotePropertyValue $env:GITHUB_SHA -Force
+          $meta | Add-Member -NotePropertyName 'preview_release' -NotePropertyValue 'v8.0.0-dev.2' -Force
+          $meta | Add-Member -NotePropertyName 'source' -NotePropertyValue $null -Force
+          $meta | ConvertTo-Json -Depth 20 | Set-Content (Join-Path $stage 'PACKAGE.json') -Encoding utf8NoBOM
+          $compiler = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+          if ($compiler) { $iscc = $compiler.Source }
+          else {
+            $iscc = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+            if (!(Test-Path -LiteralPath $iscc)) { $iscc = Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe' }
+          }
+          if (!(Test-Path -LiteralPath $iscc)) { throw 'Inno Setup unavailable' }
+          $iss = (Resolve-Path 'source/scripts/installer/Crownlab.iss').Path
+          New-Item -ItemType Directory -Path $output | Out-Null
+          & $iscc "/DStageDir=$stage" "/DOutputDir=$output" '/DPackageVersion=8.0.0-dev.2' $iss
+          $setup = Join-Path $output 'Crownlab-Setup.exe'
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Installer compile failed' }
+          if ((Get-Item $setup).Length -ge 2GB) { throw 'Installer exceeds GitHub release asset limit' }
+          $params = @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',('/DIR="' + $target + '"'),('/LOG="' + (Join-Path $env:RUNNER_TEMP 'crownlab-preview-install.log') + '"'))
+          $proc = Start-Process -FilePath $setup -ArgumentList $params -PassThru -Wait
+          if ($proc.ExitCode -ne 0) { throw "New installer failed: $($proc.ExitCode)" }
+          foreach ($file in @('Crownlab.exe','PACKAGE.json','app/src/main.py','app/web/dist/index.html','runtime/python/pythonw.exe')) {
+            $a = (Get-FileHash -LiteralPath (Join-Path $stage $file) -Algorithm SHA256).Hash
+            $b = (Get-FileHash -LiteralPath (Join-Path $target $file) -Algorithm SHA256).Hash
+            if ($a -ne $b) { throw "Installed file mismatch: $file" }
+          }
+          $shell = New-Object -ComObject WScript.Shell
+          $exe = Join-Path $target 'Crownlab.exe'
+          foreach ($folder in @('DesktopDirectory','Programs')) {
+            $link = Join-Path ([Environment]::GetFolderPath($folder)) 'Crownlab.lnk'
+            if (!(Test-Path -LiteralPath $link -PathType Leaf)) { throw "Shortcut missing: $link" }
+            $shortcut = $shell.CreateShortcut($link)
+            if ($shortcut.TargetPath -ine $exe -or $shortcut.WorkingDirectory -ine $target -or $shortcut.IconLocation -ine "$exe,0") { throw "Incorrect shortcut: $link" }
+          }
+          # Import check only; never start the game, emulator, or automation.
+          & (Join-Path $target 'runtime/python/python.exe') -I -c "import PySide6, numpy, onnxruntime, cv2; from PySide6 import QtWebEngineWidgets; print('Bundled runtime imports passed')"
+          if ($LASTEXITCODE -ne 0) { throw 'Bundled runtime check failed' }
+          $sum = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$sum  Crownlab-Setup.exe" | Set-Content (Join-Path $output 'Crownlab-Setup.exe.sha256') -Encoding ascii
+          Write-Host 'PASS: full preview installer, installed files, desktop and Start Menu shortcuts, runtime imports.'
+      - name: Publish new private preview installer
+        if: github.ref == 'refs/heads/codex/windows-install-appearance-fix' && github.repository == 'tiktok7daniel-stack/Crownlab'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $repo = gh api "repos/$env:GITHUB_REPOSITORY" | ConvertFrom-Json
+          if ($repo.private -ne $true) { throw 'Private repository required' }
+          $setup = (Resolve-Path 'release-output/Crownlab-Setup.exe').Path
+          $hash = (Resolve-Path 'release-output/Crownlab-Setup.exe.sha256').Path
+          $notes = "Private preview; verified previous installer runtime plus UI and launcher from $env:GITHUB_SHA. Installer and shortcuts tested on Windows CI; runtime imports tested. Not a signed stable release. Does not verify desktop startup on your PC, model availability, live integration or automatic updates. Install into an empty folder; existing installations are preserved."
+          gh release create v8.0.0-dev.2 "$setup" "$hash" --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title 'Crownlab v8.0.0-dev.2 — Windows preview' --notes $notes
+          $release = gh release view v8.0.0-dev.2 --repo $env:GITHUB_REPOSITORY --json assets,isDraft,isPrerelease | ConvertFrom-Json
+          if (!$release.isDraft -or !$release.isPrerelease) { throw 'Unexpected release state' }
+          foreach ($file in @($setup,$hash)) {
+            $name = [IO.Path]::GetFileName($file)
+            $assets = @($release.assets | Where-Object { $_.name -ceq $name })
+            if ($assets.Count -ne 1 -or $assets[0].size -ne (Get-Item $file).Length) { throw "Asset verification failed: $name" }
+          }
+          gh release edit v8.0.0-dev.2 --repo $env:GITHUB_REPOSITORY --draft=false --prerelease --latest=false

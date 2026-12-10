@@ -207,7 +207,9 @@ class MainWindow(QMainWindow):
 
     def restart_app(self):
         """Close and reopen the whole program (used after an update)."""
-        if self.store.dirty: self.store.save_blocking()
+        if self.store.dirty and not self.store.save_blocking():
+            self.toast.show_msg(tr("up_restart_fail"), "bad")
+            return
 
         def done(r):
             if isinstance(r, dict) and r.get("ok"):
@@ -611,6 +613,9 @@ class MainWindow(QMainWindow):
         round_corners_windows(self)
 
     def closeEvent(self, e):
+        if self.store.dirty and not self.store.save_blocking():
+            e.ignore()
+            return
         self._phone_launch_pending = None
         royale_ai = self.screens.get("royale_ai")
         if royale_ai is not None:
@@ -619,7 +624,6 @@ class MainWindow(QMainWindow):
         for key in ("royale_firstlight", "royale_crforge"):
             if key in self.screens:
                 self.screens[key].shutdown()
-        if self.store.dirty: self.store.save_blocking()
         try:
             self.snap_orb.unregister_hotkey()
             self.snap_orb.close()
