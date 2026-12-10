@@ -27,6 +27,7 @@ import time
 from pathlib import Path
 
 from package_config import write_distribution_config
+from package_archive import archive_application
 
 ROOT = Path(__file__).resolve().parents[1]
 STABLE = Path.home() / "OneDrive" / "Desktop" / "src"            # the installed version: never written
@@ -137,7 +138,7 @@ def main(argv=None):
     # 1. the app at HEAD
     with tempfile.TemporaryDirectory() as tmp:
         tar = Path(tmp) / "app.tar"
-        run("git", "archive", "--format=tar", "-o", str(tar), "HEAD", cwd=ROOT)
+        archive_application(ROOT, tar)
         with tarfile.open(tar) as t:
             t.extractall(dest / "app", filter="data")
     if not (dest / "app" / "web" / "dist" / "index.html").is_file():
