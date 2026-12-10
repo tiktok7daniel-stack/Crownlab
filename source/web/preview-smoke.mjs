@@ -42,6 +42,18 @@ try {
   await sample.waitFor({ timeout: 10000 });
   assert.match(await sample.innerText(), /\d+\.\d+ fps/);
   console.log('Offline frame callback sample:', await sample.innerText());
+  await page.getByRole('button', { name: 'Playing', exact: true }).click();
+  assert.equal(await page.getByRole('button', { name: 'Playing', exact: true }).getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#settings-playing').getByText('Unavailable', { exact: true }).count(), 3);
+  assert.equal(await page.locator('#settings-playing').getByRole('switch').count(), 0);
+  await page.getByRole('button', { name: 'General', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Deck layout' }).getByRole('radio', { name: '1 row', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Time format' }).getByRole('radio', { name: '7:30 PM', exact: true }).click();
+  assert.equal(await page.locator('html').getAttribute('data-deck-layout'), '1');
+  await page.reload();
+  await page.getByRole('radiogroup', { name: 'Deck layout' }).waitFor();
+  assert.equal(await page.getByRole('radio', { name: '1 row', exact: true }).getAttribute('aria-checked'), 'true');
+  assert.equal(await page.getByRole('radio', { name: '7:30 PM', exact: true }).getAttribute('aria-checked'), 'true');
   // Report actual browser navigation timings; these are not Windows desktop launch timings.
   const navigationSamples = [];
   for (let i = 0; i < 3; i++) {
