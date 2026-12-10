@@ -216,6 +216,8 @@ function Checks({ go }: PageProps) {
               <EmulatorChoices copies={answer?.devices ?? []} busy={busy} onSelected={() => void check()} />
             </div>}
             {current.key === "game" && <dl className="crown-setup-facts mt-5">
+              <dt>Package detection</dt><dd>{selected?.game_package_status === "installed" ? "Installed" : selected?.game_package_status === "missing" ? "Not installed" : "Not verified"}</dd>
+              <dt>Game process</dt><dd>{selected?.game_open ? "Running" : selected?.game_package_status === "installed" ? "Not detected" : "Not checked"}</dd>
               <dt>Installed version</dt><dd>{selected?.game_version ?? "Not detected"}</dd>
               <dt>Installed build code</dt><dd>{selected?.game_version_code ?? "Not detected"}</dd>
               <dt>Historical reference build</dt><dd>{REFERENCE_BUILD}</dd>
@@ -228,6 +230,7 @@ function Checks({ go }: PageProps) {
               <dt>Display</dt><dd>{selected?.size?.join(" × ") ?? "Not detected"}</dd><dt>Density</dt><dd>{selected?.dpi ?? "Not detected"}</dd><dt>Guest memory (MiB)</dt><dd>{selected?.ram_mb ?? "Not detected"}</dd>
             </dl>}
 
+            {current.key === "observer" && <dl className="crown-setup-facts mt-5"><dt>Memory reader files</dt><dd>{current.state === "idle" || current.state === "busy" ? "Not checked" : "See file inventory above"}</dd><dt>Live memory validation</dt><dd>Not verified by Setup</dd></dl>}
             {current.key === "observer" && !busy && preview && <figure className="mt-4 space-y-2">
               <img src={preview.url} alt="Clash Royale on the selected emulator" className="max-h-96 max-w-full rounded-lg border object-contain" />
               <figcaption className="text-sm text-muted-foreground">{preview.source} · {preview.size.join(" × ")} · {answer?.checked_at}</figcaption>
