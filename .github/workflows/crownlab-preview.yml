@@ -29,7 +29,7 @@ jobs:
             git remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
             git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 --filter=blob:none origin $env:GITHUB_SHA
             git sparse-checkout init --no-cone
-            git sparse-checkout set --no-cone '/source/web/' '/source/scripts/launcher/' '/source/src/qt_ui/assets/' '/source/assets/royale/card_intel.json' '/source/assets/royale/card_forms.json' '/source/assets/royale/display/manifest.json' '/source/scripts/audit_reference_payload.py' '/source/scripts/test_audit_reference_payload.py' '/source/scripts/package_config.py' '/source/scripts/test_package_config.py' '/source/src/royale/setup_check.py' '/source/tests/test_setup_check.py'
+            git sparse-checkout set --no-cone '/source/web/' '/source/scripts/launcher/' '/source/scripts/installer/' '/source/src/qt_ui/assets/' '/source/assets/royale/card_intel.json' '/source/assets/royale/card_forms.json' '/source/assets/royale/display/manifest.json' '/source/scripts/audit_reference_payload.py' '/source/scripts/test_audit_reference_payload.py' '/source/scripts/package_config.py' '/source/scripts/test_package_config.py' '/source/src/royale/setup_check.py' '/source/tests/test_setup_check.py'
             git -c submodule.recurse=false checkout --detach FETCH_HEAD
             if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Unexpected checkout commit' }
           } finally {
@@ -88,6 +88,9 @@ jobs:
           Python backend changes are not included in this UI-only package.
           '@ | Set-Content "$dir\README.txt"
           Get-FileHash "$dir\Crownlab.exe" -Algorithm SHA256 | Format-List | Out-File "$dir\SHA256.txt"
+      - name: Compile and smoke-test Windows installer with synthetic payload
+        shell: pwsh
+        run: ./source/scripts/installer/smoke.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: Crownlab-Windows-UI-preview-update
