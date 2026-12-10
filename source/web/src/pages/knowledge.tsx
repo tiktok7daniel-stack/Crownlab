@@ -31,7 +31,8 @@ export default function Knowledge() {
               </button>
             ))}
           </div>
-          <DataTable data={rows} columns={cols} />
+          <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground" aria-live="polite"><span>{rows.length} evidence items{only ? ` · ${only}` : ""}</span>{only && <button type="button" className="underline" onClick={() => setOnly(null)}>Clear filter</button>}</div>
+          <DataTable data={rows} columns={cols} empty="No evidence matches the selected filter." />
         </>
       )}
     </div>
