@@ -10,7 +10,7 @@ import subprocess
 
 SCOPES = {
  "core": ["source/src/royale","source/src/qt_ui/web/bridge.py","source/src/qt_ui/store.py",
-          "source/src/settings.py","source/src/startup_status.py","source/src/updater.py","source/src/version.py",
+          "source/src/settings.py","source/src/gui_server/gui_server.py","source/src/startup_status.py","source/src/updater.py","source/src/version.py",
           "source/scripts/build_source_candidate.py","source/scripts/test_build_source_candidate.py",
           "source/tests/test_update_transaction.py","source/tests/test_startup_status.py",
           "source/tests/test_signed_setup_download.py","source/tests/test_release_trust.py","source/tests/test_update_supervisor.py",
