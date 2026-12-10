@@ -23,7 +23,7 @@ MIN_ANDROID = 7
 def _out(cmd, timeout=10, binary=False):
     try:
         r = subprocess.run(cmd, capture_output=True, timeout=timeout, creationflags=NO_WINDOW, text=not binary)
-        return r.stdout
+        return r.stdout if r.returncode == 0 else (b"" if binary else "")
     except (OSError, subprocess.SubprocessError):
         return b"" if binary else ""
 
@@ -69,7 +69,7 @@ def probe(adb, addr, *, preview=False):
     ram = re.search(r"^MemTotal:\s+(\d+)\s+kB", shell("cat /proc/meminfo"), re.M)
     row["ram_mb"] = round(int(ram.group(1)) / 1024) if ram else None
     row["abi"] = shell("getprop ro.product.cpu.abi").strip() or None
-    row["royale"] = GAME in shell(f"pm list packages {GAME}")
+    row["royale"] = f"package:{GAME}" in {line.strip() for line in shell(f"pm list packages {GAME}").splitlines()}
     if row["royale"]:
         text = shell(f"dumpsys package {GAME}", 12)
         name = re.search(r"versionName=(\S+)", text)
@@ -128,7 +128,8 @@ def run(account="", *, preview=False):
         row["ok"] = bool(row["adb"] == "device" and row.get("royale") and display_ok(*(row.get("size") or (0, 0))))
 
     names = ", ".join(f"{i['name']} ({i['copies']} {'copy' if i['copies'] == 1 else 'copies'})" for i in installed)
-    steps = [_step("emulator", "Emulator", "pass" if installed else "todo",
+    found = any(not item.get("error") for item in installed)
+    steps = [_step("emulator", "Emulator", "pass" if found else "fail" if installed else "todo",
                    f"Found: {names}." if installed else "No LDPlayer, MuMu Player or BlueStacks found on this PC.",
                    "Crownlab plays through LDPlayer, MuMu Player or BlueStacks. Install one, make a copy for Clash "
                    "Royale, then check again.")]
@@ -172,7 +173,9 @@ def run(account="", *, preview=False):
             steps.append(_step("game", "Clash Royale", "pass" if live.get("game_open") and live.get("game_version") and live.get("game_version_code") else "todo",
                                f"Installed{', version ' + live['game_version'] if live.get('game_version') else ''}"
                                f"{' and open' if live.get('game_open') else ', not open'}.",
-                               "Open the game in the emulator and wait for the main screen.",
+                               ("Open the game in the emulator and wait for the main screen." if not live.get("game_open") else
+                                "Package version could not be read; check again." if not live.get("game_version") or not live.get("game_version_code") else
+                                "Package metadata read. Runtime compatibility is not established by this check."),
                                version=live.get("game_version"), version_code=live.get("game_version_code")))
 
     # Observer helpers: screenshot capture (device-bound) + memory modules (host-side)
