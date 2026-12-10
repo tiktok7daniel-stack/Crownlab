@@ -554,3 +554,9 @@ html.crown-carrying, html.crown-carrying * { cursor: grabbing !important; user-s
 .crown-update:hover:not(:disabled) { background: color-mix(in srgb, #6d5ce8 20%, transparent); }
 .crown-update:disabled { opacity: .7; }
 .dark .crown-update { color: #b4a9ff; background: color-mix(in srgb, #8b7dff 16%, transparent); }
+
+/* Explicit deck preferences override the responsive default without changing card art or theme. */
+html[data-deck-layout="1"] .crown-deck-grid,
+html[data-deck-layout="1"] .crown-deck-strip { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+html[data-deck-layout="2"] .crown-deck-grid,
+html[data-deck-layout="2"] .crown-deck-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: .75rem; }
