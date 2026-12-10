@@ -61,7 +61,7 @@ def signed_metadata(raw, sig, trusted_pem, installed, target):
             raise ValueError("Invalid digest")
     return m
 
-def sign_bundle(old_dir, new_dir, archive, installed, target, private_key, output):
+def sign_bundle(old_dir, new_dir, archive, installed, target, private_key, output, password=None):
     """Sign only a delta already verified against independently reviewed trees."""
     from incremental_ui import verify
     if version_tuple(target) <= version_tuple(installed):
@@ -71,7 +71,7 @@ def sign_bundle(old_dir, new_dir, archive, installed, target, private_key, outpu
     m = {"schema":1,"repository":REPO,"scope":"app/web/dist","base_version":installed,"target_version":target,
          "archive_size":len(blob),"archive_sha256":digest(blob),"base_sha256":verified["base_sha256"],
          "target_sha256":verified["target_sha256"]}
-    k = serialization.load_pem_private_key(private_key, password=None)
+    k = serialization.load_pem_private_key(private_key, password=password)
     if not isinstance(k, Ed25519PrivateKey):
         raise ValueError("Expected an Ed25519 private key")
     output = Path(output)

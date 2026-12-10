@@ -32,6 +32,18 @@ class SignedDelta(unittest.TestCase):
         self.target="v8.1.0"
         sign_bundle(self.old,self.new,archive,self.base,self.target,priv,self.bundle)
 
+    def test_encrypted_owner_key(self):
+        key=Ed25519PrivateKey.generate()
+        password=b"disposable-ci-test-only"
+        priv=key.private_bytes(s.Encoding.PEM,s.PrivateFormat.PKCS8,s.BestAvailableEncryption(password))
+        pub=key.public_key().public_bytes(s.Encoding.PEM,s.PublicFormat.SubjectPublicKeyInfo)
+        out=self.root/"encrypted"
+        sign_bundle(self.old,self.new,self.root/"delta.zip",self.base,self.target,priv,out,password=password)
+        verify_bundle(out,pub,self.base,self.target)
+        with self.assertRaises((ValueError,TypeError)):
+            sign_bundle(self.old,self.new,self.root/"delta.zip",self.base,self.target,priv,self.root/"wrong",password=b"wrong")
+        self.assertFalse((self.root/"wrong").exists())
+
     def test_signed_stage(self):
         dest=self.root/"stage"
         stage_bundle(self.old,self.bundle,self.pub,self.base,self.target,dest)
