@@ -1,10 +1,10 @@
-name: Crownlab Windows UI preview
+name: Crownlab Windows UI preview release delivery
 on:
   push:
-    branches: [codex/windows-ui-preview, codex/royalemind-ui-parity]
+    branches: [codex/release-delivery-review]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   preview:
     runs-on: windows-latest
@@ -97,9 +97,32 @@ jobs:
       - name: Compile and smoke-test Windows installer with synthetic payload
         shell: pwsh
         run: ./source/scripts/installer/smoke.ps1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Crownlab-Windows-UI-preview-update
-          path: preview-update/
-          if-no-files-found: error
-          retention-days: 7
+      - name: Publish reviewed UI-only preview via private GitHub Releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($env:GITHUB_REPOSITORY -cne 'tiktok7daniel-stack/Crownlab') { throw 'Unexpected repository' }
+          if ($env:GITHUB_REF -cne 'refs/heads/codex/release-delivery-review') { throw 'Unexpected branch' }
+          $repo = gh api "repos/$env:GITHUB_REPOSITORY" | ConvertFrom-Json
+          if ($repo.private -ne $true) { throw 'Preview publication requires a private repository' }
+          $dir = Join-Path $PWD 'preview-update'
+          if (!(Test-Path "$dir\Crownlab.exe") -or !(Test-Path "$dir\app\web\dist\index.html")) { throw 'Incomplete UI preview' }
+          $zip = Join-Path $PWD 'Crownlab-UI-preview-update.zip'
+          Compress-Archive -Path "$dir\*" -DestinationPath $zip -CompressionLevel Optimal
+          if ((Get-Item $zip).Length -ge 2GB) { throw 'Release asset exceeds GitHub size limit' }
+          $sum = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$sum  Crownlab-UI-preview-update.zip" | Set-Content -Encoding ascii "$zip.sha256"
+          $tag = "ui-preview-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          $notes = "UI-only preview from $env:GITHUB_SHA. Requires a separate copy of a compatible existing Crownlab installation. Not a complete installer or an automatic update. Offline UI tests and synthetic installer test passed; desktop runtime and live integration are not verified. Do not use this as a stable release."
+          gh release create $tag "$zip" "$zip.sha256" --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title "Crownlab UI preview $env:GITHUB_RUN_ID" --notes $notes
+          $release = gh release view $tag --repo $env:GITHUB_REPOSITORY --json assets,isDraft,isPrerelease | ConvertFrom-Json
+          if (!$release.isDraft -or !$release.isPrerelease) { throw 'Unexpected release state' }
+          foreach ($file in @($zip, "$zip.sha256")) {
+            $name = [IO.Path]::GetFileName($file)
+            $assets = @($release.assets | Where-Object { $_.name -ceq $name })
+            if ($assets.Count -ne 1 -or $assets[0].size -ne (Get-Item $file).Length) { throw "Release asset verification failed: $name" }
+          }
+          gh release edit $tag --repo $env:GITHUB_REPOSITORY --draft=false --prerelease --latest=false
