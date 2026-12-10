@@ -36,6 +36,11 @@ try {
   await notice.waitFor();
   assert.equal(await notice.getAttribute('aria-checked'), changedNotice);
   assert.equal(await page.locator('html').getAttribute('data-motion'), 'reduced');
+  await page.getByRole('button', { name: 'Measure UI frames', exact: true }).click();
+  const sample = page.getByTestId('frame-sample');
+  await sample.waitFor({ timeout: 10000 });
+  assert.match(await sample.innerText(), /\d+\.\d+ fps/);
+  console.log('Offline frame callback sample:', await sample.innerText());
   // Report actual browser navigation timings; these are not Windows desktop launch timings.
   const navigationSamples = [];
   for (let i = 0; i < 3; i++) {
