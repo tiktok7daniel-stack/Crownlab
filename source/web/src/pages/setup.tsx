@@ -20,9 +20,9 @@ import type { PageProps } from "@/lib/nav"
 const Settings = lazy(() => import("@/pages/settings"))
 const Device = lazy(() => import("@/pages/device"))
 
-type MuMuCopy = EmulatorCopy & { boot_ready?: boolean; root_status?: string; connection?: string; device_id?: string | null; chosen?: boolean }
+type MuMuCopy = EmulatorCopy & { boot_ready?: boolean; root_status?: string; root_shell?: boolean | null; connection?: string; device_id?: string | null; chosen?: boolean; manager_running?: boolean | null; manager_android_started?: boolean | null }
 type State = "pass" | "todo" | "wait" | "fail" | "idle" | "busy"
-type Step = { key: string; title: string; state: State; summary: string; detail?: string; version?: string | null; version_code?: number | null }
+type Step = { key: string; title: string; state: State; summary: string; detail?: string; version?: string | null; version_code?: number | null; module_files_present?: number; module_files_expected?: number; helper_files_present?: number; observer_files_present?: boolean; screenshot_verified?: boolean; live_memory_verified?: boolean }
 type Answer = { steps: Step[]; devices: MuMuCopy[]; installed: { emulator: string; name: string; copies: number; error?: string }[]
   chosen: { emulator: string; index: number | string; name: string; title: string } | null; checked_at: string
   manager?: string | null; manager_version?: string | null; discovery_error?: string;
@@ -125,7 +125,8 @@ function Checks({ go }: PageProps) {
     setAction(name); setCheckError(""); setAutoMessage("")
     try {
       const result = await call<{ok?: boolean; error?: string; cancelled?: boolean; step?: string; message?: string}>(name, ...args)
-      if (result?.error || (result?.ok === false && !result?.cancelled)) throw new Error(result.error || "Setup action did not complete.")
+      if (result?.error || (result?.ok === false && !result?.cancelled && !result?.step)) throw new Error(result.error || "Setup action did not complete.")
+      if (["setup_apply_display", "setup_open_mumu", "setup_locate_mumu", "select_emulator"].includes(name) && !result?.cancelled && result?.ok !== true) throw new Error("Setup action was not confirmed.")
       if (!result?.cancelled) {
         refresh(); const fresh=await check()
         if (result?.step) {
@@ -250,7 +251,7 @@ function Checks({ go }: PageProps) {
             </div>}
             {current.key === "device" && <div className="mt-4 space-y-3">
               {(answer?.devices ?? []).map(d => <div key={d.index} className="crown-copy" data-chosen={d.chosen || undefined}>
-                <TabletSmartphone className="size-5 text-primary" /><div className="min-w-0 flex-1"><div className="font-medium">{d.title}</div><div className="text-xs text-muted-foreground">{d.android ? "Android "+d.android+" · " : ""}{d.connection || (d.running ? "Running" : "Stopped")}</div></div>
+                <TabletSmartphone className="size-5 text-primary" /><div className="min-w-0 flex-1"><div className="font-medium">{d.title}</div><div className="text-xs text-muted-foreground">Instance {d.index} · {d.android ? "Android "+d.android+" · " : ""}{d.connection || (d.manager_running === null ? "Unknown" : d.running ? "Running" : "Stopped")}{d.root_shell === true ? " · Root shell" : d.root_shell === false ? " · Non-root shell" : ""}</div></div>
                 {d.chosen ? <span className="crown-chip" data-tone="info">Dedicated</span> : <Button size="sm" variant="outline" disabled={locked || !state?.account} onClick={() => void perform("select_emulator","mumu",d.index)}>Choose</Button>}
               </div>)}
               {!answer?.devices.length && <p className="text-sm text-muted-foreground">No MuMu device found.</p>}
@@ -260,7 +261,7 @@ function Checks({ go }: PageProps) {
             </div>}
             {current.key === "game" && <dl className="crown-setup-facts mt-5">
               <dt>Package detection</dt><dd>{selected?.game_package_status === "installed" ? "Installed" : selected?.game_package_status === "missing" ? "Not installed" : "Not verified"}</dd>
-              <dt>Game process</dt><dd>{selected?.game_open ? "Running" : selected?.game_package_status === "installed" ? "Not detected" : "Not checked"}</dd>
+              <dt>Game process</dt><dd>{selected?.game_process_status === "running" ? "Running" : selected?.game_process_status === "not_detected" ? "Not detected" : selected?.game_process_status === "not_installed" ? "Not installed" : "Not verified"}</dd>
               <dt>Game foreground</dt><dd>{selected?.game_foreground === true ? "Verified" : selected?.game_foreground === false ? "Not in foreground" : "Not verified"}</dd>
               <dt>Installed version</dt><dd>{selected?.game_version ?? "Not detected"}</dd>
               <dt>Installed build code</dt><dd>{selected?.game_version_code ?? "Not detected"}</dd>
@@ -290,7 +291,7 @@ function Checks({ go }: PageProps) {
               {!validDisplay && <p role="status" className="text-sm text-destructive">Required: 1080 × 1920 at 270 DPI.</p>}
               <Button disabled={locked || !selected?.boot_ready || !validDisplay} onClick={() => { if (window.confirm("Apply display settings to the selected MuMu device?")) void perform("setup_apply_display",...display.map(Number)) }}>Apply display settings</Button>
             </div>}
-            {current.key === "observer" && <dl className="crown-setup-facts mt-5"><dt>Memory reader files</dt><dd>{current.state === "idle" || current.state === "busy" ? "Not checked" : "See file inventory above"}</dd><dt>Live memory validation</dt><dd>Not verified by Setup</dd></dl>}
+            {current.key === "observer" && <dl className="crown-setup-facts mt-5"><dt>Screen capture</dt><dd>{current.screenshot_verified === true ? "Verified dimensions" : current.screenshot_verified === false ? "Not verified" : "Not checked"}</dd><dt>Observer module files</dt><dd>{current.module_files_expected == null ? "Not checked" : `${current.module_files_present ?? 0}/${current.module_files_expected} present`}</dd><dt>Helper files</dt><dd>{current.helper_files_present ?? "Not checked"}</dd><dt>Live memory validation</dt><dd>Not verified by Setup — file presence only</dd></dl>}
             {current.key === "observer" && !busy && preview && <figure className="mt-4 space-y-2">
               <img src={preview.url} alt="Clash Royale on the selected emulator" className="max-h-96 max-w-full rounded-lg border object-contain" />
               <figcaption className="text-sm text-muted-foreground">{preview.source} · {preview.size.join(" × ")} · {answer?.checked_at}</figcaption>

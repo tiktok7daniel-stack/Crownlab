@@ -62,9 +62,12 @@ def game_focused(shell):
     return any(f" {GAME}/" in line for line in lines)
 
 
-def probe(adb, addr, *, preview=False):
-    """What one running copy answers: Android version, screen, game installed/version/open, a screenshot."""
-    shell = lambda cmd, t=8: _out([adb, "-s", addr, "shell", cmd], t)
+def probe(adb, addr, *, preview=False, verify_device=None):
+    """Read ordinary Android metadata and a screenshot from the chosen device."""
+    def shell(cmd, t=8):
+        if verify_device is not None:
+            verify_device()
+        return _out([adb, "-s", addr, "shell", cmd], t)
     row = {"android": shell("getprop ro.build.version.release").strip() or None}
     size_text = shell("wm size")
     size = (re.search(r"^\s*Override size:\s*(\d+)x(\d+)\s*$", size_text, re.M)
@@ -86,16 +89,23 @@ def probe(adb, addr, *, preview=False):
         row["game_version"] = name.group(1) if name else None
         code = re.search(r"\bversionCode=(\d+)", text)
         updated = re.search(r"lastUpdateTime=([0-9: -]+)", text)
-        row["game_version_code"] = int(code.group(1)) if code else None
+        row["game_version_code"] = int(code.group(1)) if code and int(code.group(1)) > 0 else None
         row["game_updated"] = updated.group(1).strip() if updated else None
-        row["game_open"] = bool(re.fullmatch(r"\d+(?:\s+\d+)*", shell(f"pidof {GAME}").strip()))
+        pids = shell(f"pidof {GAME}").strip()
+        row["game_open"] = bool(re.fullmatch(r"[1-9]\d*(?:\s+[1-9]\d*)*", pids))
+        row["game_process_status"] = "running" if row["game_open"] else "not_detected"
     else:
         row["game_version"], row["game_open"] = None, False
         row["game_version_code"], row["game_updated"] = None, None
+        row["game_process_status"] = "not_installed" if row["game_package_status"] == "missing" else "unknown"
     row["game_foreground"] = game_focused(shell) if row["game_open"] else None
     focused = preview and row["game_foreground"] is True
     started = time.perf_counter()
+    if verify_device is not None:
+        verify_device()
     image = _out([adb, "-s", addr, "exec-out", "screencap", "-p"], 15, binary=True)
+    if verify_device is not None:
+        verify_device()
     shot = png_size(image)
     row["screenshot"] = {"ok": bool(shot), "size": list(shot) if shot else None,
                          "ms": round((time.perf_counter() - started) * 1000)}
@@ -122,6 +132,9 @@ def run(account="", *, preview=False):
         manager,manager_version=inv["manager"],inv["version"]
         rows,chosen=inv["devices"],inv["selected"]
         installed=[{"emulator":"mumu","name":"MuMu Player","copies":len(rows)}]
+        for row in rows:
+            row["chosen"]=row is chosen
+            row["ok"]=False
         if chosen is not None:
             runtime=MuMuRuntime(manager)
             chosen.update(M.inspect(runtime,chosen))
@@ -129,16 +142,18 @@ def run(account="", *, preview=False):
                 adb,addr=M.endpoint(runtime,chosen)
                 if addr!=chosen.get("address"):
                     raise RuntimeError("Selected endpoint changed")
-                chosen.update(probe(adb,addr,preview=preview))
-                if M.endpoint(runtime,chosen)!=(adb,addr):
-                    raise RuntimeError("ADB endpoint changed during checks")
+                def verify_device():
+                    if M.endpoint(runtime,chosen)!=(adb,addr):
+                        raise RuntimeError("ADB endpoint changed during checks")
+                chosen.update(probe(adb,addr,preview=preview,verify_device=verify_device))
+                verify_device()
         for row in rows:
             row["chosen"]=row is chosen
             row["ok"]=bool(row.get("boot_ready") and row["adb"]=="device" and display_matches(*(row.get("size") or (0,0)), row.get("dpi")))
     except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as e:
         discovery_error=str(e)
         if chosen is not None:
-            chosen.update(adb=None,address=None,boot_ready=False,connection="Check failed",root_status="Not checked",android=None,size=None,dpi=None,ram_mb=None,abi=None,device_id=None,game_package_status="unknown",game_version=None,game_version_code=None,game_open=False,game_foreground=None,royale=False,screenshot=None,preview=None,ok=False)
+            chosen.update(adb=None,address=None,boot_ready=False,connection="Check failed",root_status="Not checked",root_shell=None,android=None,size=None,dpi=None,ram_mb=None,abi=None,device_id=None,game_package_status="unknown",game_version=None,game_version_code=None,game_updated=None,game_open=False,game_process_status="unknown",game_foreground=None,royale=False,screenshot=None,preview=None,ok=False)
         else:
             rows=[]
             installed=[]
@@ -232,10 +247,13 @@ def run(account="", *, preview=False):
             obs_sum += " Size mismatch."
         obs_detail = ("Screenshot capture and bundled module files are checked; a live memory attachment is not verified here. "
                       "The required display profile and screenshot dimensions must match. "
-                      "Memory modules run on this PC and are needed for memory observer mode.")
-    steps.append(_step("observer", "Observer helpers", obs_state, obs_sum, obs_detail,
+                      "File presence is not proof of a functioning memory reader.")
+    steps.append(_step("observer", "Screen & observer files", obs_state, obs_sum, obs_detail,
                        module_files_present=ready_mods, module_files_expected=total_mods,
-                       helper_files_present=n_helpers, live_memory_verified=False))
+                       helper_files_present=n_helpers, observer_files_present=mem_ok,
+                       screenshot_verified=bool(live and (live.get("screenshot") or {}).get("ok") and
+                           (live.get("screenshot") or {}).get("size")==list(SIZE[:2]) and live.get("dpi")==SIZE[2]),
+                       live_memory_verified=False))
 
     return {"steps": steps, "devices": rows, "installed": installed,
             "preview": chosen.pop("preview", None) if chosen else None,

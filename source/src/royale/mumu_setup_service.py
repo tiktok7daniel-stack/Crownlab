@@ -50,6 +50,17 @@ def file_version(manager):
     except (OSError,subprocess.SubprocessError):
         return None
 
+def manager_flag(value):
+    """Only explicit MuMu boolean/0/1 values; never treat 'false' as true."""
+    if type(value) is bool:
+        return value
+    if type(value) is int and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str) and value.lower() in ("true", "false", "0", "1"):
+        return value.lower() in ("true", "1")
+    return None
+
+
 def list_rows(runtime):
     rows={}
     for info in runtime.instances():
@@ -61,11 +72,16 @@ def list_rows(runtime):
         name=info.get("name")
         if not isinstance(name,str) or not name.strip():
             raise ValueError("MuMu did not report an instance name")
+        running=manager_flag(info.get("is_process_started"))
+        android_started=manager_flag(info.get("is_android_started"))
+        connection=("Not checked" if running is None else "Stopped" if not running else
+                    "Android reported started; ADB not checked" if android_started is True else "Starting" if android_started is False else "Android state unknown")
         rows[index]={"emulator":"mumu","name":"MuMu Player","index":index,"title":name,
-                     "running":info.get("is_process_started") is True or info.get("is_process_started")==1,
-                     "adb":None,"size":None,"royale":False,"game_open":False,"linked":False,
-                     "android":None,"boot_ready":False,"root_status":"Not checked","address":None}
-    return list(rows.values())
+                     "running":running is True,"manager_running":running,"manager_android_started":android_started,
+                     "connection":connection,"adb":None,"size":None,"royale":False,"game_open":False,"linked":False,
+                     "game_package_status":"unknown","game_process_status":"unknown","game_foreground":None,
+                     "android":None,"boot_ready":False,"root_status":"Not checked","root_shell":None,"address":None}
+    return sorted(rows.values(),key=lambda row:int(row["index"]))
 
 def same_manager(a,b):
     return os.path.normcase(str(Path(a).resolve()))==os.path.normcase(str(Path(b).resolve()))
@@ -111,7 +127,7 @@ def adb_run(adb,*args,timeout=8):
 def endpoint(runtime,row):
     info=checked_info(runtime,row)
     address=adb_address(info)
-    if not info.get("is_android_started") or not address:
+    if manager_flag(info.get("is_android_started")) is not True or not address:
         raise RuntimeError("Android has not reported a ready endpoint")
     adb=runtime.adb
     if not adb:
@@ -119,11 +135,14 @@ def endpoint(runtime,row):
     return adb,address
 
 def inspect(runtime,row,run=adb_run):
-    result=dict(row,boot_ready=False,adb=None,address=None,root_status="Not checked")
+    result=dict(row,boot_ready=False,adb=None,address=None,root_status="Not checked",root_shell=None,
+                android=None,device_id=None)
     info=checked_info(runtime,row)
-    result["running"]=bool(info.get("is_process_started"))
-    if not result["running"] or not info.get("is_android_started"):
-        result["connection"]="Starting" if result["running"] else "Stopped"
+    running=manager_flag(info.get("is_process_started"))
+    started=manager_flag(info.get("is_android_started"))
+    result.update(running=running is True,manager_running=running,manager_android_started=started)
+    if running is not True or started is not True:
+        result["connection"]="Manager state unknown" if running is None else "Stopped" if not running else "Android starting" if started is False else "Android state unknown"
         return result
     try:
         adb,address=endpoint(runtime,row)
@@ -134,7 +153,7 @@ def inspect(runtime,row,run=adb_run):
         state=run(adb,"-s",address,"get-state")
         result["adb"]=state if state in ("device","offline","unauthorized") else None
         if state!="device":
-            result["connection"]="ADB not ready"
+            result["connection"]={"offline":"ADB offline","unauthorized":"ADB unauthorized"}.get(state,"ADB not verified")
             return result
         def shell(*args):
             if endpoint(runtime,row)!=(adb,address):
@@ -146,14 +165,15 @@ def inspect(runtime,row,run=adb_run):
         # This verifies the actual ADB shell identity without invoking su,
         # enabling root, or asserting availability of any elevated capability.
         uid=shell("id","-u")
-        result["root_status"]="Root shell (uid 0)" if uid=="0" else "Non-root shell" if uid.isdecimal() else "Unknown"
+        result["root_shell"]=(int(uid)==0) if uid.isascii() and uid.isdecimal() and len(uid)<=10 else None
+        result["root_status"]="Root shell (uid 0)" if result["root_shell"] is True else "Non-root shell" if result["root_shell"] is False else "Unknown"
         if endpoint(runtime,row)!=(adb,address):
             raise RuntimeError("ADB endpoint changed during inspection")
         result["connection"]="Ready" if result["boot_ready"] else "Android starting"
     except DeviceIdentityError:
         raise
     except (OSError,RuntimeError,subprocess.SubprocessError):
-        result.update(adb=None,address=None,boot_ready=False,android=None,device_id=None,connection="Waiting for ADB",root_status="Not checked")
+        result.update(adb=None,address=None,boot_ready=False,android=None,device_id=None,connection="Waiting for ADB",root_status="Not checked",root_shell=None)
     return result
 
 def dedicated(app,account,runtime_factory=MuMuRuntime):
@@ -166,7 +186,10 @@ def dedicated(app,account,runtime_factory=MuMuRuntime):
 
 def open_device(app,account,timeout=120,runtime_factory=MuMuRuntime,run=adb_run):
     runtime,row=dedicated(app,account,runtime_factory)
-    if not checked_info(runtime,row).get("is_process_started"):
+    running=manager_flag(checked_info(runtime,row).get("is_process_started"))
+    if running is None:
+        raise RuntimeError("MuMu did not report whether this instance is running.")
+    if running is False:
         runtime.launch(row["index"])
     until=time.monotonic()+timeout
     last=None

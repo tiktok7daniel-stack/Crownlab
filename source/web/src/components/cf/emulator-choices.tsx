@@ -9,6 +9,7 @@ export type EmulatorCopy = {
   adb: string | null; size: number[] | null; dpi?: number | null; android?: string | null
   royale: boolean; game_open: boolean; ok: boolean; game_foreground?: boolean | null
   game_package_status?: "installed" | "missing" | "unknown"
+  game_process_status?: "running" | "not_detected" | "not_installed" | "unknown"
   game_version?: string | null; game_version_code?: number | null; game_updated?: string | null
   ram_mb?: number | null; abi?: string | null
 }
