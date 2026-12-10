@@ -1,7 +1,7 @@
 name: Crownlab incremental UI verification
 on:
   push:
-    branches: [codex/incremental-update-review]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -45,10 +45,15 @@ jobs:
         run: python -m unittest -v test_incremental_ui
       - name: Save committed UI baseline
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          git archive --format=zip --output=baseline.zip HEAD source/web/dist
+          $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:GH_TOKEN"))
+          Write-Output "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" archive --format=zip --output=baseline.zip HEAD source/web/dist
+          if ($LASTEXITCODE -ne 0) { throw 'Could not archive committed UI baseline' }
           Expand-Archive baseline.zip baseline
       - name: Build UI only
         working-directory: source/web
