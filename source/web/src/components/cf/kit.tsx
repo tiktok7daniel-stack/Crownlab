@@ -29,8 +29,8 @@ export function PageHeader({ title, description, actions }: { title: string; des
 export function Section({ title, description, actions, children, className, id }: { title: string; description?: string; actions?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
     <section id={id} className={cn("space-y-3 scroll-mt-6", className)}>
-      <div className="flex items-end justify-between gap-3">
-        <div>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
           <h2 className="text-[15px] font-semibold text-foreground">{title}</h2>
           {description && <p className="text-[12.5px] text-muted-foreground">{description}</p>}
         </div>
@@ -42,7 +42,7 @@ export function Section({ title, description, actions, children, className, id }
 }
 
 export function Panel({ className, children, ...rest }: { className?: string; children: ReactNode } & Omit<React.HTMLAttributes<HTMLDivElement>, "className" | "children">) {
-  return <Card className={cn("gap-0 p-5 shadow-none ring-1 ring-border", className)} {...rest}>{children}</Card>
+  return <Card className={cn("min-w-0 gap-0 p-4 sm:p-5 shadow-none ring-1 ring-border", className)} {...rest}>{children}</Card>
 }
 
 // ----------------------------------------------------------------------------------------------- numbers
@@ -78,7 +78,7 @@ export function Loading({ rows = 3, className }: { rows?: number; className?: st
 export function ErrorState({ error, retry }: { error: Error; retry?: () => void }) {
   const needsApp = (error as { needsApp?: boolean }).needsApp
   return (
-    <Panel className="flex-row items-start gap-3 border-destructive/30">
+    <Panel className="flex-row flex-wrap items-start gap-3 border-destructive/30" role={needsApp ? "status" : "alert"}>
       <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
       <div className="min-w-0 flex-1">
         <div className="text-[13.5px] font-medium">{needsApp ? "Available in the app" : "This could not be read"}</div>
@@ -91,7 +91,7 @@ export function ErrorState({ error, retry }: { error: Error; retry?: () => void 
 
 export function Empty({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="relative overflow-hidden rounded-xl border border-dashed px-6 py-12 text-center">
+    <div className="relative overflow-hidden rounded-xl border border-dashed px-4 py-10 text-center sm:px-6 sm:py-12">
       <DotPattern className="text-muted-foreground/20 [mask-image:radial-gradient(260px_circle_at_center,white,transparent)]" />
       <div className="relative mx-auto flex max-w-sm flex-col items-center gap-2">
         {icon && <div className="text-muted-foreground [&_svg]:size-6">{icon}</div>}
@@ -252,10 +252,13 @@ export { Badge }
 export function Seg({ value, set, items, label }: { value: string; set: (v: string) => void; items: { k: string; n: string }[]; label?: string }) {
   const indicatorId = useId()
   return (
-    <div className="inline-flex rounded-lg bg-muted p-[3px]" role="radiogroup" aria-label={label}>
-      {items.map((i) => (
-        <button key={i.k} type="button" role="radio" aria-checked={value === i.k} onClick={() => set(i.k)}
-          className={cn("relative isolate h-7 rounded-md px-2.5 text-[12.5px] font-medium text-muted-foreground transition-colors", value === i.k && "text-foreground")}>
+    <div className="inline-flex max-w-full flex-wrap gap-0.5 rounded-lg bg-muted p-[3px]" role="radiogroup" aria-label={label}>
+      {items.map((i, index) => (
+        <button key={i.k} type="button" role="radio" aria-checked={value === i.k} tabIndex={value === i.k || (!items.some(item => item.k === value) && index === 0) ? 0 : -1} onClick={() => set(i.k)} onKeyDown={event => {
+          const next = event.key === "ArrowRight" || event.key === "ArrowDown" ? (index + 1) % items.length : event.key === "ArrowLeft" || event.key === "ArrowUp" ? (index + items.length - 1) % items.length : event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : -1
+          if (next >= 0) { event.preventDefault(); set(items[next].k); (event.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus() }
+        }}
+          className={cn("relative isolate min-h-7 rounded-md px-2.5 text-[12.5px] font-medium text-muted-foreground transition-colors focus-visible:outline-2 focus-visible:outline-ring", value === i.k && "text-foreground")}>
           {value === i.k && <motion.span aria-hidden layoutId={indicatorId} className="pointer-events-none absolute inset-0 -z-10 rounded-md bg-card shadow-sm" transition={{ type: "spring", stiffness: 500, damping: 36, mass: 0.6 }} />}
           {i.n}</button>
       ))}
