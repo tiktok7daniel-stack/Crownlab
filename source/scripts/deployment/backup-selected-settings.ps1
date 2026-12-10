@@ -32,7 +32,7 @@ $parent=NoLink (Split-Path -Parent $dst)
 if(!$parent.PSIsContainer){throw 'Destination parent must exist'}
 $entries=@();$seen=@{}
 foreach($name in $RelativeFile){
-    if($name -cnotmatch '^(?:app_settings\.json|crownlab_window\.json|settings[/\\][\p{L}\p{N}_-]+\.json)$'){throw 'Only selected global/window/account JSON allowed'}
+    if($name -cnotmatch '^(?:app_settings\.json|crownlab_window\.json|royale_decks\.json|settings[/\\][\p{L}\p{N}_-]+\.json)$'){throw 'Only selected global/window/account/deck JSON allowed'}
     $rel=$name -replace '/','\'
     if($seen.ContainsKey($rel)){throw 'Duplicate selection'}
     $seen[$rel]=$true
