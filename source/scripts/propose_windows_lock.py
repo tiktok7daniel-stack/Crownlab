@@ -7,6 +7,7 @@ import re
 from urllib.parse import urlparse
 from urllib.request import url2pathname
 from build_review_adb_wheel import WHEEL_NAMES
+from fetch_review_minitouch_wheel import NAME as MINITOUCH_WHEEL, SHA256 as MINITOUCH_SHA256
 
 def propose(report, local_wheel_dir=None):
     rows={}
@@ -18,11 +19,14 @@ def propose(report, local_wheel_dir=None):
         sha=info.get("archive_info",{}).get("hashes",{}).get("sha256","")
         if url.scheme=="file" and local_wheel_dir is not None:
             wheel=Path(url2pathname(url.path)).resolve()
+            adb=(wheel.name in WHEEL_NAMES and name=="pure-python-adb" and version=="0.3.0.dev0")
+            minitouch=(wheel.name==MINITOUCH_WHEEL and name=="pyminitouch" and version=="0.3.3")
             if (url.netloc or url.query or url.fragment or wheel.parent!=Path(local_wheel_dir).resolve()
-                    or wheel.name not in WHEEL_NAMES or name!="pure-python-adb" or version!="0.3.0.dev0"
-                    or not wheel.is_file()):
+                    or not (adb or minitouch) or not wheel.is_file()):
                 raise ValueError("Unexpected locally built wheel")
             actual=hashlib.sha256(wheel.read_bytes()).hexdigest()
+            if minitouch and actual!=MINITOUCH_SHA256:
+                raise ValueError("pyminitouch wheel does not match reviewed digest")
             if sha and sha!=actual:
                 raise ValueError("Local wheel hash differs from pip report")
             sha=actual

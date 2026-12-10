@@ -3,6 +3,7 @@ import hashlib
 import tempfile
 from pathlib import Path
 from propose_windows_lock import propose
+from unittest.mock import patch
 
 def row(name):
     return {"metadata":{"name":name,"version":"1.2"},"download_info":{"url":"https://files.pythonhosted.org/packages/example.whl","archive_info":{"hashes":{"sha256":"a"*64}}}}
@@ -35,3 +36,14 @@ class ProposalTests(unittest.TestCase):
             self.report["install"][-1]["metadata"]["name"]="other"
             with self.assertRaises(ValueError):
                 propose(self.report,d)
+
+    def test_pinned_minitouch_wheel(self):
+        with tempfile.TemporaryDirectory() as d:
+            wheel=Path(d)/"pyminitouch-0.3.3-py3-none-any.whl"
+            wheel.write_bytes(b"reviewed fixture")
+            self.report["install"].append({"metadata":{"name":"pyminitouch","version":"0.3.3"},
+                "download_info":{"url":wheel.as_uri(),"archive_info":{}}})
+            with self.assertRaises(ValueError):
+                propose(self.report,d)
+            with patch("propose_windows_lock.MINITOUCH_SHA256",hashlib.sha256(b"reviewed fixture").hexdigest()):
+                self.assertIn("pyminitouch==0.3.3",propose(self.report,d))
