@@ -31,7 +31,7 @@ jobs:
             git remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
             git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 --filter=blob:none origin $env:GITHUB_SHA
             git sparse-checkout init --no-cone
-            git sparse-checkout set --no-cone '/source/web/' '/source/assets/royale/card_intel.json' '/source/assets/royale/card_forms.json' '/source/assets/royale/display/manifest.json' '/source/scripts/incremental_ui.py' '/source/scripts/test_incremental_ui.py' '/source/scripts/installer/' '/source/src/qt_ui/assets/' '/source/scripts/launcher/' '/source/src/royale/github_release_check.py' '/source/src/royale/updater.py' '/source/src/royale/__init__.py' '/source/src/qt_ui/web/bridge.py' '/source/tests/test_github_release_check.py'
+            git sparse-checkout set --no-cone '/source/web/' '/source/assets/royale/card_intel.json' '/source/assets/royale/card_forms.json' '/source/assets/royale/display/manifest.json' '/source/scripts/incremental_ui.py' '/source/scripts/test_incremental_ui.py' '/source/scripts/rehearse_ui_update.py' '/source/scripts/test_rehearse_ui_update.py' '/source/scripts/installer/' '/source/src/qt_ui/assets/' '/source/scripts/launcher/' '/source/src/royale/github_release_check.py' '/source/src/royale/updater.py' '/source/src/royale/__init__.py' '/source/src/qt_ui/web/bridge.py' '/source/tests/test_github_release_check.py'
             git -c submodule.recurse=false checkout --detach FETCH_HEAD
             if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Unexpected checkout commit' }
           } finally {
@@ -44,7 +44,7 @@ jobs:
           cache-dependency-path: source/web/package-lock.json
       - name: Test incremental packaging
         working-directory: source/scripts
-        run: python -m unittest -v test_incremental_ui
+        run: python -m unittest -v test_incremental_ui test_rehearse_ui_update
       - name: Save committed UI baseline
         shell: pwsh
         env:
@@ -99,3 +99,10 @@ jobs:
           $env:PYTHONPATH = (Resolve-Path '../src').Path
           python -m unittest -v test_github_release_check
           python -m py_compile ../src/royale/updater.py ../src/qt_ui/web/bridge.py
+      - name: Rehearse staged UI replacement and rollback on temporary files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $env:PYTHONPATH = (Resolve-Path 'source/scripts').Path
+          python -c "from rehearse_ui_update import rehearse; print(rehearse('baseline/source/web/dist','source/web/dist','crownlab-ui-delta.zip')); print(rehearse('baseline/source/web/dist','source/web/dist','crownlab-ui-delta.zip',fail_health=True))"

@@ -1,0 +1,3 @@
+# Incremental replacement rehearsal
+
+This stage takes independently reviewed base and target UI trees plus their delta. It verifies the manifest and changed bytes against those two trees, reconstructs the target in a disposable temporary directory, rehearses the directory swap, and tests rollback on a simulated health failure. It never writes to the original input trees or an installed Crownlab, starts an app, downloads a payload, or accepts a remote signature. The CI runs the same exercise on the built React tree. Real installed-app transactional updates, authentication, signed manifests, crash recovery, restart and runtime health checks remain required. Do not describe this rehearsal as a production auto-updater.
