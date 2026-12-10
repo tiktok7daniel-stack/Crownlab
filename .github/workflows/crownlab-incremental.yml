@@ -29,7 +29,7 @@ jobs:
             git remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
             git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 --filter=blob:none origin $env:GITHUB_SHA
             git sparse-checkout init --no-cone
-            git sparse-checkout set --no-cone '/source/web/' '/source/scripts/incremental_ui.py' '/source/scripts/test_incremental_ui.py'
+            git sparse-checkout set --no-cone '/source/web/' '/source/assets/royale/card_intel.json' '/source/assets/royale/card_forms.json' '/source/assets/royale/display/manifest.json' '/source/scripts/incremental_ui.py' '/source/scripts/test_incremental_ui.py'
             git -c submodule.recurse=false checkout --detach FETCH_HEAD
             if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Unexpected checkout commit' }
           } finally {

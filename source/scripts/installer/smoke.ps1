@@ -10,6 +10,9 @@ if ($compiler) {
     $iscc = $compiler.Source
 } else {
     $iscc = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+    if (!(Test-Path -LiteralPath $iscc -PathType Leaf)) {
+        $iscc = Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe'
+    }
 }
 if (!(Test-Path -LiteralPath $iscc -PathType Leaf)) { throw 'Inno Setup 6 compiler not available' }
 
