@@ -19,8 +19,8 @@ jobs:
     timeout-minutes: 40
     env:
       CORE_SHA: d8b51c61a28e6f58e5f072f030ce88c5c36819f3
-      UI_SHA: 40b8313ec23bb4c055c3664c2d47e1d157bd155d
-      DEPLOY_SHA: 2fd76dc325ab4c38d8412b24ed81b9e61514d2a6
+      UI_SHA: e86c65de96dcb5ef0d58b007dfd0de3f6a7285bc
+      DEPLOY_SHA: 792d77d2280805469a24a403bd9cd19a938f18ac
       GIT_LFS_SKIP_SMUDGE: '1'
     steps:
       - name: Fetch detached exact refs (no merge, no submodule initialization)
