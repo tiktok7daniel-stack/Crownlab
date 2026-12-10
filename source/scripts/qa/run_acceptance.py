@@ -124,12 +124,12 @@ def main():
     ps = shutil.which("powershell.exe") or shutil.which("pwsh")
     deployment = ROOT / "source/scripts/deployment"
     record("deployment contracts",
-           [ps, "-NoProfile", "-NonInteractive", "-File", "source/scripts/qa/deployment-contract.ps1"]
+           [ps, "-NoProfile", "-NonInteractive", "-File", str(ROOT/"source/scripts/qa/deployment-contract.ps1"),"-DeploymentRoot",str(deployment)]
            if os.name == "nt" and ps and deployment.is_dir() else None,
            reason="Requires Windows PowerShell and integrated deployment scripts")
     ps7 = shutil.which("pwsh")
     if os.name == "nt" and ps7 and ps7 != ps:
-        record("deployment contracts PowerShell 7",[ps7,"-NoProfile","-NonInteractive","-File","source/scripts/qa/deployment-contract.ps1"])
+        record("deployment contracts PowerShell 7",[ps7,"-NoProfile","-NonInteractive","-File",str(ROOT/"source/scripts/qa/deployment-contract.ps1"),"-DeploymentRoot",str(deployment)])
     if args.installer and ps and os.name == "nt":
         record("installer Authenticode and trusted hash",[ps,"-NoProfile","-NonInteractive","-File",str(deployment/"verify-installer.ps1"),
                "-Installer",str(args.installer.resolve()),"-ExpectedSha256",args.installer_sha256,
