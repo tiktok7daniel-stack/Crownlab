@@ -36,8 +36,8 @@ const load: Record<PageKey, () => Promise<{ default: ComponentType<PageProps> }>
   history: () => import("@/pages/records"),
   matches: () => import("@/pages/matches"),
   setup: () => import("@/pages/setup"),
-  device: () => import("@/pages/device"),
-  settings: () => import("@/pages/settings"),
+  device: () => import("@/pages/setup").then(module => ({ default: module.SetupDevices })),
+  settings: () => import("@/pages/setup").then(module => ({ default: module.SetupSettings })),
 }
 // Each route shares one import promise across lazy render, hover and idle prefetch.
 const pending = new Map<PageKey, Promise<{ default: ComponentType<PageProps> }>>()
@@ -63,7 +63,7 @@ export const MAIN: NavItem[] = [
   { key: "play", name: "Play", icon: Play },
   { key: "decks", name: "Decks", icon: Layers },
   { key: "matches", name: "Match history", icon: History },
-  { key: "setup", name: "Setup & settings", icon: SlidersHorizontal },
+  { key: "setup", name: "Setup", icon: SlidersHorizontal },
 ]
 export const NAV: { group: string; items: NavItem[] }[] = [
   { group: "Lab", items: [
@@ -73,7 +73,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     { key: "history", name: "Replay analysis", icon: FlaskConical },
   ] },
 ]
-/** Pages reached from Setup & settings (their own addresses still work). */
+/** Setup subsections share a single shell; legacy addresses still work. */
 const INNER: NavItem[] = [
   { key: "device", name: "Device", icon: SlidersHorizontal },
   { key: "settings", name: "Settings", icon: SlidersHorizontal },
@@ -221,7 +221,7 @@ function Shell() {
       if (idle !== undefined && "cancelIdleCallback" in window) window.cancelIdleCallback(idle)
     }
   }, [page])
-  const current = ALL.find((i) => i.key === page)
+  const current = ALL.find((i) => i.key === (SECTION[page] ?? page))
   void SYSTEM
   const switchCompact = async (value: boolean) => {
     if (switchingCompact.current) return false
@@ -338,7 +338,7 @@ function Shell() {
         <CommandInput placeholder="Go to a page…" />
         <CommandList>
           <CommandEmpty>No page found.</CommandEmpty>
-          {[{ group: "Crownlab", items: MAIN }, ...NAV, { group: "Setup & settings", items: INNER }].map((g) => (
+          {[{ group: "Crownlab", items: MAIN }, ...NAV, { group: "Setup", items: INNER }].map((g) => (
             <CommandGroup key={g.group} heading={g.group}>
               {g.items.map((it) => (
                 <CommandItem key={it.key} onSelect={() => { setPalette(false); go(it.key) }}>

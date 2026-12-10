@@ -1,5 +1,4 @@
-// Setup & settings: eight checks, in the order a player fixes them, on every emulator copy of this PC (read-only),
-// then the app's settings and the device details as tabs of the same page.
+// Setup: one navigation section for the preparation checklist, existing settings and device diagnostics.
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { AnimatePresence, motion } from "motion/react"
 import { toast } from "sonner"
@@ -9,7 +8,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { type EmulatorCopy } from "@/components/cf/emulator-choices"
 import { SessionStatus } from "@/components/cf/session-status"
-import { DeckStrip, Loading, Panel, Seg } from "@/components/cf/kit"
+import { DeckStrip, Loading, Panel } from "@/components/cf/kit"
 import { useApp } from "@/lib/app-state"
 import { call, inApp } from "@/lib/bridge"
 import { ACTIVE, CONFIRM, deckReceipt, readDeckValue, type SelectedDeck } from "@/lib/deck-workspace"
@@ -37,20 +36,29 @@ const PLAN: [string, string, string][] = [
 const WORD: Record<State, string> = { pass: "Passed", todo: "Your turn", wait: "Waiting", fail: "Fix this", idle: "To do", busy: "Checking" }
 const DISPLAY_PROFILE = [1080, 1920, 270] as const
 const REFERENCE_BUILD = 172612006 // Historical version from the supplied reference package; not a current compatibility claim.
-let keptTab = "setup"
+type SetupTab = "setup" | "settings" | "device"
+const SETUP_TABS: { key: SetupTab; label: string; detail: string }[] = [
+  { key: "setup", label: "Game setup", detail: "Prepare and verify the selected MuMu device in eight steps." },
+  { key: "settings", label: "Settings", detail: "Manage Crownlab preferences, display performance, notifications, hotkeys and updates." },
+  { key: "device", label: "Devices", detail: "Choose the dedicated emulator and inspect connected devices." },
+]
 
-export default function Setup({ go }: PageProps) {
-  const [tab, setTab] = useState(keptTab)
-  const pick = (t: string) => { keptTab = t; setTab(t) }
+function SetupShell({ go, tab }: PageProps & { tab: SetupTab }) {
+  const active = SETUP_TABS.find(item => item.key === tab)!
   return (
     <div className="space-y-5">
       <SessionStatus />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-[-0.01em]">Setup & settings</h1>
-          <p className="mt-1 text-[13.5px] text-muted-foreground">Everything Crownlab needs before it plays, checked on MuMu Player.</p>
-        </div>
-        <Seg label="Setup and settings" value={tab} set={pick} items={[{ k: "setup", n: "Setup" }, { k: "settings", n: "Settings" }, { k: "device", n: "Devices" }]} />
+      <div className="space-y-2">
+        <h1 className="text-[22px] font-semibold tracking-[-0.01em]">Setup</h1>
+        <p className="text-[13.5px] text-muted-foreground">Prepare your device and manage all Crownlab settings in one place.</p>
+        <nav className="flex flex-wrap gap-2 border-b pb-3" aria-label="Setup sections">
+          {SETUP_TABS.map(item => (
+            <button key={item.key} type="button" className="crown-pill"
+              aria-pressed={tab === item.key} aria-current={tab === item.key ? "page" : undefined}
+              onClick={() => go(item.key)}>{item.label}</button>
+          ))}
+        </nav>
+        <p className="text-sm text-muted-foreground">{active.detail}</p>
       </div>
       <Suspense fallback={<Loading rows={5} />}>
         {tab === "setup" && <Checks go={go} />}
@@ -59,6 +67,18 @@ export default function Setup({ go }: PageProps) {
       </Suspense>
     </div>
   )
+}
+
+export default function Setup(props: PageProps) {
+  return <SetupShell {...props} tab="setup" />
+}
+
+export function SetupSettings(props: PageProps) {
+  return <SetupShell {...props} tab="settings" />
+}
+
+export function SetupDevices(props: PageProps) {
+  return <SetupShell {...props} tab="device" />
 }
 
 function Checks({ go }: PageProps) {
@@ -178,10 +198,6 @@ function Checks({ go }: PageProps) {
 
   return (
     <div className="crown-reference-setup max-w-[1400px] space-y-5">
-      <nav className="flex flex-wrap gap-2" aria-label="Setup sections">
-        <button type="button" className="crown-pill" aria-pressed="true" onClick={() => document.getElementById("game-setup")?.scrollIntoView({ block: "start" })}>Game setup</button>
-        <Button size="sm" variant="outline" onClick={() => go("settings")}>Settings &amp; hotkeys</Button>
-      </nav>
       <section id="game-setup" className="space-y-2 scroll-mt-4">
         <h2 className="text-sm font-semibold">Game setup</h2>
         <p className="text-sm text-muted-foreground">Check the selected emulator, installed game and local components. Each step reports the result from this PC.</p>
