@@ -9,3 +9,5 @@ Agent 02: own QA-001, QA-002, QA-007; supply exact UI candidate commit. Demonstr
 Agent 03: rerun the independent suite against a pinned integrated candidate, retain raw test output and record each finding closure. See source/scripts/qa/README.md for commands. Performance report: no measurements collected; capture real startup durations, CPU/RSS and process counts during idle, repeated setup and close/reopen, then compare against agreed limits. Stress and recovery tests need actual runtime evidence.
 
 Gate: all HIGH/CRITICAL defects closed or formally rejected with evidence; independent regression tests and candidate verifier pass; authenticated install/update/rollback plus actual Windows/Qt/MuMu acceptance pass; no production enablement from source-build success alone. Overall readiness BLOCKED.
+
+Ref checkpoint at evidence recording: Core `865b34d340de5b1e2cb3b7c1f1d6d5542e8dd0bb`, UI `4ce7727671559b1c90139b37827c114351298438`. Any differences from the initial audited baseline require fresh validation; neither ref has been merged into QA. Local evidence is in QA-TEST-EVIDENCE.md. Performance acceptance and limitations are in QA-PERFORMANCE-REVIEW.md.

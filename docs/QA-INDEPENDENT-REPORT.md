@@ -21,9 +21,12 @@ Baseline: `865b34d340de5b1e2cb3b7c1f1d6d5542e8dd0bb`, Core branch `codex/github-
 | Core source-stage and browser smoke | PASS | Existing CI job steps, exact baseline |
 | Independent static review | PARTIAL | Selected paths read; full repository inventory and all code paths not reviewed |
 | Windows runtime, installer, real Qt and MuMu | BLOCKED | No installed candidate or Windows/MuMu execution environment |
-| Independent regression execution in product checkout | NOT TESTED | Scripts supplied; no full checkout available in this session |
+| Independent local synthetic verifier | PASS | 9/9, exact QA blobs |
+| Independent isolated bridge and path regressions | FAIL | 1/5 passed, 4/5 failed (reserved path test has three failing subcases); full product checkout still NOT TESTED |
 | Dependency vulnerability scan and signing | NOT TESTED | No resolved runtime lock/artifact or signing evidence |
 | Performance and stress | NOT TESTED | No live process or load measurements |
 | Release readiness | BLOCKED | Real runtime, signed installer, update/rollback and defect closure required |
 
 See QA-BUG-REGISTER.md, QA-SECURITY-REVIEW.md, QA-INTEGRATION-HANDOFF.md and source/scripts/qa/README.md. This is an initial scoped audit, not a claim of exhaustive repository review.
+
+Local evidence is recorded in QA-TEST-EVIDENCE.md. The TypeScript file and harness matched their Git blob IDs. Python product functions were manually copied from the baseline into minimal isolated modules; the test file and verifier/unit test files matched their Git blob IDs. Neither these results nor the existing CI constitute actual Windows/Qt/MuMu acceptance.

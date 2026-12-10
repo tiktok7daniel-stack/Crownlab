@@ -4,10 +4,10 @@ Severity is provisional until the exact candidate is retested.
 
 | ID | Owner | Severity | Status | Evidence / location |
 |---|---|---|---|---|
-| QA-001 | Agent 02 (Bridge client) | HIGH | OPEN; static evidence | source/web/src/lib/bridge.ts, connect/call: waiting Map has no request timeout; missing Qt response leaves unresolved Promise and entry. |
-| QA-002 | Agent 02 (Bridge client) | HIGH | OPEN; static evidence | bridge.ts, answered callback: deletes waiting entry then JSON.parse without catch; malformed reply throws and caller is never settled. |
-| QA-003 | Agent 01 (Bridge server) | HIGH | OPEN; static evidence | source/src/qt_ui/web/bridge.py, request: malformed JSON converted to []; zero-argument action can still dispatch. |
-| QA-004 | Agent 01 (build) | MEDIUM | OPEN; static evidence | source/scripts/build_source_candidate.py, safe_rel: checks traversal and colon, but not Windows reserved device names. |
+| QA-001 | Agent 02 (Bridge client) | HIGH | OPEN; reproduced locally | source/web/src/lib/bridge.ts, connect/call: waiting Map has no request timeout; missing Qt response leaves unresolved Promise and entry. |
+| QA-002 | Agent 02 (Bridge client) | HIGH | OPEN; reproduced locally | bridge.ts, answered callback: deletes waiting entry then JSON.parse without catch; malformed reply throws and caller is never settled. |
+| QA-003 | Agent 01 (Bridge server) | HIGH | OPEN; isolated excerpt reproduced | source/src/qt_ui/web/bridge.py, request: malformed JSON converted to []; zero-argument action can still dispatch. |
+| QA-004 | Agent 01 (build) | MEDIUM | OPEN; isolated excerpt reproduced | source/scripts/build_source_candidate.py, safe_rel: checks traversal and colon, but not Windows reserved device names. |
 | QA-005 | Agent 01 (release) | HIGH | OPEN; release gate | source/requirements-windows.lock absent at baseline; installer CI step requires reviewed lock and was skipped. |
 | QA-006 | Agent 01 (legacy update) | HIGH | INVESTIGATE reachability | source/src/version.py and source/src/updater.py apply: legacy CoC_Bot branch archive, no signature verification or atomic transaction visible in this routine. Actual packaged UI route uses royale.updater; legacy reachability NOT TESTED. |
 | QA-007 | Agent 02 (polling) | MEDIUM | INVESTIGATE runtime | source/web/src/lib/use-job.ts: 250 ms interval starts async polls without in-flight guard, generation check, or stale response filtering; slow response can overlap and overwrite newer state. |
@@ -23,3 +23,5 @@ Severity is provisional until the exact candidate is retested.
 - QA-007: fake a slow job_poll (>250ms) and reorder responses, check monotonic sequence/job identity and bounded in-flight count. Require serialized/cancelable polling and stale response discard. Dedicated executable test for this finding not yet supplied.
 
 No product fix made by QA. No tests marked PASS without recorded execution.
+
+Executed isolated evidence: QA-001 returned pending instead of rejected; QA-002 threw from the signal callback; QA-003 dispatched the harmless action; QA-004 accepted all three reserved aliases. See QA-TEST-EVIDENCE.md.
