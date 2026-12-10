@@ -266,6 +266,8 @@ def models():
     from royale import model_library, sim_train
     out = []
     for m in model_library.roster(sim_train.checkpoints()):
+        if m.key not in ("cr-bot", "native") or m.status != "ready":
+            continue
         ck = m.checkpoint
         size = None
         try:
@@ -284,10 +286,6 @@ def models():
     from royale.memory_runtime import ROOT as reference_root, capabilities
     weight = capabilities()['larryzero']
     worker = reference_root / "worker/royalemind-backend.exe"
-    out.append(dict(key='larryzero', name='LarryZero', architecture='RoyaleMind ONNX', mode='inventory',
-                    status='needs_files' if not weight['present'] else 'unverified', ready=False,
-                    problem=weight['reason'], trained=False, checkpoint=weight['path'], size_mb=None,
-                    cards=[], deck_name='Requires compatible weights and a verified memory session'))
     return {"models": out, "ready": sum(1 for m in out if m["ready"]), "provider": provider(),
             "reference_backend": {"present": worker.is_file(), "runtime_verified": False}}
 
