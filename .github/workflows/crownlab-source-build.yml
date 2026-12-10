@@ -133,6 +133,7 @@ jobs:
           New-Item -ItemType Directory -Path lock-review | Out-Null
           $wheelhouse=Join-Path $env:RUNNER_TEMP 'review-local-wheels'
           python source/scripts/build_review_adb_wheel.py $wheelhouse
+          python source/scripts/fetch_review_minitouch_wheel.py $wheelhouse
           python -m pip --isolated install --dry-run --ignore-installed --only-binary=:all: --find-links $wheelhouse --index-url https://pypi.org/simple --report lock-review/resolution.json -r source/src/requirements.txt -r source/app/requirements.txt 'pure-python-adb==0.3.0.dev0' 'cryptography==47.0.0' 'pip==25.3'
           python source/scripts/propose_windows_lock.py lock-review/resolution.json lock-review/requirements-windows.lock --local-wheel-dir $wheelhouse
           @('## Proposed Windows runtime lock (NOT APPROVED)', 'Review before committing to source/requirements-windows.lock.', '~~~text') | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
@@ -166,6 +167,7 @@ jobs:
           New-Item -ItemType Directory -Path $site | Out-Null
           $wheelhouse=Join-Path $env:RUNNER_TEMP 'installer-local-wheels'
           python source/scripts/build_review_adb_wheel.py $wheelhouse
+          python source/scripts/fetch_review_minitouch_wheel.py $wheelhouse
           python -m pip --isolated install --require-hashes --only-binary=:all: --no-deps --find-links $wheelhouse --index-url https://pypi.org/simple --target $site -r $lock
           $bundled=Join-Path $runtime 'python.exe'
           & $bundled -I -m pip check
