@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType, type LazyExoticComponent } from "react"
+import { lazy, Suspense, useCallback, useEffect, useState, useRef, type ComponentType, type LazyExoticComponent } from "react"
 import type { PageKey, PageProps } from "@/lib/nav"
 import { MotionConfig, motion } from "motion/react"
 import {
@@ -120,6 +120,15 @@ function Shell() {
   const [version, setVersion] = useState("")
   const [palette, setPalette] = useState(false)
   const { state, app } = useApp()
+  const wasActive = useRef<boolean | null>(null)
+  useEffect(() => {
+    if (!state?.session) { wasActive.current = null; return }
+    const active = state.session.active
+    if (wasActive.current === true && !active && localStorage.getItem("cf-session-notice") !== "0") {
+      toast.message("Session ended", { description: state.session.reason || undefined })
+    }
+    wasActive.current = active
+  }, [state?.session?.active, state?.session?.reason, Boolean(state?.session)])
   const { rtl } = usePlayLanguage()
   useEffect(() => {
     document.documentElement.lang = rtl ? "ar" : "en"
