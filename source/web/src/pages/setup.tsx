@@ -47,7 +47,7 @@ function SetupShell({ go, tab }: PageProps & { tab: SetupTab }) {
     <div className="space-y-5">
       <SessionStatus />
       <div className="space-y-2">
-        <h1 className="text-[22px] font-semibold tracking-[-0.01em]">Setup</h1>
+        <h1 className="text-[clamp(1.5rem,2.4vw,2rem)] font-semibold tracking-[-0.025em]">Setup</h1>
         <p className="text-[13.5px] text-muted-foreground">Prepare your device and verify that Crownlab is ready.</p>
         <nav className="flex flex-wrap gap-2 border-b pb-3" aria-label="Setup sections">
           {SETUP_TABS.map(item => (
@@ -190,11 +190,21 @@ function Checks({ go }: PageProps) {
   const validDisplay = display.length === DISPLAY_PROFILE.length && display.every((x, i) => /^\d+$/.test(x) && Number(x) === DISPLAY_PROFILE[i])
 
   return (
-    <div className="crown-reference-setup max-w-[1400px] space-y-5">
+    <div className="crown-reference-setup @container max-w-[1400px] space-y-6">
       <section id="game-setup" className="space-y-2 scroll-mt-4">
-        <h2 className="text-sm font-semibold">Game setup</h2>
+        <h2 className="text-xs font-semibold uppercase tracking-[.13em] text-muted-foreground">Game setup</h2>
         <p className="text-sm text-muted-foreground">Check the selected emulator, installed game and local components. Each step reports the result from this PC.</p>
       </section>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold">Game target</h3>
+          <p className="text-sm text-muted-foreground">{state?.device?.emulator === "mumu" ? "Selected MuMu Android emulator." : "Choose a MuMu device to begin setup."}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full border bg-muted px-4 py-2 text-sm font-medium">MuMu Emulator</span>
+          <Button variant="outline" className="rounded-full" onClick={() => go("device")}>Devices</Button>
+        </div>
+      </div>
       <div className="crown-setup-automation flex flex-wrap items-center gap-4 border-y py-4">
         <Button size="lg" onClick={() => void perform("setup_auto_mumu")} disabled={locked} className="crown-cta">
           {action === "setup_auto_mumu" ? <Loader2 className="animate-spin" /> : <Wand2 />}{action === "setup_auto_mumu" ? "Setting up…" : "Set up everything"}
@@ -212,8 +222,8 @@ function Checks({ go }: PageProps) {
         <span className="shrink-0 text-[13px] text-muted-foreground tabular">{passed} of 8 steps done</span>
       </div>
 
-      <div className="grid gap-7 lg:grid-cols-[minmax(240px,34%)_minmax(0,1fr)]">
-        <ol className="crown-steps grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-1" aria-label="Setup checks">
+      <div className="grid min-w-0 gap-6 @min-[850px]:grid-cols-[minmax(220px,30%)_minmax(0,1fr)]">
+        <ol className="crown-steps grid min-w-0 grid-cols-1 content-start gap-1.5 @min-[460px]:grid-cols-2 @min-[650px]:grid-cols-3 @min-[850px]:grid-cols-1" aria-label="Setup checks">
           {steps.map((s, i) => {
             return <li key={s.key}>
               <button type="button" className="crown-step" data-state={s.state} aria-current={s.key === current.key ? "step" : undefined}
@@ -238,7 +248,7 @@ function Checks({ go }: PageProps) {
 
         <AnimatePresence mode="wait" initial={false}>
           <motion.section key={current.key} initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -6 }}
-            transition={{ duration: 0.13, ease: [0.22, 1, 0.36, 1] }} className="crown-step-panel min-w-0" aria-busy={busy || Boolean(action)} aria-label={current.title}>
+            transition={{ duration: 0.13, ease: [0.22, 1, 0.36, 1] }} className="crown-step-panel min-w-0 self-start" aria-busy={busy || Boolean(action)} aria-label={current.title}>
             <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
               <span className="text-muted-foreground tabular">Step {index + 1} of 8</span>
               <span className="crown-state" data-state={current.state}>{WORD[current.state]}</span>
@@ -254,6 +264,7 @@ function Checks({ go }: PageProps) {
             </ul>}
 
             {current.key === "emulator" && <div className="mt-4 space-y-3">
+              <p className="text-sm leading-relaxed text-muted-foreground">Install MuMu from its official publisher if it is missing. If it is already installed, use Locate MuMu to select the manager, or Load MuMu to refresh the installation check.</p>
               <dl className="crown-setup-facts"><dt>Installation</dt><dd>{answer?.manager || "Not detected"}</dd><dt>MuMu version</dt><dd>{answer?.manager_version || "Not verified"}</dd></dl>
               <div className="flex flex-wrap gap-2"><Button disabled={locked} onClick={() => void perform("setup_locate_mumu")}>Locate MuMu</Button><Button variant="outline" disabled={locked} onClick={() => void check()}>{busy ? "Loading MuMu…" : "Load MuMu"}</Button><Button variant="outline" disabled={locked} onClick={() => void perform("setup_download_mumu")}>Download MuMu</Button></div>
               {answer?.discovery_error && <p role="status" className="text-sm text-muted-foreground">{answer.discovery_error}</p>}
@@ -268,6 +279,11 @@ function Checks({ go }: PageProps) {
               <Button variant="outline" disabled={locked} onClick={() => void check()}>Refresh devices</Button>
               {action === "setup_open_mumu" && <p role="status">Waiting for the selected Android device…</p>}
             </div>}
+            {current.key === "game" && <ol className="mt-4 list-decimal space-y-1 pl-5 text-sm leading-relaxed">
+              <li>Open the selected emulator.</li>
+              <li>Install the game from Google Play if needed, and sign in yourself.</li>
+              <li>Return here and choose Check game to refresh the detected status.</li>
+            </ol>}
             {current.key === "game" && <dl className="crown-setup-facts mt-5">
               <dt>Package detection</dt><dd>{selected?.game_package_status === "installed" ? "Installed" : selected?.game_package_status === "missing" ? "Not installed" : "Not verified"}</dd>
               <dt>Game process</dt><dd>{selected?.game_process_status === "running" ? "Running" : selected?.game_process_status === "not_detected" ? "Not detected" : selected?.game_process_status === "not_installed" ? "Not installed" : "Not verified"}</dd>
@@ -316,7 +332,7 @@ function Checks({ go }: PageProps) {
               {current.key === "deck" && <Button variant={current.state === "pass" ? "outline" : "default"} onClick={() => go("decks")}><Layers />{deck ? "Change deck" : "Choose a deck"}</Button>}
               {current.key === "deck" && deck?.playable && !confirmed && <Button onClick={() => go("play")}><Check />Confirm in Play</Button>}
               {current.key === "ready" && current.state === "pass" && <Button onClick={() => go("play")}><Play />Go to Play</Button>}
-              {current.key !== "deck" && current.key !== "device" && <Button variant="outline" disabled={locked} onClick={() => void check()}><RefreshCw />{current.key === "game" ? "Check game" : current.key === "ready" ? "Check readiness" : answer ? "Check again" : "Check now"}</Button>}
+              {current.key !== "deck" && current.key !== "device" && <Button variant={current.key === "game" || current.key === "ready" ? "default" : "outline"} disabled={locked} onClick={() => void check()}><RefreshCw />{current.key === "game" ? "Check game" : current.key === "ready" ? "Check readiness" : answer ? "Check again" : "Check now"}</Button>}
               {index < 7 && <Button variant="ghost" onClick={() => setOpen(steps[index + 1].key)}>Next: {steps[index + 1].title}<ArrowRight /></Button>}
             </div>
           </motion.section>
