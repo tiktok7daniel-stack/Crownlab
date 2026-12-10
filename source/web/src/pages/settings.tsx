@@ -10,6 +10,7 @@ import { useWindowState } from "@/components/cf/titlebar"
 import { toast } from "sonner"
 import { Versions } from "@/components/cf/versions"
 import { FrameDiagnostics } from "@/components/cf/frame-diagnostics"
+import { LocalSummary } from "@/components/cf/local-summary"
 
 type Assets = { manifest: { source: string; source_commit: string; licence: string; count: number; built: string; missing_forms: unknown[]; cards_without_picture: unknown[] }; verify: { pictures: number; bad: string[] } }
 const KEYS: [string, string][] = [["F9", "Stop everything, anywhere in Windows"], ["Ctrl K", "Go to any page"], ["Ctrl 1 … 9", "Open a page in the sidebar's order"], ["Ctrl T", "Light / dark"], ["F11", "Full screen (Escape leaves it)"]]
@@ -47,6 +48,10 @@ export default function Settings({ embedded = false }: Partial<PageProps> & { em
 
   useEffect(() => { const o = new MutationObserver(() => setDark(document.documentElement.classList.contains("dark"))); o.observe(document.documentElement, { attributes: true }); return () => o.disconnect() }, [])
   const theme = (d: boolean) => { document.documentElement.classList.toggle("dark", d); localStorage.setItem("cf-theme", d ? "dark" : "light"); call("set_theme", d ? "dark" : "light").catch(() => {}) }
+  const resetAppearance = () => {
+    theme(false); setTextSize("default"); setDeckLayout("2"); setMotionPreference("system"); applyPreference("cf-motion", "system"); setTimeFormat("24"); applyPreference("cf-time-format", "24")
+    toast.success("Appearance defaults restored")
+  }
   const assets = useCall<Assets>("assets")
   return (
     <div className="crown-settings max-w-5xl space-y-6">
@@ -54,7 +59,7 @@ export default function Settings({ embedded = false }: Partial<PageProps> & { em
       <nav aria-label="Settings sections" className="crown-settings-nav flex flex-wrap gap-2">
         {[["general", "General"], ["performance", "Performance"], ["notifications", "Notifications"], ["playing", "Playing"], ["hotkeys", "Hotkeys"], ["updates", "Updates"], ["advanced", "Advanced"], ["access", "Access"], ["leaderboard", "Leaderboard"], ["streamer", "Streamer Mode"]].map(([id, label]) => <button key={id} type="button" className="crown-pill" aria-pressed={section === id} onClick={() => { setSection(id); document.getElementById(`settings-${id}`)?.scrollIntoView({ block: "start" }) }}>{label}</button>)}
       </nav>
-      <Section title="General" id="settings-general" description="Preferences are saved on this device.">
+      <Section title="General" id="settings-general" description="Preferences are saved on this device." actions={<Button variant="outline" size="sm" onClick={resetAppearance}>Reset appearance</Button>}>
         <Panel className="flex-row items-center justify-between">
           <label htmlFor="play-language">Play &amp; Decks language / اللغة</label>
           <select id="play-language" className="rounded border bg-background p-2" value={state?.language ?? "en"} disabled={!app}
@@ -95,7 +100,7 @@ export default function Settings({ embedded = false }: Partial<PageProps> & { em
       </Section>
       <Section title="Display performance" id="settings-performance"><FrameDiagnostics /></Section>
       {app && <PowerSettings />}
-      <Section title="Notifications" id="settings-notifications"><Panel className="gap-3"><div className="flex items-center justify-between gap-3"><div><p className="font-medium">Notice when a session ends</p><p className="text-sm text-muted-foreground">Show a local notification. Errors and critical notices stay enabled.</p></div><button type="button" className="crown-switch" role="switch" aria-label="Notice when a session ends" aria-checked={sessionNotice} onClick={() => { const next = !sessionNotice; setSessionNotice(next); applyPreference("cf-session-notice", next ? "1" : "0") }}><span aria-hidden /></button></div><p className="text-sm text-muted-foreground">External notification delivery is not configured.</p></Panel></Section>
+      <Section title="Notifications" id="settings-notifications"><Panel className="gap-3"><div className="flex items-center justify-between gap-3"><div><p className="font-medium">Notice when a session ends</p><p className="text-sm text-muted-foreground">Show a local notification. Errors and critical notices stay enabled.</p></div><button type="button" className="crown-switch" role="switch" aria-label="Notice when a session ends" aria-checked={sessionNotice} onClick={() => { const next = !sessionNotice; setSessionNotice(next); applyPreference("cf-session-notice", next ? "1" : "0") }}><span aria-hidden /></button></div><div className="flex items-center justify-between gap-3"><p className="text-sm text-muted-foreground">External notification delivery is not configured.</p><Button variant="outline" size="sm" onClick={() => toast.message("Crownlab notification test", { description: "Local notifications are working in this window." })}>Test notification</Button></div></Panel></Section>
       <Section title="Playing" id="settings-playing" description="Unavailable options are clearly marked; no inactive controls pretend to change session behavior.">
         <Panel className="gap-0 divide-y divide-border">
           {[["Switch mode to match the deck", "Not connected to session logic."], ["Auto-replay challenge", "Not available in this build."], ["Remember my last limits", "Not connected to session limits."]].map(([label, detail]) =>
@@ -133,8 +138,8 @@ export default function Settings({ embedded = false }: Partial<PageProps> & { em
         )}
       </Section>
       <Section title="Access" id="settings-access"><Panel className="gap-2"><p className="font-medium">Model service access</p><Pill tone="idle">{state?.memory_backend?.access.enabled ? "Configured" : state?.memory_backend ? "Disabled" : "Not checked"}</Pill><p className="text-sm text-muted-foreground">{state?.memory_backend?.access.reason ?? "Open Crownlab on Windows to check local access status."}</p><p className="text-sm text-muted-foreground">Use only a service and model you are authorized to access.</p></Panel></Section>
-      <Section title="Leaderboard" id="settings-leaderboard"><Panel className="gap-2"><div className="flex items-center justify-between gap-3"><p className="font-medium">Public rankings</p><Pill tone="idle">Not connected</Pill></div><p className="text-sm text-muted-foreground">A Crownlab leaderboard service is not configured. No results are published from this section.</p></Panel></Section>
-      <Section title="Streamer Mode" id="settings-streamer"><Panel className="gap-2"><div className="flex items-center justify-between gap-3"><p className="font-medium">OBS overlay</p><Pill tone="idle">Not configured</Pill></div><p className="text-sm text-muted-foreground">A streaming overlay integration is not configured in this build.</p></Panel></Section>
+      <Section title="Leaderboard" id="settings-leaderboard"><Panel className="gap-2"><div className="flex items-center justify-between gap-3"><p className="font-medium">Public rankings</p><Pill tone="idle">Not connected</Pill></div><p className="text-sm text-muted-foreground">A Crownlab leaderboard service is not configured. No results are published from this section.</p></Panel><LocalSummary /></Section>
+      <Section title="Streamer Mode" id="settings-streamer"><Panel className="gap-2"><div className="flex items-center justify-between gap-3"><p className="font-medium">OBS overlay</p><Pill tone="idle">Not configured</Pill></div><p className="text-sm text-muted-foreground">A live streaming overlay integration is not configured in this build.</p></Panel><LocalSummary overlay /></Section>
       <Section title="Privacy and fair play">
         <Panel className="flex-row items-start gap-3">
           <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" />
