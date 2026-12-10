@@ -1,6 +1,5 @@
 // Setup: preparation checklist and device diagnostics. General preferences live on the separate Settings route.
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
-import { AnimatePresence, motion } from "motion/react"
 import { toast } from "sonner"
 import {
   ArrowRight, Check, Layers, Loader2, Lock, Play, RefreshCw, ScanEye, TabletSmartphone, Wand2, X,
@@ -92,7 +91,6 @@ function Checks({ go }: PageProps) {
   const [display, setDisplay] = useState(DISPLAY_PROFILE.map(String))
   const [previewError, setPreviewError] = useState(false)
   const [previewAccount, setPreviewAccount] = useState<string | null>(null)
-  const [shown, setShown] = useState(0)
   const [open, setOpen] = useState<string | null>(null)
   const [legacyActive] = useState(() => readDeckValue<SelectedDeck>(ACTIVE))
   const active = state?.active_deck ?? legacyActive
@@ -110,7 +108,7 @@ function Checks({ go }: PageProps) {
     checking.current = true
     const requestedScope = scope
     attemptedScope.current = requestedScope
-    setBusy(true); setShown(0); setPreviewError(false); setCheckError(""); setAnswer(null)
+    setBusy(true); setPreviewError(false); setCheckError(""); setAnswer(null)
     try {
       const result = await call<Answer>("setup_check", state?.account ?? "", ...(preview ? [true] : []))
       if (scopeRef.current !== requestedScope) return
@@ -126,11 +124,6 @@ function Checks({ go }: PageProps) {
   useEffect(() => {
     if (!busy && !action && inApp() && attemptedScope.current !== scope) void check()
   }, [scope, busy, action, state?.account])           // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {                                                     // the results arrive one after the other
-    if (!answer || shown >= 8) return
-    const id = window.setTimeout(() => setShown((n) => n + 1), 70)
-    return () => window.clearTimeout(id)
-  }, [answer, shown])
 
   const perform = async (name: string, ...args: unknown[]) => {
     if (checking.current || actionRef.current || !app) return
@@ -166,12 +159,12 @@ function Checks({ go }: PageProps) {
       detail: deckOk ? "Before the first battle, set the same deck in Clash Royale and confirm it in Play." : "Pick a deck in Decks and press Save and use." }
     const before = base.slice(0, 7).every((s) => s.state === "pass")
     const model = app ? Boolean(state?.model && !state.model_problem) : false
-    base[7] = { key: "ready", title: "Readiness", state: !fresh || shown < 6 ? "idle" : before && model ? "pass" : model ? "wait" : "todo",
-      summary: !fresh || shown < 6 ? "Not checked yet." : before && model ? "Setup inventory and screen checks passed. Live memory is not verified." : !model
+    base[7] = { key: "ready", title: "Readiness", state: !fresh ? "idle" : before && model ? "pass" : model ? "wait" : "todo",
+      summary: !fresh ? "Not checked yet." : before && model ? "Setup inventory and screen checks passed. Live memory is not verified." : !model
         ? (state?.model_problem ? `AI model: ${state.model_problem}` : "No AI model is ready.") : "Waiting for the checks above.",
       detail: "These checks report local setup status only. Root detection, a screenshot, and helper files do not establish live memory access, gameplay compatibility, or model accuracy." }
-    return base.map((s, i) => busy ? { ...s, state: "busy" as State } : i < shown || i >= 6 ? s : { ...s, state: "idle" as State })
-  }, [answer, answerScope, scope, busy, shown, deck?.name, deck?.cards.length, deck?.playable, confirmed, app, state?.model, state?.model_problem])
+    return busy ? base.map(s => ({ ...s, state: "busy" as State })) : base
+  }, [answer, answerScope, scope, busy, deck?.name, deck?.cards.length, deck?.playable, confirmed, app, state?.model, state?.model_problem])
   const passed = steps.filter((s) => s.state === "pass").length
   const first = steps.find((s) => s.state !== "pass")?.key ?? "ready"
   const current = steps.find((s) => s.key === (open ?? first)) ?? steps[0]
@@ -217,7 +210,7 @@ function Checks({ go }: PageProps) {
 
       <div className="flex items-center gap-3" aria-live="polite">
         <div className="crown-progress" role="progressbar" aria-valuemin={0} aria-valuemax={8} aria-valuenow={passed} aria-label="Checks passed">
-          <motion.span initial={false} animate={{ scaleX: passed / 8 }} style={{ width: "100%", originX: 0 }} transition={{ type: "spring", stiffness: 160, damping: 26 }} />
+          <span style={{ width: `${passed / 8 * 100}%`, transition: "width 160ms ease-out" }} />
         </div>
         <span className="shrink-0 text-[13px] text-muted-foreground tabular">{passed} of 8 steps done</span>
       </div>
@@ -229,13 +222,10 @@ function Checks({ go }: PageProps) {
               <button type="button" className="crown-step" data-state={s.state} aria-current={s.key === current.key ? "step" : undefined}
                 onClick={() => setOpen(s.key)}>
                 <span className="crown-step-mark" aria-hidden>
-                  <AnimatePresence mode="wait" initial={false}>
-                    {s.state === "pass" ? <motion.span key="ok" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }}
-                      transition={{ type: "spring", stiffness: 600, damping: 26 }}><Check className="size-3.5" strokeWidth={3} /></motion.span>
-                      : s.state === "busy" ? <motion.span key="busy" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><Loader2 className="size-3.5 animate-spin" /></motion.span>
-                      : s.state === "fail" ? <motion.span key="bad" initial={{ scale: 0.4 }} animate={{ scale: 1 }}><X className="size-3.5" strokeWidth={3} /></motion.span>
-                      : <motion.span key="n" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{i + 1}</motion.span>}
-                  </AnimatePresence>
+                  {s.state === "pass" ? <Check className="size-3.5" strokeWidth={3} />
+                    : s.state === "busy" ? <Loader2 className="size-3.5 animate-spin" />
+                    : s.state === "fail" ? <X className="size-3.5" strokeWidth={3} />
+                    : i + 1}
                 </span>
                 <span className="min-w-0 text-left">
                   <span className="block text-[15px] font-medium">{s.title}</span>
@@ -246,9 +236,7 @@ function Checks({ go }: PageProps) {
           })}
         </ol>
 
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.section key={current.key} initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -6 }}
-            transition={{ duration: 0.13, ease: [0.22, 1, 0.36, 1] }} className="crown-step-panel min-w-0 self-start" aria-busy={busy || Boolean(action)} aria-label={current.title}>
+          <section key={current.key} className="crown-step-panel min-w-0 self-start" aria-busy={busy || Boolean(action)} aria-label={current.title}>
             <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
               <span className="text-muted-foreground tabular">Step {index + 1} of 8</span>
               <span className="crown-state" data-state={current.state}>{WORD[current.state]}</span>
@@ -335,8 +323,7 @@ function Checks({ go }: PageProps) {
               {current.key !== "deck" && current.key !== "device" && <Button variant={current.key === "game" || current.key === "ready" ? "default" : "outline"} disabled={locked} onClick={() => void check()}><RefreshCw />{current.key === "game" ? "Check game" : current.key === "ready" ? "Check readiness" : answer ? "Check again" : "Check now"}</Button>}
               {index < 7 && <Button variant="ghost" onClick={() => setOpen(steps[index + 1].key)}>Next: {steps[index + 1].title}<ArrowRight /></Button>}
             </div>
-          </motion.section>
-        </AnimatePresence>
+          </section>
       </div>
 
       <Panel className="crown-note flex-row items-start gap-3">
