@@ -188,8 +188,9 @@ export function CardArt({ file, name, cost, variant = "base", exact = true, veri
   file: string | null | undefined; name: string; cost?: number | null; variant?: Variant; exact?: boolean; verified?: boolean
   art?: Art | null; size?: number; className?: string; showName?: boolean; fluid?: boolean
 }) {
-  const [broken, setBroken] = useState(false)
+  const [brokenUrl, setBrokenUrl] = useState<string | undefined>(undefined)
   const url = fileUrl(file)
+  const broken = Boolean(url && brokenUrl === url)
   const h = Math.round(size * 1.2)
   const noArt = variant !== "base" && !exact
   const capture = art === "capture" || (!!file && file.startsWith("assets/royale/cards/"))
@@ -199,7 +200,7 @@ export function CardArt({ file, name, cost, variant = "base", exact = true, veri
       <div className="relative w-full" style={fluid ? { aspectRatio: "302 / 363" } : { width: size, height: h }}>
         {url && !broken ? (
           <img src={url} alt={noArt ? `${name}: no ${FORM_WORD[variant]} art` : `${name}${variant !== "base" ? ` (${FORM_WORD[variant]})` : ""}`}
-            width={size} height={h} loading="lazy" decoding="async" onError={() => setBroken(true)}
+            width={size} height={h} loading="lazy" decoding="async" onError={() => setBrokenUrl(url)}
             className={cn("size-full object-contain", noArt && "opacity-30 grayscale", capture && "rounded-[10%]")} />
         ) : (
           <div className="flex size-full flex-col items-center justify-center gap-1 rounded-lg bg-muted p-1 text-center text-[10px] leading-tight text-muted-foreground">
