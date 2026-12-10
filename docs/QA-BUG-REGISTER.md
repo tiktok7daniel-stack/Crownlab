@@ -71,3 +71,28 @@ Core 8a1b8dd12059366bb6cee11f7784c1ca1851c13f; UI 4a022c5e35f56a90682428aadad688
 | QA-008–012, QA-014–015 | OPEN; affected product paths not modified in compared snapshots | Repair and rerun |
 
 No formal integrated closure. Six findings have scoped fix evidence; nine still require remediation/investigation or a blocked dependency gate.
+
+
+## Phase III checkpoint — 2026-12-10
+
+Pinned Core d8b51c61a28e6f58e5f072f030ce88c5c36819f3, UI 40b8313ec23bb4c055c3664c2d47e1d157bd155d, Deployment 2fd76dc325ab4c38d8412b24ed81b9e61514d2a6. No integrated candidate.
+
+| ID | Scoped result at inspected refs | Remaining gate |
+|---|---|---|
+| QA-001 | PASS — previous independent harness and matching bridge blob; UI CI 48551140910 regression pass | Real Qt timeout/reconnect |
+| QA-002 | PASS — same exact bridge blob and regression evidence | Real Qt malformed transport |
+| QA-003 | PASS prior independent extracted request test; inspect latest source still rejects malformed args | Rerun on full current source and integration |
+| QA-004 | PASS prior independent unsafe path test; latest source retains reserved-device rejection | Full build/install manifest |
+| QA-005 | FAIL/BLOCKED — reviewed source/requirements-windows.lock absent; Core CI 48552172733 failed pyminitouch resolution; installer skipped | Reviewed wheel strategy, locked build, installer |
+| QA-006 | FAIL — local extracted HTTP handler test dispatched inert fake updater in synthetic installed path without .git; legacy apply still only guards sys.frozen | Agent 01 disable/route legacy endpoint in installed distribution and prove no unsigned archive route; real package reachability still untested |
+| QA-007 | PASS — independent 100-poll previous harness; exact job-polling blob unchanged | Actual Qt/React load |
+| QA-008 | PASS — locally executed excerpt rejects non-object, preserves invalid original on write and nested defaults | Full settings save/restart |
+| QA-009 | PASS — locally executed excerpt returns empty safe view and refuses overwrite of invalid file | Full deck persistence/recovery |
+| QA-010 | PASS — locally executed excerpt retains dirty/saved snapshots on negative ack and succeeds on retry | Actual backend save and close behavior |
+| QA-011 | PASS — locally executed excerpt rejects float PID and accepts expected integer | Real supervisor readiness |
+| QA-012 | PASS — locally executed excerpt rejects array PACKAGE.json with ValueError | Actual staged package |
+| QA-013 | PASS — independently retrieved Deployment CI 48553030981: 17/17 each Windows PowerShell 5.1 and 7 | Actual installer hash, signature, timestamp |
+| QA-014 | PASS within UI CI 48551140910 and matching deck-workspace blob; independent current snapshot rerun requested | Integrated UI persistence |
+| QA-015 | FAIL — locally executed validate_package accepts synthetic stage without BUILD-MANIFEST.json | Trusted manifest/source identity and full extracted hash verification before activation |
+
+Local excerpt tests 7 cases / 5 pass / 2 fail; not complete module execution. Full snapshot runner CI 48553808963 is separate evidence; see QA-TEST-EVIDENCE.md for its actual status. All scoped PASS results retain native/integration gates. No formal release closure.
