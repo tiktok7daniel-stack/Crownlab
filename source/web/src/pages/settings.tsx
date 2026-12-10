@@ -5,6 +5,7 @@ import { Panel, PageHeader, Section, Pill, ErrorState, Loading, Seg } from "@/co
 import { useApp } from "@/lib/app-state"
 import type { PageProps } from "@/lib/nav"
 import { call } from "@/lib/bridge"
+import { requireOk } from "@/lib/action-confirmation"
 import { useCall } from "@/lib/use-call"
 import { useWindowState } from "@/components/cf/titlebar"
 import { toast } from "sonner"
@@ -47,10 +48,10 @@ export default function Settings({ embedded = false }: Partial<PageProps> & { em
   const setDeckLayout = (s: string) => { applyPreference("cf-deck-layout", s); setDeckLayoutState(s) }
 
   useEffect(() => { const o = new MutationObserver(() => setDark(document.documentElement.classList.contains("dark"))); o.observe(document.documentElement, { attributes: true }); return () => o.disconnect() }, [])
-  const theme = (d: boolean) => { document.documentElement.classList.toggle("dark", d); localStorage.setItem("cf-theme", d ? "dark" : "light"); call("set_theme", d ? "dark" : "light").catch(() => {}) }
+  const theme = (d: boolean) => { document.documentElement.classList.toggle("dark", d); localStorage.setItem("cf-theme", d ? "dark" : "light"); if (app) void call("set_theme", d ? "dark" : "light").then(result => requireOk(result, "Desktop theme save was not confirmed.")).catch(e => toast.error(String(e))) }
   const resetAppearance = () => {
     theme(false); setTextSize("default"); setDeckLayout("1"); setMotionPreference("system"); applyPreference("cf-motion", "system"); setTimeFormat("24"); applyPreference("cf-time-format", "24")
-    toast.success("Appearance defaults restored")
+    toast.success("Local appearance defaults restored")
   }
   const assets = useCall<Assets>("assets")
   return (
@@ -63,7 +64,7 @@ export default function Settings({ embedded = false }: Partial<PageProps> & { em
         <Panel className="flex-row flex-wrap items-center justify-between gap-3">
           <label htmlFor="play-language">Play &amp; Decks language / اللغة</label>
           <select id="play-language" className="rounded border bg-background p-2" value={state?.language ?? "en"} disabled={!app}
-            onChange={(event) => { void call("set_language", event.target.value).then(refresh).catch((e) => toast.error(String(e))) }}>
+            onChange={(event) => { const language = event.target.value; void call<{ language?: string; error?: string }>("set_language", language).then(result => { if (result?.error || result?.language !== language) throw new Error(result?.error || "Language selection was not confirmed."); refresh() }).catch((e) => toast.error(String(e))) }}>
             <option value="ar">العربية</option><option value="en">English</option>
           </select>
         </Panel>
