@@ -26,3 +26,6 @@ Read-only tool: source/scripts/deployment/check-windows-environment.ps1. PASS on
 Official references: https://www.mumuplayer.com/help/win/minimum-system-request-mumu-windows.html ; https://www.mumuplayer.com/help/win/how-to-upgrade-mumuplayer.html ; https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170 .
 
 Acceptance requires approved exact Windows build, reviewed lock, signed candidate, real GUI startup and QA results. No auto_apply or stable approval.
+
+## Phase 2 actual Windows CI
+https://github.com/tiktok7daniel-stack/Crownlab/actions/runs/48547735509 — Windows Server 2022, exact tested commit 5416d184266347c889c098ebdbc0b52e49dedb2c. Windows PowerShell 5.1.20348.5773: 17 passed, 0 failed. PowerShell 7.6.10: 17 passed, 0 failed. Both job steps and overall run SUCCESS. Tests are synthetic and isolated; no desktop Windows 11, production certificate, real installer, MuMu, or actual migration tested. Preflight intentionally returned unknown for unverified prerequisites. Details in docs/deployment/PHASE2-TEST-EVIDENCE.md.
