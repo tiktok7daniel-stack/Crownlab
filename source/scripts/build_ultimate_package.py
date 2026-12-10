@@ -140,7 +140,9 @@ def main(argv=None):
         tar = Path(tmp) / "app.tar"
         archive_application(ROOT, tar)
         with tarfile.open(tar) as t:
-            t.extractall(dest / "app", filter="data")
+            members = (member for member in t if not (a.distribution and
+                       (member.name == "media" or member.name.startswith("media/"))))
+            t.extractall(dest / "app", members=members, filter="data")
     if not (dest / "app" / "web" / "dist" / "index.html").is_file():
         sys.exit("refused: web/dist is not in HEAD (npm run build in web/, then commit)")
     if a.distribution:
