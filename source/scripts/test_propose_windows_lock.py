@@ -1,4 +1,7 @@
 import unittest
+import hashlib
+import tempfile
+from pathlib import Path
 from propose_windows_lock import propose
 
 def row(name):
@@ -18,3 +21,17 @@ class ProposalTests(unittest.TestCase):
     def test_duplicates_rejected(self):
         self.report["install"].append(row("PySide6"))
         with self.assertRaises(ValueError): propose(self.report)
+
+    def test_only_exact_allowlisted_local_wheel(self):
+        with tempfile.TemporaryDirectory() as d:
+            wheel=Path(d)/"pure_python_adb-0.3.0.dev0-py3-none-any.whl"
+            wheel.write_bytes(b"fixture")
+            self.report["install"].append({"metadata":{"name":"pure-python-adb","version":"0.3.0.dev0"},
+                "download_info":{"url":wheel.as_uri(),"archive_info":{}}})
+            with self.assertRaises(ValueError):
+                propose(self.report)
+            self.assertIn("pure-python-adb==0.3.0.dev0 --hash=sha256:"+hashlib.sha256(b"fixture").hexdigest(),
+                          propose(self.report,d))
+            self.report["install"][-1]["metadata"]["name"]="other"
+            with self.assertRaises(ValueError):
+                propose(self.report,d)

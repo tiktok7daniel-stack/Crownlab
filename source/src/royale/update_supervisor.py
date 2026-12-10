@@ -126,7 +126,7 @@ def wait_ready(proc,status,timeout=180):
         try:
             if status.is_file() and not status.is_symlink() and status.stat().st_size<=65536:
                 row=json.loads(status.read_text(encoding="utf-8"))
-                if row.get("pid")==proc.pid:
+                if isinstance(row,dict) and type(row.get("pid")) is int and row["pid"]==proc.pid:
                     if row.get("error"):
                         return False
                     if row.get("ready") is True:

@@ -76,7 +76,7 @@ def relay_window_status(path, expected_pid):
             return False
         with open(path,encoding="utf-8") as f:
             row=json.load(f)
-        if not isinstance(row,dict) or row.get("pid")!=expected_pid:
+        if not isinstance(row,dict) or type(row.get("pid")) is not int or row["pid"]!=expected_pid:
             return False
         if row.get("error"):
             return failed(str(row["error"]),row.get("log"))

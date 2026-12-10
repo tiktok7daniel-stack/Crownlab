@@ -49,7 +49,7 @@ jobs:
           node-version: '24.12.0'
       - name: Test full manifest contracts
         working-directory: source/scripts
-        run: python -m unittest -v test_build_source_candidate test_package_config test_package_archive test_propose_windows_lock test_bridge_request_contract
+        run: python -m unittest -v test_build_source_candidate test_package_config test_package_archive test_propose_windows_lock test_bridge_request_contract test_core_recovery_contract
       - name: Build frontend from npm lock
         working-directory: source/web
         run: |
@@ -82,8 +82,10 @@ jobs:
           $ErrorActionPreference='Stop'
           $PSNativeCommandUseErrorActionPreference=$true
           New-Item -ItemType Directory -Path lock-review | Out-Null
-          python -m pip --isolated install --dry-run --ignore-installed --only-binary=:all: --index-url https://pypi.org/simple --report lock-review/resolution.json -r source/src/requirements.txt -r source/app/requirements.txt 'cryptography==47.0.0' 'pip==25.3'
-          python source/scripts/propose_windows_lock.py lock-review/resolution.json lock-review/requirements-windows.lock
+          $wheelhouse=Join-Path $env:RUNNER_TEMP 'review-local-wheels'
+          python source/scripts/build_review_adb_wheel.py $wheelhouse
+          python -m pip --isolated install --dry-run --ignore-installed --only-binary=:all: --find-links $wheelhouse --index-url https://pypi.org/simple --report lock-review/resolution.json -r source/src/requirements.txt -r source/app/requirements.txt 'pure-python-adb==0.3.0.dev0' 'cryptography==47.0.0' 'pip==25.3'
+          python source/scripts/propose_windows_lock.py lock-review/resolution.json lock-review/requirements-windows.lock --local-wheel-dir $wheelhouse
           @('## Proposed Windows runtime lock (NOT APPROVED)', 'Review before committing to source/requirements-windows.lock.', '~~~text') | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           Get-Content lock-review/requirements-windows.lock | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           Write-Output 'BEGIN WINDOWS LOCK PROPOSAL (UNREVIEWED)'
@@ -113,7 +115,9 @@ jobs:
           $site=Join-Path $runtime 'Lib/site-packages'
           if (Test-Path -LiteralPath $site) { Remove-Item -LiteralPath $site -Recurse -Force }
           New-Item -ItemType Directory -Path $site | Out-Null
-          python -m pip --isolated install --require-hashes --only-binary=:all: --no-deps --index-url https://pypi.org/simple --target $site -r $lock
+          $wheelhouse=Join-Path $env:RUNNER_TEMP 'installer-local-wheels'
+          python source/scripts/build_review_adb_wheel.py $wheelhouse
+          python -m pip --isolated install --require-hashes --only-binary=:all: --no-deps --find-links $wheelhouse --index-url https://pypi.org/simple --target $site -r $lock
           $bundled=Join-Path $runtime 'python.exe'
           & $bundled -I -m pip check
           & $bundled -I -c "import cryptography, PySide6, numpy, cv2, onnxruntime; from PySide6 import QtWebEngineWidgets"

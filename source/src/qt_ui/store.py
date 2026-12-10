@@ -204,12 +204,29 @@ class Store(QObject):
     def save_blocking(self):
         """Save right now on the calling thread (window closing: the process ends right after)."""
         self._timer.stop()
-        if self.account and self._settings_account == self.account:
-            self.api.request("POST", f"/api/settings/{self.account}", self.S, timeout=10)
-        self.api.request("POST", "/api/app_settings", self.APP, timeout=10)
-        self._saved_S = json.dumps(self.S, sort_keys=True)
+        def acknowledged(result):
+            return isinstance(result, dict) and bool(result) and not result.get("error") and result.get("ok") is not False
+
+        save_account = bool(self.account and self._settings_account == self.account)
+        try:
+            if save_account:
+                result = self.api.request("POST", f"/api/settings/{self.account}", self.S, timeout=10)
+                if not acknowledged(result):
+                    raise ValueError("Account settings not acknowledged")
+            result = self.api.request("POST", "/api/app_settings", self.APP, timeout=10)
+            if not acknowledged(result):
+                raise ValueError("App settings not acknowledged")
+        except Exception:
+            self.save_error = "Settings were not confirmed by the backend. Retry before closing."
+            self._set_dirty(True)
+            if hasattr(self, "saved"):
+                self.saved.emit(False, "save_err")
+            return False
+        if save_account:
+            self._saved_S = json.dumps(self.S, sort_keys=True)
         self._saved_APP = json.dumps(self.APP, sort_keys=True)
-        self._set_dirty(False)
+        self._set_dirty(json.dumps(self.S, sort_keys=True) != self._saved_S)
+        return not self.dirty
 
     def discard(self):
         self.load_all()

@@ -57,7 +57,9 @@ def metadata(path):
     if p.is_symlink() or not p.is_file() or p.stat().st_size>1024*1024:
         raise ValueError("Invalid package metadata")
     m=json.loads(p.read_text(encoding="utf-8-sig"))
-    tag=m.get("release_tag")
+    if not isinstance(m,dict) or not isinstance(m.get("release_tag"),str):
+        raise ValueError("Invalid package metadata object or release identity")
+    tag=m["release_tag"]
     version_tuple(tag)
     return tag
 
