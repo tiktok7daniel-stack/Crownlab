@@ -13,3 +13,10 @@ UI polling and bridge source blobs unchanged at 4ce7727671559b1c90139b37827c1143
 ### Latest-fix checkpoint
 
 Independent synthetic polling test at 4a022c5e35f56a90682428aadad688a5cb2faafd: 100 concurrent poll attempts while one request pending produced exactly one transport call, recovery after rejection succeeded, stale job reply ignored and log bounded to 300 events. 3/3 passed. This closes the isolated polling contract gap only; actual process and UI load, Qt performance, CPU, RSS and startup timing remain NOT TESTED.
+
+
+## Phase III stress and recovery
+
+Added source/tests/qa_independent/test_phase3_faults.py and source/scripts/qa/bridge-stress.mjs: corruption recovery, explicit failed save and retry, ENOSPC injected at replace, interrupted stage/health/activation, committed pointer with failed journal, synthetic child lifecycle and 100 reordered bridge requests. Existing polling and bridge tests exercise concurrent polling and handshake recovery. The tests use temporary synthetic files and owned Python child processes, not the installed program. See exact CI evidence before marking PASS.
+
+Added source/scripts/qa/measure-windows-runtime.ps1, opt-in hash-verified launch in disposable VM, CPU estimates, aggregate working set, process count and first-window latency. First window is not supervisor-ready time; separately record real readiness log and close/reopen/crash outcomes. No real measurements collected. Actual process tree cleanup, OS storage exhaustion, update rollback and startup/CPU/RAM under native load remain NOT TESTED. Thresholds to be agreed on fixed VM configuration before acceptance.
