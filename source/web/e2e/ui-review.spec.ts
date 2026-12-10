@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => { await installReviewFixtures(page) })
 
 const pages = [
   ["play","Play"], ["decks","Decks"], ["matches","Match history"],
-  ["setup","Setup & settings"], ["dashboard","Home"], ["live","Live"],
+  ["setup","Setup"], ["dashboard","Home"], ["live","Live"],
   ["models","AI Models"], ["cards","Cards"], ["device","Device"], ["settings","Settings"],
   ["history","Match History"],
 ] as const
@@ -108,7 +108,7 @@ for (const [route, heading] of pages) {
 // Browser layout coverage only: native Windows/Qt compositing needs a separate live test.
 test("Window shell fills the viewport during repeated grow and shrink", async ({ page }) => {
   await page.goto("/#/setup")
-  await expect(page.getByRole("heading", { name: "Setup & settings" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Setup" })).toBeVisible()
   for (const dark of [false, true]) {
     const themeButton = page.getByRole("button", { name: dark ? "Dark theme" : "Light theme", exact: true })
     if (await themeButton.isVisible()) await themeButton.click()
