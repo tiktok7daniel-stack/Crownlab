@@ -8,6 +8,7 @@ import { useCall } from "@/lib/use-call"
 import { useWindowState } from "@/components/cf/titlebar"
 import { toast } from "sonner"
 import { Versions } from "@/components/cf/versions"
+import { FrameDiagnostics } from "@/components/cf/frame-diagnostics"
 
 type Assets = { manifest: { source: string; source_commit: string; licence: string; count: number; built: string; missing_forms: unknown[]; cards_without_picture: unknown[] }; verify: { pictures: number; bad: string[] } }
 const KEYS: [string, string][] = [["F9", "Stop everything, anywhere in Windows"], ["Ctrl K", "Go to any page"], ["Ctrl 1 … 9", "Open a page in the sidebar's order"], ["Ctrl T", "Light / dark"], ["F11", "Full screen (Escape leaves it)"]]
@@ -97,6 +98,7 @@ export default function Settings() {
       <Section title="Leaderboard" id="settings-leaderboard"><Panel><p className="text-sm text-muted-foreground">A Crownlab leaderboard service is not configured. No results are published from this section.</p></Panel></Section>
       <Section title="Streamer Mode" id="settings-streamer"><Panel><p className="text-sm text-muted-foreground">A streaming overlay integration is not configured in this build.</p></Panel></Section>
       <Section title="Notifications" id="settings-notifications"><Panel className="gap-3"><div className="flex items-center justify-between gap-3"><div><p className="font-medium">Notice when a session ends</p><p className="text-sm text-muted-foreground">Show a local notification. Errors and critical notices stay enabled.</p></div><button type="button" className="crown-switch" role="switch" aria-label="Notice when a session ends" aria-checked={sessionNotice} onClick={() => { const next = !sessionNotice; setSessionNotice(next); applyPreference("cf-session-notice", next ? "1" : "0") }}><span aria-hidden /></button></div><p className="text-sm text-muted-foreground">External notification delivery is not configured.</p></Panel></Section>
+      <Section title="Display performance"><FrameDiagnostics /></Section>
       {app && <PowerSettings />}
       <Section title="Updates & component versions" id="settings-updates" description="Statuses: Available, Compatible, Verified, Unsupported, Update required, Not tested.">
         <Versions />
