@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState, useRef, type Componen
 import type { PageKey, PageProps } from "@/lib/nav"
 import { MotionConfig, motion } from "motion/react"
 import {
-  Bot, ClipboardCheck, Download, FlaskConical, History, Layers, LayoutDashboard, Moon, Play, Radar, Search, Settings as SettingsIcon, TabletSmartphone,
+  Bot, Wrench, Download, FlaskConical, History, Layers, LayoutDashboard, Moon, Play, Radar, Search, Settings as SettingsIcon, TabletSmartphone,
   Sun,
 } from "lucide-react"
 import { CrownlabMark } from "@/components/cf/brand"
@@ -63,7 +63,7 @@ export const MAIN: NavItem[] = [
   { key: "play", name: "Play", icon: Play },
   { key: "decks", name: "Decks", icon: Layers },
   { key: "matches", name: "Match history", icon: History },
-  { key: "setup", name: "Setup", icon: ClipboardCheck },
+  { key: "setup", name: "Setup", icon: Wrench },
   { key: "settings", name: "Settings", icon: SettingsIcon },
 ]
 export const NAV: { group: string; items: NavItem[] }[] = [
