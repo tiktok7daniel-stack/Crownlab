@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { CardArt, ErrorState, Loading, Panel } from "@/components/cf/kit"
 import { useCall } from "@/lib/use-call"
 import { call, inApp } from "@/lib/bridge"
-import { ACTIVE, DRAFT, draftFromDeck, emptyDraft, moveCard, readDeckValue, slotForm, type DeckDraft } from "@/lib/deck-workspace"
+import { ACTIVE, DRAFT, draftFromDeck, editDraft, emptyDraft, moveCard, readDeckValue, restoreDraft, slotForm, type DeckDraft } from "@/lib/deck-workspace"
 import { usePlayLanguage } from "@/lib/play-language"
 import type { Art, BuilderCard, Variant } from "@/lib/types"
 
@@ -21,7 +21,7 @@ const reducedMotion = () => document.documentElement.dataset.motion === "reduced
 const settle = () => reducedMotion() ? { duration: 0 } : spring
 
 export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: {
-  onSaved: (id: string) => void; onUse: () => void; onDiscard: () => void; levels?: Record<string, number>
+  onSaved: (id: string) => void; onUse: () => void; onDiscard: (original?: DeckDraft) => void; levels?: Record<string, number>
   initialDeck?: { id: string; name: string; cards: string[] } | null
 }) {
   const { t } = usePlayLanguage()
@@ -41,7 +41,7 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: 
   const picked = draft.slots.map((key) => key ? byKey.get(slug(key)) : undefined)
   const update = (next: DeckDraft) => {
     if (pending) return
-    const edited = { ...next, dirty: true }
+    const edited = editDraft(draft, next)
     localStorage.setItem(DRAFT, JSON.stringify(edited))
     setDraft(edited)
   }
@@ -80,7 +80,7 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: 
     try {
       const result = await call<{ error?: string; id: string }>("deck_save", name, names, use)
       if (result.error) throw new Error(result.error)
-      const saved = { ...draft, name, presetId: result.id, dirty: false }
+      const saved = { ...draft, name, presetId: result.id, dirty: false, original: undefined }
       localStorage.setItem(DRAFT, JSON.stringify(saved))
       setDraft(saved)
       onSaved(result.id)
@@ -208,7 +208,7 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="min-w-0 break-words font-semibold">{draft.name || t("Deck editor", "محرر الديك")}</h2>
-            {draft.dirty && <span className="rounded-full bg-primary/10 px-2 py-1 text-xs text-primary">{t("Unsaved changes", "تعديلات غير محفوظة")}</span>}
+            {draft.dirty && <span className="rounded-full bg-primary/10 px-2 py-1 text-xs text-primary">{draft.original?.presetId && !draft.original.presetId.startsWith("preset:") ? t("Your copy (not saved)", "نسختك الشخصية (لم تحفظ)") : t("Unsaved changes", "تعديلات غير محفوظة")}</span>}
           </div>
           <Input disabled={pending} className="w-full sm:w-64" placeholder={t("Deck name", "اسم الديك")} aria-label={t("Deck name", "اسم الديك")}
             value={draft.name} onChange={(event) => update({ ...draft, name: event.target.value })} />
@@ -263,7 +263,7 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: 
         {selected !== null && <p role="status" className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm">{t("Next card goes to", "الكارت الجاي في")} {slotName(selected)} <button type="button" className="ms-2 underline" disabled={pending} onClick={() => setSelected(null)}>{t("Cancel selection", "الغي الاختيار")}</button></p>}
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" disabled={empty > 0} onClick={() => void copy()}><Link2 />{t("Copy deck link", "انسخ رابط الديك")}</Button>
-          <Button variant="ghost" disabled={pending || !draft.dirty} onClick={onDiscard}>{t("Discard", "الغي التعديلات")}</Button>
+          <Button variant="ghost" disabled={pending || !draft.dirty} onClick={() => onDiscard(restoreDraft(draft) ?? undefined)}>{t("Discard", "الغي التعديلات")}</Button>
           <Button variant="outline" disabled={pending || picked.some((card) => !card)} onClick={() => void save(false)}>{t("Save as preset", "احفظ كديك شخصي")}</Button>
           <Button disabled={pending || picked.some((card) => !card)} onClick={() => void save(true)}>{t("Save and use", "احفظ واستخدم")}</Button>
         </div>
