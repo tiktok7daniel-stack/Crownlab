@@ -16,6 +16,8 @@ JOURNAL="crownlab-update-journal.json"
 NAME=re.compile(r"v(?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})\.(?:0|[1-9][0-9]{0,5})-[0-9a-f]{16}")
 
 def safe_child(root, name):
+    # Compare canonical paths, including Windows short-name aliases.
+    root=Path(root).resolve()
     if not isinstance(name,str) or not NAME.fullmatch(name):
         raise ValueError("Invalid version directory name")
     versions=root/"versions"

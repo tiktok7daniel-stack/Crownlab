@@ -49,7 +49,7 @@ jobs:
           node-version: '24.12.0'
       - name: Test full manifest contracts
         working-directory: source/scripts
-        run: python -m unittest -v test_build_source_candidate test_package_config test_package_archive test_propose_windows_lock test_bridge_request_contract test_core_recovery_contract
+        run: python -m unittest -v test_build_source_candidate test_package_config test_package_archive test_propose_windows_lock test_bridge_request_contract test_core_recovery_contract test_update_isolation_contract
       - name: Build frontend from npm lock
         working-directory: source/web
         run: |

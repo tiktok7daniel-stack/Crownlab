@@ -60,3 +60,8 @@ Do not publish stable or enable auto_apply based on this report. Update each ent
 
 ## Build tool hash correction
 - Core run 48550683644: all 28 contract tests, frontend build, source staging and browser smoke passed. Resolver stopped before building the ADB wheel because the setuptools 80.9.0 lock used the sdist hash while pip was correctly downloading the wheel. Independently checked PyPI release-file metadata (https://pypi.org/project/setuptools/80.9.0/ and https://pypi.org/project/wheel/0.45.1/); replaced only the setuptools hash with the official wheel SHA-256, retained wheel-only and require-hashes constraints. ADB source hash also matches official PyPI release metadata. New run required; no lock or installer accepted yet.
+
+## Phase III — legacy update isolation and canonical root comparison
+- QA-006: disable the legacy HTTP apply endpoint and direct legacy archive updater entry point unconditionally, preserving unrelated autostart helpers and the signed release flow. This deliberately removes unsigned in-place source updating, including in development checkouts. New no-network regression tests prove both entry points fail closed; independent retest pending.
+- QA Windows snapshot run 48554888088 reported safe_child rejecting a temporary path alias in the final assertion of the newly added rollback test, after the earlier pointer/data assertions. Canonicalize root before containment comparison; new canonical-root regression test. Windows retest pending; no claim of actual rollback acceptance.
+- QA-005 remains blocked on pyminitouch wheel resolution; QA-015 remains open pending trusted extracted payload verification. No production authorization.
