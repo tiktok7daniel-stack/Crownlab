@@ -5,7 +5,6 @@ on:
     paths:
       - 'source/web/**'
       - '.github/workflows/crownlab-ui-review.yml'
-      - 'docs/UI-ENGINEERING-HANDOFF.md'
   workflow_dispatch:
 permissions:
   contents: read
@@ -117,6 +116,10 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           $env:UI_VISUAL_ROOT = "$env:GITHUB_WORKSPACE/ui-visual-baseline"
           npx playwright test --config playwright.ui-review.config.ts e2e/ui-visual.spec.ts --update-snapshots=none
+      - name: Record compact fixture screenshot diagnostics
+        if: always() && steps.visual_baseline.outcome == 'success'
+        shell: pwsh
+        run: ./source/web/scripts/ui-review-thumbnails.ps1 -Baseline "$env:GITHUB_WORKSPACE/ui-visual-baseline" -Candidate "$env:GITHUB_WORKSPACE/source/web/test-results/visual-candidate"
       - name: Record evidence scope
         if: always()
         shell: pwsh
