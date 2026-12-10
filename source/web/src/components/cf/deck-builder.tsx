@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { CardArt, ErrorState, Loading, Panel } from "@/components/cf/kit"
 import { useCall } from "@/lib/use-call"
 import { call, inApp } from "@/lib/bridge"
+import { copyConfirmed, requireOk } from "@/lib/action-confirmation"
 import { ACTIVE, DRAFT, draftFromDeck, editDraft, emptyDraft, moveCard, readDeckValue, restoreDraft, slotForm, type DeckDraft } from "@/lib/deck-workspace"
 import { usePlayLanguage } from "@/lib/play-language"
 import type { Art, BuilderCard, Variant } from "@/lib/types"
@@ -35,6 +36,7 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: 
   const [kind, setKind] = useState("")
   const [cost, setCost] = useState("")
   const [pending, setPending] = useState(false)
+  const savingRef = useRef(false)
   const { data, error, loading, reload } = useCall<{ cards: BuilderCard[] }>("builder_cards")
   const cards = data?.cards ?? []
   const byKey = new Map(cards.map((card) => [slug(card.key), card]))
@@ -66,20 +68,20 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: 
   const copy = async () => {
     try {
       const { copy_url } = await call<{ copy_url: string | null }>("deck_pictures", deckCards())
-      if (!copy_url) return
-      if (inApp()) await call("copy", copy_url)
-      else await navigator.clipboard.writeText(copy_url)
+      const native = inApp()
+      await copyConfirmed(copy_url, native ? text => call("copy", text) : navigator.clipboard?.writeText.bind(navigator.clipboard), native)
       toast.success(t("Deck link copied", "رابط الديك اتنسخ"))
     } catch (e) { toast.error((e as Error).message) }
   }
   const save = async (use: boolean) => {
-    if (pending || picked.some((card) => !card)) return
+    if (savingRef.current || !inApp() || picked.some((card) => !card)) return
     const names = deckCards()
     const name = draft.name.trim() || picked.slice(0, 2).map((card) => card!.name).join(" · ")
-    setPending(true)
+    savingRef.current = true; setPending(true)
     try {
-      const result = await call<{ error?: string; id: string }>("deck_save", name, names, use)
-      if (result.error) throw new Error(result.error)
+      const result = await call<{ error?: string; ok?: boolean; id: string }>("deck_save", name, names, use)
+      requireOk(result, "Deck save was not confirmed.")
+      if (typeof result.id !== "string" || !result.id) throw new Error("Saved deck identity is missing.")
       const saved = { ...draft, name, presetId: result.id, dirty: false, original: undefined }
       localStorage.setItem(DRAFT, JSON.stringify(saved))
       setDraft(saved)
@@ -99,7 +101,7 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: 
       }
     } catch (e) {
       toast.error(t("Save failed", "الحفظ فشل"), { description: (e as Error).message })
-    } finally { setPending(false) }
+    } finally { savingRef.current = false; setPending(false) }
   }
   const filters = [
     ["", t("All", "الكل")],
@@ -264,8 +266,8 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: 
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" disabled={empty > 0} onClick={() => void copy()}><Link2 />{t("Copy deck link", "انسخ رابط الديك")}</Button>
           <Button variant="ghost" disabled={pending || !draft.dirty} onClick={() => onDiscard(restoreDraft(draft) ?? undefined)}>{t("Discard", "الغي التعديلات")}</Button>
-          <Button variant="outline" disabled={pending || picked.some((card) => !card)} onClick={() => void save(false)}>{t("Save as preset", "احفظ كديك شخصي")}</Button>
-          <Button disabled={pending || picked.some((card) => !card)} onClick={() => void save(true)}>{t("Save and use", "احفظ واستخدم")}</Button>
+          <Button variant="outline" disabled={!inApp() || pending || picked.some((card) => !card)} onClick={() => void save(false)}>{t("Save as preset", "احفظ كديك شخصي")}</Button>
+          <Button disabled={!inApp() || pending || picked.some((card) => !card)} onClick={() => void save(true)}>{t("Save and use", "احفظ واستخدم")}</Button>
         </div>
       </Panel>
       <Panel className="crown-cards-panel gap-4" data-drop-remove={carry?.from != null ? true : undefined} data-hot={over === "out"}>
