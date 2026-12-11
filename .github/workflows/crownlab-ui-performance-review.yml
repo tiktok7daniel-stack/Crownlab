@@ -42,7 +42,7 @@ jobs:
         run: node ui-performance.mjs --self-test
       - name: Test update presentation and acknowledgement contracts
         working-directory: source/web
-        run: node --experimental-strip-types --test tests/update-presentation.test.mjs tests/action-confirmation.test.mjs
+        run: node --experimental-strip-types --test tests/update-presentation.test.mjs tests/action-confirmation.test.mjs tests/appearance-contract.test.mjs
       - name: Build offline browser UI
         working-directory: source/web
         run: |
@@ -54,6 +54,11 @@ jobs:
       - name: Measure browser render and idle resource metrics
         working-directory: source/web
         run: node ui-performance.mjs
+      - name: Verify responsive light and dark appearance
+        working-directory: source/web
+        env:
+          UI_REVIEW_STAGE: appearance-review
+        run: npx --no-install playwright test --config playwright.ui-review.config.ts e2e/ui-completion.spec.ts e2e/ui-review.spec.ts
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11.9'
