@@ -389,7 +389,7 @@ function Shown({ page, children }: { page: string; children: React.ReactNode }) 
     drawn()
     return () => { observer.disconnect(); cancelAnimationFrame(frame) }
   }, [page])
-  return <>{children}</>
+  return <div className="crown-page-enter" data-page-motion={page}>{children}</div>
 }
 
 type UpdateInfo = { packaged: boolean; available: boolean; count?: number; changes?: string[]; new_version?: string; rebuild?: boolean; why?: string; channel?: string; check_state?: string; remote_available?: boolean; version?: string; download_size?: number; auto_apply?: boolean }
