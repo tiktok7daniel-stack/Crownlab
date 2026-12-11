@@ -46,7 +46,7 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: 
   const filled = picked.filter(Boolean).length
   const complete = filled === 8
   const catalogueOpen = !complete || showCatalogue
-  useEffect(() => { if (!complete) setShowCatalogue(false) }, [complete])
+  useEffect(() => { setShowCatalogue(false) }, [complete])
   useEffect(() => () => { document.documentElement.classList.remove("crown-carrying") }, [])
   const update = (next: DeckDraft) => {
     if (pending || savingRef.current) return
@@ -91,10 +91,10 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: 
       const result = await call<{ error?: string; ok?: boolean; id: string }>("deck_save", name, names, use)
       requireOk(result, "Deck save was not confirmed.")
       if (typeof result.id !== "string" || !result.id) throw new Error("Saved deck identity is missing.")
+      savedConfirmed = true
       const saved = { ...draft, name, presetId: result.id, dirty: false, original: undefined }
       localStorage.setItem(DRAFT, JSON.stringify(saved))
       setDraft(saved)
-      savedConfirmed = true
       onSaved(result.id)
       if (use) {
         if (inApp()) {
@@ -290,7 +290,7 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: 
         {saveError && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{saveError}</p>}
         {complete && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/40 p-3"><span className="text-sm text-muted-foreground">Eight cards selected. Review the forms and save, or change cards.</span><Button variant="outline" size="sm" disabled={pending || Boolean(carry)} aria-expanded={catalogueOpen} aria-controls="deck-card-catalogue" onClick={() => setShowCatalogue(v => !v)}>{catalogueOpen ? "Hide cards" : "Change cards"}</Button></div>}
       </Panel>
-      <Panel id="deck-card-catalogue" hidden={!catalogueOpen && !carry} className="crown-cards-panel gap-4" data-drop-remove={carry?.from != null ? true : undefined} data-hot={over === "out"}>
+      <Panel id="deck-card-catalogue" hidden={!catalogueOpen && !carry} style={!catalogueOpen && !carry ? {display:"none"} : undefined} className="crown-cards-panel gap-4" data-drop-remove={carry?.from != null ? true : undefined} data-hot={over === "out"}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <h2 className="font-semibold">{t("Cards", "الكروت")}</h2>
           <label className="crown-search"><Search className="size-4 shrink-0" aria-hidden />
