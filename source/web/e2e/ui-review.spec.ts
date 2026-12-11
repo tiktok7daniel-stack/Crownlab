@@ -147,3 +147,20 @@ test("English-only appearance and native color scheme remain consistent across r
     await expect(page.locator("html")).toHaveAttribute("lang","en")
   }
 })
+
+test("Page motion runs once on navigation, respects reduced motion and stays idle", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cf-motion","full"))
+  await page.goto("/#/settings")
+  const surface=page.locator('[data-page-motion="settings"]')
+  await expect(surface).toBeVisible()
+  await expect(surface).toHaveCSS("animation-name","crown-page-arrive")
+  await expect.poll(()=>surface.evaluate(el=>el.getAnimations().filter(a=>a.playState==="running").length)).toBe(0)
+  await page.getByRole("radiogroup",{name:"Motion",exact:true}).getByRole("radio",{name:"Reduced",exact:true}).click()
+  await expect(page.locator("html")).toHaveAttribute("data-motion","reduced")
+  await expect(surface).toHaveCSS("animation-name","none")
+  await page.evaluate(()=>{window.location.hash="/setup"})
+  const setup=page.locator('[data-page-motion="setup"]')
+  await expect(setup).toBeVisible()
+  await expect(setup).toHaveCSS("animation-name","none")
+  await expect(setup.getByRole("heading",{name:"Setup",exact:true,level:1})).toBeVisible()
+})
