@@ -78,9 +78,15 @@ export default function Live({ go }: { go: (p: PageKey) => void }) {
         </div>
         <Panel className="text-sm">{play?.finish_after_match ? "Stopping after this match." : state.session?.reason || "No active session."}</Panel>
       </>}
-      {tab === "enemy" && <Panel className="gap-3 text-sm"><div className="font-semibold">Visible enemy units</div>
-        <div>{memory?.enemy_units_visible.join(" · ") || "None seen in a fresh memory read."}</div>
-        <div className="text-muted-foreground">Enemy hand is unknown; Crownlab does not infer unseen cards here.</div></Panel>}
+      {tab === "enemy" && <div className="space-y-4">
+        <Section title="Enemy cards revealed"><div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {(memory?.enemy_cards_seen ?? []).length ? memory?.enemy_cards_seen.map((card, index) =>
+            <Panel key={`${card}-${index}`} className="min-h-24 justify-center text-sm font-medium">{card}</Panel>)
+            : <Panel className="col-span-full text-sm text-muted-foreground">No opponent card has been confirmed by a fresh memory read.</Panel>}
+        </div></Section>
+        <Section title="Visible enemy units"><Panel className="text-sm">{memory?.enemy_units_visible.join(" · ") || "None seen in a fresh memory read."}</Panel></Section>
+        <p className="text-sm text-muted-foreground">The enemy's hidden hand and next cards are unknown until a play reveals them.</p>
+      </div>}
       {play && <div className="grid gap-3 sm:grid-cols-2">
         <Button size="lg" variant="outline" disabled={play.finish_after_match} onClick={() => void action("stop_after_match")}><Flag />{play.finish_after_match ? "Stopping after this match" : "Stop after this match"}</Button>
         <Button size="lg" variant="destructive" onClick={() => void action("emergency_stop")}><OctagonX />STOP NOW</Button>

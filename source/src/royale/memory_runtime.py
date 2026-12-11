@@ -119,11 +119,13 @@ class MemoryRuntime:
             self._status(generation, stop, status="connecting", reason="Verifying selected instance and game build")
             reader = self.factory(context, stop)
             root = None
+            enemy_feed = None
             parser = module("memory_policy")
             while not stop.is_set() and self.session.generation == generation:
                 if root is None:
                     try:
                         root = reader.discover(deadline=time.monotonic() + 75)["address"]
+                        enemy_feed = None
                     except ValueError as error:
                         self._clear(generation, stop)
                         self._status(generation, stop, status="waiting", reason=f"Waiting for a readable battle: {error}"[:400],
@@ -154,10 +156,20 @@ class MemoryRuntime:
                     continue
                 if parsed.get("finalized"):
                     root = None
+                    enemy_feed = None
                     self._clear(generation, stop)
                     self._status(generation, stop, status="waiting", reason="Memory world is finalized; waiting for a new battle")
                     stop.wait(1)
                     continue
+                try:
+                    if enemy_feed is None:
+                        enemy_feed = module("enemy_feed").EnemyFeed(parsed["own"], None)
+                    enemy_feed.update(parsed)
+                    parsed["enemy_seen_cards"] = [card for card in enemy_feed.view.header()["enemy_seen"]
+                                                   if isinstance(card, str)]
+                except (ValueError, KeyError, TypeError, RuntimeError):
+                    enemy_feed = None
+                    parsed["enemy_seen_cards"] = []
                 if fine_clock.now() - started > .65:
                     self._clear(generation, stop)
                     self._status(generation, stop, status="fallback", reason="Memory read is stale; using screen/ADB")
@@ -205,7 +217,9 @@ def observation_summary(sample):
                     if e.get("owner") != state["own"] and e.get("name")})
     return {"tick": state["tick"], "hand": hand,
             "elixir": round(state["elixir"] / 10000, 2),
-            "enemy_units_visible": enemy[:20], "enemy_hand_known": False,
+            "enemy_units_visible": enemy[:20],
+            "enemy_cards_seen": list(state.get("enemy_seen_cards", []))[:8],
+            "enemy_hand_known": False,
             "age_ms": round((fine_clock.now() - sample["received"]) * 1000),
             "source": "memory", "device": sample["device"]}
 

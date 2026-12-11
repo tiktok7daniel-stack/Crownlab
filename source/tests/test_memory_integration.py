@@ -23,10 +23,12 @@ class SessionTests(unittest.TestCase):
         sample = {"received": fine_clock.now(), "device": "mumu:2", "state": {
             "deck": [{"card_id": card_id} for card_id in ids], "hand_slots": [0, 1, 2, 3],
             "entities": [{"owner": 0, "name": "EnemyKnight"}, {"owner": 1, "name": "OwnKnight"}],
-            "own": 1, "elixir": 45000, "tick": 123}}
+            "own": 1, "elixir": 45000, "tick": 123,
+            "enemy_seen_cards": ["Fireball", "Cannon"]}}
         summary = observation_summary(sample)
         self.assertEqual(summary["hand"], [cards[i][0] for i in ids[:4]])
         self.assertEqual(summary["enemy_units_visible"], ["EnemyKnight"])
+        self.assertEqual(summary["enemy_cards_seen"], ["Fireball", "Cannon"])
         self.assertFalse(summary["enemy_hand_known"])
 
     def setUp(self):
