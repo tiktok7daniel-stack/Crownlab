@@ -192,6 +192,24 @@ class MemoryRuntime:
 RUNTIME = MemoryRuntime()
 
 
+def observation_summary(sample):
+    """Small, truthful UI view of a fresh read-only memory sample."""
+    if not sample:
+        return None
+    state = sample["state"]
+    cards = module("memory_policy").CARDS
+    deck = state["deck"]
+    hand = [cards.get(deck[i]["card_id"], (str(deck[i]["card_id"]),))[0]
+            for i in state["hand_slots"]]
+    enemy = sorted({str(e["name"]) for e in state["entities"]
+                    if e.get("owner") != state["own"] and e.get("name")})
+    return {"tick": state["tick"], "hand": hand,
+            "elixir": round(state["elixir"] / 10000, 2),
+            "enemy_units_visible": enemy[:20], "enemy_hand_known": False,
+            "age_ms": round((fine_clock.now() - sample["received"]) * 1000),
+            "source": "memory", "device": sample["device"]}
+
+
 def placement_mask(card_row, form, field, seat):
     """The archive's exact placement model; callers supply its explicit seat frame."""
     return module("crforge_mask").landing_tiles(card_row, form, field, seat)

@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / 'src'), str(Path(__file__).parent)]
 import numpy as np
 from royale.live_session import LiveSession
-from royale.memory_runtime import MemoryRuntime, capabilities, module, placement_mask, access_client
+from royale.memory_runtime import MemoryRuntime, capabilities, module, placement_mask, access_client, observation_summary
 from royale.crbot_play import CrBotPlayer
 from royale.screen_record import record_memory_frame
 from royale.session_log import SessionLog
@@ -16,6 +16,19 @@ from test_crbot_play import Clock, COSTS, HAND, proposal
 
 
 class SessionTests(unittest.TestCase):
+    def test_memory_live_summary_keeps_enemy_hand_unknown(self):
+        from royale import fine_clock
+        cards = module("memory_policy").CARDS
+        ids = list(cards)[:8]
+        sample = {"received": fine_clock.now(), "device": "mumu:2", "state": {
+            "deck": [{"card_id": card_id} for card_id in ids], "hand_slots": [0, 1, 2, 3],
+            "entities": [{"owner": 0, "name": "EnemyKnight"}, {"owner": 1, "name": "OwnKnight"}],
+            "own": 1, "elixir": 45000, "tick": 123}}
+        summary = observation_summary(sample)
+        self.assertEqual(summary["hand"], [cards[i][0] for i in ids[:4]])
+        self.assertEqual(summary["enemy_units_visible"], ["EnemyKnight"])
+        self.assertFalse(summary["enemy_hand_known"])
+
     def setUp(self):
         self.clock = Clock()
         self.session = LiveSession(self.clock)

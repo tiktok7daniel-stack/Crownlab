@@ -176,6 +176,7 @@ export function onWindow(fn: (w: WindowState) => void) {
 }
 
 export type AppState = {
+  memory_observation?: { tick: number; hand: string[]; elixir: number; enemy_units_visible: string[]; enemy_hand_known: boolean; age_ms: number; source: string; device: string } | null
   session?: {
     active: boolean; device: string | null; model: string | null; mode: string | null; deck: string[]
     record_only: boolean; reason: string

@@ -46,6 +46,14 @@ export default function Live({ go }: { go: (p: PageKey) => void }) {
         <Panel><div className="break-all font-mono text-[12.5px] leading-relaxed">{state?.decision || "No decision yet."}</div>
           {state?.status && <div className="mt-2 text-[12.5px] text-muted-foreground">{state.status}</div>}</Panel>
       </Section>
+      <Section title="Memory observer" description="Read-only battle data. CR-Bot currently decides from the screen picture.">
+        {state.memory_observation ? <Panel className="gap-2 text-sm">
+          <div>Own hand: {state.memory_observation.hand.join(" · ")}</div>
+          <div>Elixir: {state.memory_observation.elixir} · Tick: {state.memory_observation.tick} · Age: {state.memory_observation.age_ms} ms</div>
+          <div>Visible enemy units: {state.memory_observation.enemy_units_visible.join(" · ") || "None seen"}</div>
+          <div className="text-muted-foreground">Enemy hand: unknown. Source: memory on the selected device.</div>
+        </Panel> : <Panel className="text-sm text-muted-foreground">No fresh memory observation. See the session status for the reason.</Panel>}
+      </Section>
     </div>
   )
 }

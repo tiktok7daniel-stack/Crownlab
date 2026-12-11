@@ -123,7 +123,7 @@ class Bridge(QObject):
         online = getattr(self.w.api, "online", None)
         inf = list(getattr(m, "inference_ms", ()) or ())
         from royale.live_session import SESSION
-        from royale.memory_runtime import capabilities
+        from royale.memory_runtime import RUNTIME, capabilities, observation_summary
         session = SESSION.snapshot()
         if session['active'] and not session['record_only'] and session['frame'] and session['frame']['age_ms'] > 650:
             m.player.cancel_pending("Capture lost or stale")
@@ -150,6 +150,7 @@ class Bridge(QObject):
             "notices": self.notices,
             "can_record": bool(device and not running and not m.analyzing and not self.recorder.running),
             "session": session, "memory_backend": capabilities(),
+            "memory_observation": observation_summary(RUNTIME.sample()),
             "mode_index": m.auto_mode.currentIndex(), "matches": m.auto_matches.value(),
             "running": running, "analyzing": bool(m.analyzing or self.recorder.running),
             "can_start": bool(m.auto_button.isEnabled()) and not running and not self.recorder.running,
