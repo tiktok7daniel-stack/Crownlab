@@ -1,0 +1,35 @@
+name: Crownlab offline UI performance review
+on:
+  push:
+    branches: [codex/ui-performance-review-20261211]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-performance:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: source/web
+          submodules: false
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Test metrics calculation
+        working-directory: source/web
+        run: node ui-performance.mjs --self-test
+      - name: Build offline browser UI
+        working-directory: source/web
+        run: |
+          npm ci
+          npm run build
+      - name: Install Chromium for fixture tests
+        working-directory: source/web
+        run: npx playwright install chromium
+      - name: Measure browser render and idle resource metrics
+        working-directory: source/web
+        run: node ui-performance.mjs
