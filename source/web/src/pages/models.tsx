@@ -31,7 +31,6 @@ export default function Models({ go }: { go: (p: PageKey) => void }) {
       <Section title="Build and test your own model" description="This page lists model readiness. Your CRForge training runs and policy.pt files are managed in the simulator, and a trained file needs separate validation before live Play.">
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => go("crforge")}>Open CRForge training</Button>
-          <Button variant="outline" onClick={() => go("firstlight")}>Training Lab</Button>
         </div>
       </Section>
       <Section title="RoyaleMind integration status" description="Inventory and reported session status only. No live memory or game compatibility is established by this page.">

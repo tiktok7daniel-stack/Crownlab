@@ -2,7 +2,7 @@ import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useState, useRef
 import type { PageKey, PageProps } from "@/lib/nav"
 import { MotionConfig, motion } from "motion/react"
 import {
-  Bot, Wrench, Download, Dumbbell, Cpu, FlaskConical, History, Layers, LayoutDashboard, Moon, Play, Radar, Search, Settings as SettingsIcon, TabletSmartphone,
+  Bot, Wrench, Download, Cpu, FlaskConical, History, Layers, LayoutDashboard, Moon, Play, Radar, Search, Settings as SettingsIcon, TabletSmartphone,
   Sun,
 } from "lucide-react"
 import { CrownlabMark } from "@/components/cf/brand"
@@ -69,7 +69,6 @@ export const MAIN: NavItem[] = [
 export const NAV: { group: string; items: NavItem[] }[] = [
   { group: "Research Lab", items: [
     { key: "models", name: "AI models", icon: Bot },
-    { key: "firstlight", name: "Training Lab", icon: Dumbbell },
     { key: "crforge", name: "CRForge Simulator", icon: Cpu },
   ] },
   { group: "Monitoring", items: [
@@ -87,7 +86,7 @@ const ALL = [...MAIN, ...NAV.flatMap((g) => g.items), ...INNER]
 const SECTION: Partial<Record<PageKey, PageKey>> = { device: "setup" }
 
 /** Old addresses of pages that moved (Crownlab 8.0) still lead somewhere. */
-const MOVED: Record<string, PageKey> = { training: "firstlight", simulation: "crforge", replays: "history", knowledge: "history", performance: "history" }
+const MOVED: Record<string, PageKey> = { training: "crforge", firstlight: "crforge", simulation: "crforge", replays: "history", knowledge: "history", performance: "history" }
 function readPage(): PageKey {
   const h = window.location.hash.replace(/^#\/?/, "")
   if (Object.hasOwn(MOVED, h)) return MOVED[h]

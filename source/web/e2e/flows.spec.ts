@@ -197,19 +197,16 @@ test("Crownlab shell: title bar with four window buttons, no logo, moved pages",
   await expect(page.getByRole("button", { name: "Crownlab: go to Play" })).toHaveCount(1)
   await expect(bar.getByRole("group", { name: "Window" }).getByRole("button")).toHaveCount(4)
   await expect(page.locator("svg[viewBox='0 0 32 32']")).toHaveCount(0)          // the old crest
-  await expect(page.getByRole("button", { name: "Training Lab" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Training Lab" })).toHaveCount(0)
   await expect(page.getByRole("button", { name: "CRForge Simulator" })).toBeVisible()
   await page.goto("/#/training")
-  await expect(page.locator("main h1")).toHaveText("Training Lab")
+  await expect(page.locator("main h1")).toHaveText("CRForge Simulator")
   await page.goto("/#/simulation")
   await expect(page.locator("main h1")).toHaveText("CRForge Simulator")
 })
 
 test("research navigation opens training and simulator", async ({ page }) => {
   await page.goto("/")
-  await page.getByRole("button", { name: "Training Lab" }).click()
-  await expect(page.locator("main h1")).toHaveText("Training Lab")
-  await expect(page.getByRole("radio", { name: "Training", exact: true })).toBeVisible()
   await page.getByRole("button", { name: "CRForge Simulator" }).click()
   await expect(page.locator("main h1")).toHaveText("CRForge Simulator")
   await expect(page.getByRole("radio", { name: "Background battles" })).toBeVisible()

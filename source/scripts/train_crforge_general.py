@@ -54,7 +54,7 @@ import torch
 from torch import nn
 from torch.distributions import Categorical
 
-from crforge_env import ScriptedBot, VectorBattle, evaluate, random_opponent, wait_opponent
+from crforge_env import LadderConfig, ScriptedBot, VectorBattle, evaluate, random_opponent, wait_opponent
 from crforge_env.adapters import V4Adapter, provenance
 from crforge_env.evaluation import policy_adapters
 from crforge_env.fields import Registry
@@ -280,6 +280,8 @@ def train(args: argparse.Namespace) -> None:
     engine = dict(install=args.install, tables=args.tables, engine=args.engine)
     if args.engine == "synthetic":
         engine["synthetic_episode_steps"] = args.synthetic_episode_steps
+    else:
+        engine["config"] = LadderConfig(arena="TrainingCamp")
 
     with VectorBattle(args.envs, args.threads, **engine) as vector:
         s = vector.schema
@@ -365,6 +367,9 @@ def train(args: argparse.Namespace) -> None:
                 temporary,
             )  # fmt: skip
             os.replace(temporary, checkpoint_path)
+            progress_tmp = out / "progress.json.tmp"
+            progress_tmp.write_text(json.dumps({"update": update, "decisions": decisions}) + "\n", encoding="utf-8")
+            os.replace(progress_tmp, out / "progress.json")
 
         def evaluation(update: int, decisions: int, seconds: float) -> None:
             model.eval()
@@ -400,6 +405,8 @@ def train(args: argparse.Namespace) -> None:
         training_decks = [list(decks.values())[i % len(decks)] for i in range(args.envs)]
         vector.reset([int(x) for x in rng.integers(0, 2**31, args.envs)], training_decks, training_decks)
         resetting = np.zeros(args.envs, dtype=bool)  # battles the next step restarts
+        replay_path = out / "training-latest.json"
+        replay_written_at = 0.0
         start = time.time()
         decisions = int(previous["decisions"]) if previous else 0
         update = int(previous["update"]) if previous else 0
@@ -439,7 +446,13 @@ def train(args: argparse.Namespace) -> None:
                 b_dones[t] = torch.from_numpy(done[env_at].astype(np.float32)).to(device)
                 for i in np.flatnonzero(done & ~resetting):
                     episodes += 1
-                    faults += int(vector.infos[i, s.info["fault"]] != 0)
+                    fault = int(vector.infos[i, s.info["fault"]] != 0)
+                    faults += fault
+                    if args.engine == "ladder" and not fault and time.time() - replay_written_at >= 2:
+                        replay_tmp = replay_path.with_suffix(".json.tmp")
+                        replay_tmp.write_text(vector.replay_json(int(i)), encoding="utf-8")
+                        os.replace(replay_tmp, replay_path)
+                        replay_written_at = time.time()
                     winner = int(vector.infos[i, s.info["winner"]])
                     if not self_play and winner in (0, 1):
                         wins += winner == seat_at[i]
@@ -492,6 +505,10 @@ def train(args: argparse.Namespace) -> None:
             )
             if update % args.eval_every == 0:
                 evaluation(update, decisions, seconds)
+            else:
+                save(update, decisions)
+            if args.stop_file and Path(args.stop_file).is_file():
+                break
         if update % args.eval_every != 0:
             evaluation(update, decisions, time.time() - start)
 
@@ -507,6 +524,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--training-decks", default="", help="comma-separated names from starter,hog,giant,lava")
     p.add_argument("--resume", action="store_true", help="continue the same run from policy.pt")
     p.add_argument("--init-checkpoint", default="", help="start a new run from another compatible model's weights")
+    p.add_argument("--stop-file", default="", help="finish the current update, save a checkpoint, then exit")
     p.add_argument("--opponent", default="random", choices=[*OPPONENTS, "self"])
     p.add_argument("--eval-opponent", default="random", choices=list(OPPONENTS))
     p.add_argument("--eval-every", type=int, default=20, help="updates between evaluations")

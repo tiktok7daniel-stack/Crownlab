@@ -73,12 +73,18 @@ def list_runs():
         except (OSError, ValueError, KeyError):
             pass
         active = next((device for device, row in _runs.items() if row[1] == folder.name and row[0].poll() is None), None)
+        replay = folder / "training-latest.json"
+        try:
+            saved_update = int(json.loads((folder / "progress.json").read_text(encoding="utf-8"))["update"])
+        except (OSError, ValueError, KeyError, TypeError):
+            saved_update = max((e["update"] for e in evaluations.values()), default=0)
         rows.append({"name": folder.name, "checkpoint": str(checkpoint), "updated_at": checkpoint.stat().st_mtime,
                      "decks": config.get("decks") or list(evaluations), "opponent": config.get("opponent") or "unknown",
                      "eval_opponent": config.get("eval_opponent") or "unknown", "source": config.get("source") or "",
                      "device": active or config.get("device") or "unknown", "running": bool(active),
+                     "replay": str(replay) if replay.is_file() else "",
                      "evaluations": evaluations, "history": {k: v[-6:] for k, v in history.items()},
-                     "last_update": max((e["update"] for e in evaluations.values()), default=0)})
+                     "last_update": saved_update})
     return rows
 
 
@@ -96,8 +102,9 @@ def checkpoint_info(name):
     code = ("import json,sys,torch; c=torch.load(sys.argv[1],map_location='cpu',weights_only=True); "
             "a=c['args']; print(json.dumps({k:a.get(k) for k in "
             "('device','training_decks','opponent','eval_opponent','envs')}|{'update':c['update']}))")
-    result = subprocess.run([str(python), "-c", code, str(path)], capture_output=True, text=True, timeout=15,
-                            creationflags=NO_WINDOW)
+    env = {k: v for k, v in os.environ.items() if k.upper() not in ("PYTHONPATH", "PYTHONHOME")}
+    result = subprocess.run([str(python), "-c", code, str(path)], capture_output=True, text=True, timeout=30,
+                            cwd=str(ROOT), env=env, creationflags=NO_WINDOW)
     if result.returncode:
         raise RuntimeError(result.stderr[-500:] or "Cannot read saved checkpoint")
     info = json.loads(result.stdout)
@@ -159,12 +166,15 @@ def start(device, name, *, resume=False, minutes=60, updates=100000, decks="star
         if device in _runs and _runs[device][0].poll() is None:
             raise ValueError(f"{device.upper()} training is already running")
         folder.mkdir(parents=True, exist_ok=True)
+        stop_file = folder / "stop.request"
+        stop_file.unlink(missing_ok=True)
         log = folder / "training.log"
         args = [str(python), "-u", str(SCRIPT), "--install", str(install), "--tables", str(tables),
                 "--out", str(folder), "--general", "--training-decks", decks, "--device", device, "--opponent", opponent,
                 "--eval-opponent", "random", "--envs", "8" if device == "cuda" else "4",
                 "--threads", "2", "--steps", "128", "--eval-every", "10", "--eval-episodes", "8",
                 "--minutes", str(minutes), "--updates", str(updates)]
+        args += ["--stop-file", str(stop_file)]
         if resume:
             args.append("--resume")
         else:
@@ -187,12 +197,11 @@ def stop(device):
     with _lock:
         row = _runs.get(device)
         if row and row[0].poll() is None:
-            row[0].terminate()
+            (row[2] / "stop.request").write_text("stop\n", encoding="utf-8")
             try:
-                row[0].wait(timeout=3)
+                row[0].wait(timeout=30)
             except subprocess.TimeoutExpired:
-                row[0].kill()
-                row[0].wait(timeout=3)
+                return {**_view(device), "note": "Finishing the current update before saving. Check again shortly."}
         return _view(device)
 
 

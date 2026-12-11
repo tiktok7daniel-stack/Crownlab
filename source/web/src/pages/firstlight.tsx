@@ -45,7 +45,7 @@ export default function FirstLight(_: PageProps) {
         { k: "results", n: "Checkpoints & results" }, { k: "replays", n: "Replays" }]} />
       {tab === "models" && <Models />}
       {tab === "battle" && <CRForgeWindow section="firstlight" defaults={{ seat0: "everlight", seat1: "general" }} />}
-      {tab === "train" && <><GeneralTraining /><Training /></>}
+      {tab === "train" && <Training />}
       {tab === "results" && <Results />}
       {tab === "replays" && <Replays section="firstlight-replay" />}
     </div>
@@ -54,7 +54,7 @@ export default function FirstLight(_: PageProps) {
 
 type GeneralRun = { device: string; running: boolean; exit_code?: number | null; name?: string; checkpoint?: string; tail?: string }
 type GeneralScore = { wins: number; games: number; update: number; decisions: number; opponent: string }
-type SavedGeneralRun = { name: string; checkpoint: string; updated_at: number; decks: string[]; opponent: string; eval_opponent: string; source: string; device: string; running: boolean; last_update: number; evaluations: Record<string, GeneralScore>; history: Record<string, GeneralScore[]> }
+type SavedGeneralRun = { name: string; checkpoint: string; replay: string; updated_at: number; decks: string[]; opponent: string; eval_opponent: string; source: string; device: string; running: boolean; last_update: number; evaluations: Record<string, GeneralScore>; history: Record<string, GeneralScore[]> }
 export function GeneralTraining() {
   const [runs, setRuns] = useState<Record<string, GeneralRun>>({})
   const [saved, setSaved] = useState<SavedGeneralRun[]>([])
@@ -74,11 +74,19 @@ export function GeneralTraining() {
   const action = async (device: string, command: "start" | "resume" | "stop") => {
     setMessage("")
     try {
-      if (command === "stop") await call("general_train_stop", device)
+      if (command === "stop") {
+        const result = await call<{ note?: string }>("general_train_stop", device)
+        setMessage(result.note || "Training stopped. The latest completed update is saved.")
+      }
       else await call("general_train_start", device, names[device], command === "resume", Number(minutes), Number(updates),
         firstDeck === secondDeck ? firstDeck : `${firstDeck},${secondDeck}`, opponent, command === "start" ? initFrom : "")
       refresh()
     } catch (e) { setMessage(String(e)) }
+  }
+  const watch = async (run: SavedGeneralRun) => {
+    setMessage("")
+    try { await call("crforge_open", { mode: "replay", path: run.replay, external: true }) }
+    catch (e) { setMessage(String(e)) }
   }
   const valid = Number.isInteger(Number(minutes)) && Number(minutes) >= 1 && Number(minutes) <= 1440 &&
     Number.isInteger(Number(updates)) && Number(updates) >= 1 && Number(updates) <= 1000000
@@ -125,7 +133,7 @@ export function GeneralTraining() {
       <label className="grid gap-1 text-sm">Minutes this session<Input type="number" min={1} max={1440} value={minutes} onChange={e => setMinutes(e.target.value)} /></label>
       <label className="grid gap-1 text-sm">Stop at update number<Input type="number" min={1} max={1000000} value={updates} onChange={e => setUpdates(e.target.value)} /></label>
     </div>
-    <p className="text-xs text-muted-foreground">A session ends when its time limit or update target is reached. The checkpoint is saved every 10 updates. To train longer, select a saved run and set a higher target.</p>
+    <p className="text-xs text-muted-foreground">A session ends at its time limit or update target. Stop finishes the current update and saves it. To train longer, select a saved run and set a higher target.</p>
     <div className="grid gap-3 md:grid-cols-2">{(["cuda", "cpu"] as const).map(device => {
       const run = runs[device]
       const selected = saved.find(s => s.name === names[device])
@@ -134,7 +142,7 @@ export function GeneralTraining() {
       return <Panel key={device} className="gap-2">
         <div className="font-medium">{device === "cuda" ? "GPU training" : "CPU training"} · {run?.running ? "running" : run?.exit_code === 0 ? "finished" : run?.exit_code == null ? "idle" : "stopped or failed"}</div>
         <Input aria-label={`${device} run name`} placeholder="Unique run name" value={names[device]} onChange={e => setNames(s => ({ ...s, [device]: e.target.value }))} />
-        <div className="flex flex-wrap gap-2">{run?.running ? <Button variant="destructive" onClick={() => void action(device, "stop")}>Stop</Button> : <>
+        <div className="flex flex-wrap gap-2">{run?.running ? <Button variant="destructive" onClick={() => void action(device, "stop")}>Stop and save</Button> : <>
           <Button disabled={!inApp() || !valid || Boolean(selected) || initFrom === names[device] || !/^[A-Za-z0-9_-]{1,48}$/.test(names[device])} onClick={() => void action(device, "start")}>Start new run</Button>
           <Button variant="outline" disabled={!inApp() || !valid || !selected || !matches || Number(updates) <= (selected?.last_update ?? 0)} onClick={() => void action(device, "resume")}>Continue saved run</Button>
         </>}</div>
@@ -146,8 +154,10 @@ export function GeneralTraining() {
     <Panel className="gap-2"><div className="font-medium">Saved model files</div>
       {saved.length === 0 ? <p className="text-sm text-muted-foreground">No saved run yet. Start a new run above.</p> : saved.map(run => <div key={run.name} className="flex flex-wrap items-center gap-2 border-t pt-2 text-sm">
         <Button size="sm" variant="outline" onClick={() => choose(run)}>Select {run.name}</Button>
+        {run.replay && <Button size="sm" variant="outline" onClick={() => void watch(run)}>Watch last training battle</Button>}
         <span>update {run.last_update} · {run.decks.join(" + ") || "unknown decks"} · {run.opponent}{run.source ? ` · from ${run.source}` : ""} · {run.running ? "training" : "saved"}</span>
         <span className="w-full break-all text-xs text-muted-foreground">{run.checkpoint}</span>
+        {run.replay && <span className="w-full text-xs text-muted-foreground">The viewer opens the latest completed training battle as a replay. It does not show the current in-progress battle.</span>}
         <span className="w-full text-xs">{Object.entries(run.evaluations).map(([deck, e]) => `${deck}: ${e.wins}/${e.games} wins vs ${e.opponent}`).join(" · ") || "No completed evaluation yet"}</span>
         {Object.entries(run.history).map(([deck, scores]) => <span key={deck} className="w-full text-xs text-muted-foreground">{deck} progress: {scores.map(e => `u${e.update} ${e.wins}/${e.games} vs ${e.opponent}`).join(" → ")}</span>)}
       </div>)}
