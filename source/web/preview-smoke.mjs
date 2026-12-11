@@ -20,12 +20,12 @@ try {
       req.name === 'history' ? { rows: [], totals: { sessions: 1, with_result: 4, wins: 3, losses: 1, draws: 0, win_rate: 0.75, crowns_for: 0, crowns_against: 0, plays: 0 } } : null;
     await route.fulfill({ json: data === null ? { error: 'needs the app', app: false } : { data, app: false } });
   });
-  // Each research route has its own page; legacy URLs must resolve to the matching page.
+  // Training and simulation now share one CRForge workspace; old URLs land there.
   for (const [hash, heading] of [
     ['models', 'AI Models'],
-    ['firstlight', 'Training Lab'],
+    ['firstlight', 'CRForge Simulator'],
     ['crforge', 'CRForge Simulator'],
-    ['training', 'Training Lab'],
+    ['training', 'CRForge Simulator'],
     ['simulation', 'CRForge Simulator'],
   ]) {
     await page.goto('http://127.0.0.1:4173/#/' + hash);
