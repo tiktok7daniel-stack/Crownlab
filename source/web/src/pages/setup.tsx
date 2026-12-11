@@ -2,7 +2,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 import {
-  ArrowRight, Check, Layers, Loader2, Lock, Play, RefreshCw, ScanEye, TabletSmartphone, Wand2, X,
+  ArrowLeft, ArrowRight, Check, Layers, Loader2, Lock, Play, RefreshCw, ScanEye, TabletSmartphone, Wand2, X,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { type EmulatorCopy } from "@/components/cf/emulator-choices"
@@ -161,6 +161,7 @@ function Checks({ go }: PageProps) {
     return busy ? base.map(s => ({ ...s, state: "busy" as State })) : base
   }, [answer, answerScope, scope, busy, deck?.name, deck?.cards.length, deck?.playable, confirmed, app, state?.model, state?.model_problem])
   const passed = steps.filter((s) => s.state === "pass").length
+  const remaining = steps.filter((s) => s.state !== "pass").length
   const first = steps.find((s) => s.state !== "pass")?.key ?? "ready"
   const current = steps.find((s) => s.key === (open ?? first)) ?? steps[0]
   const index = steps.indexOf(current)
@@ -203,11 +204,18 @@ function Checks({ go }: PageProps) {
       {autoMessage && <p role="status" className="text-sm text-muted-foreground">{autoMessage}</p>}
       {checkError && <p role="alert" className="rounded-lg border border-destructive/40 p-3 text-sm text-destructive">Check failed: {checkError}</p>}
 
+      <div className="rounded-xl border bg-card p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><h3 className="font-semibold">Setup progress</h3><p className="text-sm text-muted-foreground">{busy ? "Checking the selected device…" : answer ? remaining ? `${remaining} checks still need attention.` : "All setup checks passed. Runtime compatibility is not verified here." : "Run the checks to see the current device status."}</p></div>
+          <Button size="sm" variant="outline" disabled={locked} onClick={() => void check()}><RefreshCw className={busy ? "animate-spin" : ""} />Check all</Button>
+        </div>
+        {answer?.checked_at && !busy && <p className="text-xs text-muted-foreground break-words">Last checked: {answer.checked_at}</p>}
       <div className="flex items-center gap-3" aria-live="polite">
         <div className="crown-progress" role="progressbar" aria-valuemin={0} aria-valuemax={8} aria-valuenow={passed} aria-label="Checks passed">
           <span style={{ width: `${passed / 8 * 100}%`, transition: "width 160ms ease-out" }} />
         </div>
         <span className="shrink-0 text-[13px] text-muted-foreground tabular">{passed} of 8 steps done</span>
+      </div>
       </div>
 
       <div className="grid min-w-0 gap-6 @min-[850px]:grid-cols-[minmax(220px,30%)_minmax(0,1fr)]">
@@ -231,7 +239,7 @@ function Checks({ go }: PageProps) {
           })}
         </ol>
 
-          <section key={current.key} className="crown-step-panel min-w-0 self-start" aria-busy={busy || Boolean(action)} aria-label={current.title}>
+          <section key={current.key} className="crown-step-panel min-w-0 self-start crown-setup-detail" aria-busy={busy || Boolean(action)} aria-label={current.title}>
             <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
               <span className="text-muted-foreground tabular">Step {index + 1} of 8</span>
               <span className="crown-state" data-state={current.state}>{WORD[current.state]}</span>
@@ -299,6 +307,7 @@ function Checks({ go }: PageProps) {
               {!validDisplay && <p role="status" className="text-sm text-destructive">Required: 1080 × 1920 at 270 DPI.</p>}
               <Button disabled={locked || !selected?.boot_ready || !validDisplay} onClick={() => { if (window.confirm("Apply display settings to the selected MuMu device?")) void perform("setup_apply_display",...display.map(Number)) }}>Apply display settings</Button>
             </div>}
+            {current.key === "observer" && <p className="mt-4 rounded-lg border bg-muted/50 px-3 py-2 text-sm text-muted-foreground">Setup verifies screenshots and local files only. A successful check is not a runtime validation.</p>}
             {current.key === "observer" && <dl className="crown-setup-facts mt-5"><dt>Screen capture</dt><dd>{current.screenshot_verified === true ? "Verified dimensions" : current.screenshot_verified === false ? "Not verified" : "Not checked"}</dd><dt>Observer module files</dt><dd>{current.module_files_expected == null ? "Not checked" : `${current.module_files_present ?? 0}/${current.module_files_expected} present`}</dd><dt>Helper files</dt><dd>{current.helper_files_present ?? "Not checked"}</dd><dt>Live memory validation</dt><dd>Not verified by Setup — file presence only</dd></dl>}
             {current.key === "observer" && !busy && preview && <figure className="mt-4 space-y-2">
               <img src={preview.url} alt="Clash Royale on the selected emulator" className="max-h-96 max-w-full rounded-lg border object-contain" />
@@ -309,7 +318,8 @@ function Checks({ go }: PageProps) {
             </p>}
             {current.key === "deck" && deck && pictures.data && <div className="mt-4 max-w-[560px]"><DeckStrip pictures={pictures.data.pictures} size={64} /></div>}
 
-            <div className="mt-6 flex flex-wrap items-center gap-2">
+            <div className="mt-6 flex flex-wrap items-center gap-2 border-t pt-4">
+              {index > 0 && <Button variant="ghost" onClick={() => setOpen(steps[index - 1].key)}><ArrowLeft />Previous step</Button>}
               {current.key === "observer" && app && <Button disabled={locked || !selected?.boot_ready} onClick={() => void check(true)}><ScanEye />Capture preview</Button>}
 
               {current.key === "deck" && <Button variant={current.state === "pass" ? "outline" : "default"} onClick={() => go("decks")}><Layers />{deck ? "Change deck" : "Choose a deck"}</Button>}
