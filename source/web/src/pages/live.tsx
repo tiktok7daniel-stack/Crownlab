@@ -5,12 +5,15 @@ import { Button } from "@/components/ui/button"
 import { Panel, PageHeader, Stat, Dot, Empty, Section, Loading } from "@/components/cf/kit"
 import { useApp } from "@/lib/app-state"
 import { SessionStatus } from "@/components/cf/session-status"
+import { GameplayReview } from "@/components/cf/gameplay-review"
 import { call } from "@/lib/bridge"
 import type { PageKey } from "@/lib/nav"
 
 export default function Live({ go }: { go: (p: PageKey) => void }) {
   const { state, app } = useApp()
   const [opening, setOpening] = useState(false)
+  const [review, setReview] = useState(false)
+  const reviewControl = <Button variant="outline" aria-expanded={review} onClick={()=>setReview(v=>!v)}>{review ? "Close offline review" : "Open offline review"}</Button>
   const openLive = async () => {
     if (opening) return
     setOpening(true)
@@ -21,6 +24,8 @@ export default function Live({ go }: { go: (p: PageKey) => void }) {
     <div className="space-y-6">
       <PageHeader title="Live" description="What the model sees and decides, while it plays or watches." />
       <Empty icon={<Radar />} title="Live data comes from the running app">Start Crownlab and press Watch or Start in Play.</Empty>
+      {reviewControl}
+      {review && <GameplayReview />}
     </div>
   )
   if (!state) return <Loading rows={4} />
@@ -42,6 +47,8 @@ export default function Live({ go }: { go: (p: PageKey) => void }) {
         <Stat label="Inference p95" value={state?.inference?.p95 ?? null} decimals={1} suffix="ms" />
         <Stat label="Inference p99" value={state?.inference?.p99 ?? null} decimals={1} suffix="ms" />
       </div>
+      {reviewControl}
+      {review && <GameplayReview />}
       <Section title="Latest decision">
         <Panel><div className="break-all font-mono text-[12.5px] leading-relaxed">{state?.decision || "No decision yet."}</div>
           {state?.status && <div className="mt-2 text-[12.5px] text-muted-foreground">{state.status}</div>}</Panel>
