@@ -68,7 +68,12 @@ test("Completed deck collapses catalogue; editing and draft restore remain avail
     if(body.name!=="builder_cards") return route.fallback()
     await route.fulfill({json:{data:{cards},app:false}})
   })
-  await page.addInitScript(()=>localStorage.removeItem("crownlab-deck-draft"))
+  await page.addInitScript(()=>{
+    if (!sessionStorage.getItem("deck-fixture-initialized")) {
+      localStorage.removeItem("crownlab-deck-draft")
+      sessionStorage.setItem("deck-fixture-initialized","1")
+    }
+  })
   await page.goto("/#/decks")
   const progress=page.getByRole("progressbar",{name:"Cards selected"})
   await expect(progress).toHaveAttribute("aria-valuenow","0")
@@ -87,4 +92,7 @@ test("Completed deck collapses catalogue; editing and draft restore remain avail
   await expect(progress).toHaveAttribute("aria-valuenow","8")
   await expect(catalogue).toBeHidden()
   await expect(page.getByRole("button",{name:"Save and use",exact:true})).toBeDisabled()
+  await page.reload()
+  await expect(progress).toHaveAttribute("aria-valuenow","8")
+  await expect(catalogue).toBeHidden()
 })
