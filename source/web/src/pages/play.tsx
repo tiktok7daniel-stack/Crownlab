@@ -46,6 +46,7 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
   const { rtl, t } = usePlayLanguage()
   const [expanded, setExpanded] = useState(false)
   const [starting, setStarting] = useState(false)
+  const [selectingModel, setSelectingModel] = useState(false)
   const startPending = useRef(false)
   const [legacyActive] = useState(() => readDeckValue<SelectedDeck>(ACTIVE))
   const active = app ? state?.active_deck : legacyActive
@@ -73,6 +74,16 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
     setChosen(next)
     setExpanded(false)
   }
+  const selectModel = async (index: number) => {
+    if (busy || starting || selectingModel) return
+    setSelectingModel(true)
+    try {
+      const result = await call<{ model?: string; error?: string }>("set_model", index)
+      if (result.error || !result.model) throw new Error(result.error || "Model selection was not confirmed.")
+      refresh()
+    } catch (error) { toast.error((error as Error).message) }
+    finally { setSelectingModel(false) }
+  }
   const start = async () => {
     if (startPending.current || !app || !supported || !runtimeDeck || !state?.can_start || !isConfirmed) return
     startPending.current = true
@@ -90,6 +101,18 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
     <div dir={rtl ? "rtl" : "ltr"} className="crown-deck-workspace crown-play-workspace space-y-5">
       <SessionStatus />
       <h1 className="text-[22px] font-semibold tracking-[-0.01em]">{t("Play", "اللعب")}</h1>
+      <Panel className="gap-2">
+        <label htmlFor="play-model" className="text-sm font-medium">{t("AI model", "الموديل")}</label>
+        <select id="play-model" className="h-10 w-full max-w-md rounded-md border bg-background px-3 text-sm"
+          value={state?.model_index ?? ""} disabled={!app || busy || starting || selectingModel}
+          onChange={(event) => void selectModel(Number(event.target.value))}>
+          {(state?.models ?? []).filter((model) => model.key === "cr-bot" || model.key === "native").map((model) =>
+            <option key={model.key} value={model.index}>{model.name}</option>)}
+          {state?.models?.find((model) => model.index === state.model_index && model.key !== "cr-bot" && model.key !== "native") &&
+            <option value={state.model_index}>{state.model}</option>}
+        </select>
+        <p className="text-xs text-muted-foreground">{t("CR-Bot uses Hog 2.6 base cards. Native Brain uses its starter deck in Training Camp only. Confirm the matching deck below before Start.", "CR-Bot يستخدم Hog 2.6 بالبطاقات الأساسية. Native Brain يستخدم ديك البداية في Training Camp فقط. أكّد الديك المطابق قبل البدء.")}</p>
+      </Panel>
       <Panel className="crown-play-bar gap-3" >
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
