@@ -10,12 +10,30 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: source/web
-          submodules: false
-          lfs: false
-          persist-credentials: false
+      - name: Fetch exact commit without enumerating legacy submodules
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:GH_TOKEN"))
+          Write-Output "::add-mask::$auth"
+          $env:GIT_CONFIG_COUNT = '1'
+          $env:GIT_CONFIG_KEY_0 = 'http.https://github.com/.extraheader'
+          $env:GIT_CONFIG_VALUE_0 = "AUTHORIZATION: basic $auth"
+          $env:GIT_LFS_SKIP_SMUDGE = '1'
+          try {
+            git init
+            git remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
+            git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 --filter=blob:none origin $env:GITHUB_SHA
+            git sparse-checkout init --no-cone
+            git sparse-checkout set --no-cone '/source/web/'
+            git -c submodule.recurse=false checkout --detach FETCH_HEAD
+            if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Unexpected checkout commit' }
+          } finally {
+            Remove-Item Env:GIT_CONFIG_COUNT, Env:GIT_CONFIG_KEY_0, Env:GIT_CONFIG_VALUE_0, Env:GH_TOKEN -ErrorAction SilentlyContinue
+          }
       - uses: actions/setup-node@v4
         with:
           node-version: '24.12.0'
