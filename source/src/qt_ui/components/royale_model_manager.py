@@ -1039,6 +1039,8 @@ class RoyaleModelManager(GlassCard):
     def start_problem(self):
         """Why the selected model cannot be started, or ''."""
         model = self.engine.value()
+        if model.key not in ("cr-bot", "native"):
+            return "Choose CR-Bot for Hog 2.6, or Native Brain for Training Camp. This model has no live autoplay path."
         if model.status == "needs_files":
             return tr("rm_missing")
         return tr(model.reason) if model.mode == "inventory" else ""
