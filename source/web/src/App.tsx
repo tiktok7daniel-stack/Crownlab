@@ -8,7 +8,6 @@ import {
 import { CrownlabMark } from "@/components/cf/brand"
 import { Toaster } from "@/components/ui/sonner"
 import { toast } from "sonner"
-import { usePlayLanguage } from "@/lib/play-language"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Button } from "@/components/ui/button"
 import {
@@ -156,19 +155,18 @@ function Shell() {
     }
     wasActive.current = active
   }, [state?.session?.active, state?.session?.reason, Boolean(state?.session)])
-  const { rtl } = usePlayLanguage()
   useEffect(() => {
-    document.documentElement.lang = rtl ? "ar" : "en"
-  }, [rtl])
+    document.documentElement.lang = "en"
+    document.documentElement.dir = "ltr"
+  }, [])
   useEffect(() => {
     for (const notice of state?.notices ?? []) {
       if (notice.id <= lastNotice) continue
       lastNotice = notice.id
       const show = notice.kind === "bad" ? toast.error : notice.kind === "warn" ? toast.warning : toast.message
-      const text = rtl && notice.text === "Save failed" ? "الحفظ فشل" : notice.text
-      show(text, notice.persistent ? { duration: Infinity, closeButton: true } : undefined)
+      show(notice.text, notice.persistent ? { duration: Infinity, closeButton: true } : undefined)
     }
-  }, [state?.notices, rtl])
+  }, [state?.notices])
 
   useEffect(() => { document.documentElement.classList.toggle("dark", theme === "dark") }, [theme])
   useEffect(() => {
