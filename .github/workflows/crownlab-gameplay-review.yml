@@ -1,0 +1,76 @@
+name: Crownlab offline gameplay review
+on:
+  push:
+    branches: ['codex/gameplay-review-lab']
+    paths:
+      - 'source/src/royale/policy_preview.py'
+      - 'source/tests/test_gameplay_review_scores.py'
+      - 'source/web/**'
+      - '.github/workflows/crownlab-gameplay-review.yml'
+permissions:
+  contents: read
+concurrency:
+  group: crownlab-gameplay-review-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  review:
+    if: github.ref == 'refs/heads/codex/gameplay-review-lab'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      GIT_LFS_SKIP_SMUDGE: '1'
+    steps:
+      - name: Fetch exact scoped source, no submodules
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$true
+          $auth=[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:GH_TOKEN"))
+          Write-Output "::add-mask::$auth"
+          $env:GIT_CONFIG_COUNT='1'
+          $env:GIT_CONFIG_KEY_0='http.https://github.com/.extraheader'
+          $env:GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          try {
+            git init .
+            git remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
+            git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 --filter=blob:none origin $env:GITHUB_SHA
+            git sparse-checkout init --no-cone
+            git sparse-checkout set --no-cone '/source/web/' '/source/assets/royale/card_intel.json' '/source/assets/royale/card_forms.json' '/source/assets/royale/display/manifest.json' '/source/src/royale/policy_preview.py' '/source/tests/test_gameplay_review_scores.py'
+            git -c submodule.recurse=false checkout --detach FETCH_HEAD
+            if((git rev-parse HEAD) -ne $env:GITHUB_SHA){throw 'Wrong source commit'}
+          } finally {
+            Remove-Item Env:GIT_CONFIG_COUNT,Env:GIT_CONFIG_KEY_0,Env:GIT_CONFIG_VALUE_0,Env:GH_TOKEN -ErrorAction SilentlyContinue
+          }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Offline score arithmetic tests
+        run: python source/tests/test_gameplay_review_scores.py -v
+      - name: Offline state and parser tests
+        working-directory: source/web
+        run: node --experimental-strip-types --test tests/gameplay-review.test.mjs
+      - name: Install locked UI dependencies
+        working-directory: source/web
+        run: npm ci
+      - name: TypeScript and production frontend build
+        working-directory: source/web
+        run: npm run build
+      - name: All UI unit tests
+        working-directory: source/web
+        run: node --experimental-strip-types --test tests/*.test.mjs
+      - name: Install Chromium
+        working-directory: source/web
+        run: npx playwright install chromium
+      - name: Browser lab acceptance
+        working-directory: source/web
+        run: npx playwright test --config playwright.ui-review.config.ts e2e/ui-review.spec.ts --grep "Offline gameplay lab"
+      - name: Scope
+        if: always()
+        shell: pwsh
+        run: |
+          "Offline review only. No weights, real game inputs, installer, release, artifacts or merge." >> $env:GITHUB_STEP_SUMMARY
