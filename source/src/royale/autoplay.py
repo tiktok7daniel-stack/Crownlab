@@ -181,7 +181,7 @@ class MatchLoop:
         self.results = []                   # one record per finished battle: battle, seconds, result
         self.player, self.matches, self.dry, self.report, self.mark = battle_player, matches, dry, report, mark
         self.clock, self.sleep = clock, sleep
-        if mode not in ("training", "ladder"):
+        if mode not in ("training", "ladder", "friendly", "current"):
             raise ValueError(f"unknown auto play mode: {mode}")
         self.mode, self.deck_link, self.open_link = mode, deck_link, open_link
         self.stop_event = threading.Event()
@@ -318,7 +318,7 @@ class MatchLoop:
                 self.stop("cancelled")
                 return False
             if choice is not None:
-                if choice["mode"] not in ("training", "ladder") or not 1 <= choice["matches"] <= 50:
+                if choice["mode"] not in ("training", "ladder", "friendly", "current") or not 1 <= choice["matches"] <= 50:
                     raise ValueError(f"unknown match choice: {choice}")
                 self.mode, self.matches = choice["mode"], choice["matches"]
                 return True
@@ -369,6 +369,11 @@ class MatchLoop:
                     return
                 self._say("waiting", "waiting for the game picture")
                 self.sleep(1.0)
+            if self.mode in ("friendly", "current"):
+                sample = self.frames()
+                if sample is not None and self.in_battle(sample[0]):
+                    self.stop("Start from the lobby so the model's eight-card deck can be verified before battle")
+                    return
             start = self.clock()
             while self._running_battle():
                 self._play_joined()
@@ -488,6 +493,9 @@ class MatchLoop:
 
     def _navigate(self, words, width, height, viewport):
         """One step through the menus. -> what was done, or None for a screen it does not know."""
+        if self.mode in ("friendly", "current"):
+            self._say("waiting", "deck verified · open the selected battle in Clash Royale")
+            return "manual battle awaited"
         if find_word(words, "cancel", y_min=0.3):           # matchmaking: wait (never Cancel)
             self._say("search", "looking for an opponent")
             return "battle asked"

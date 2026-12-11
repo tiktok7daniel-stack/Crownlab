@@ -96,6 +96,25 @@ def loop(phone, matches=2, dry=False, **kw):
 
 
 class MatchLoopTest(unittest.TestCase):
+    def test_current_mode_waits_for_user_battle_without_menu_taps(self):
+        phone = FakePhone()
+        m, player, seen, _ = loop(phone, matches=1, mode="current",
+                                  choose=lambda: {"mode": "current", "matches": 1})
+        original_sleep = m.sleep
+        waits = 0
+        def sleep(seconds):
+            nonlocal waits
+            original_sleep(seconds)
+            if m.state == "waiting" and phone.screen == "lobby":
+                waits += 1
+                if waits == 3:
+                    phone.screen = "battle"
+        m.sleep = sleep
+        m.run()
+        self.assertEqual(phone.taps, [])
+        self.assertEqual(m.done, 1)
+        self.assertFalse(player.enabled)
+
     def test_full_cycle_two_battles(self):
         phone = FakePhone()
         m, player, seen, _ = loop(phone, matches=2)

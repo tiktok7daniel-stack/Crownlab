@@ -96,7 +96,8 @@ class RoyaleModelManager(GlassCard):
         self.auto_matches.setRange(1, 50)
         self.auto_matches.setValue(3)
         self.auto_matches.setSuffix(" " + tr("rm_autoplay_battles"))
-        self.auto_mode = Combo([("training", "rm_autoplay_training"), ("ladder", "rm_autoplay_ladder")])
+        self.auto_mode = Combo([("training", "rm_autoplay_training"), ("ladder", "rm_autoplay_ladder"),
+                                ("friendly", "rm_autoplay_friendly"), ("current", "rm_autoplay_current")])
         self.auto_mode.setToolTip(tr("rm_autoplay_mode_tip"))
         self.auto_status = label("", "sub", wrap=True)
         self.auto_status.setTextFormat(Qt.PlainText)
@@ -1191,6 +1192,9 @@ class RoyaleModelManager(GlassCard):
     def _ask_match(self):
         """Main thread: the loop verified the deck and waits - show "which match" once."""
         if self._match_dialog is not None or self._match_choice is not None:
+            return
+        if self.auto_mode.value() in ("friendly", "current") and self.engine.value().key == "cr-bot":
+            self._match_choice = {"mode": self.auto_mode.value(), "matches": 1}
             return
         from .match_dialog import MatchDialog
         self._match_dialog = dialog = MatchDialog(self.engine.value().name, self.deck.currentText(),

@@ -17,8 +17,8 @@ import type { BestDeck } from "@/components/cf/best-decks"
 import type { PageKey } from "@/lib/nav"
 
 const modes = [
-  ["friendly", "Friendly Battle", "مباراة ودية", "Play a friend", "العب مع صديق", Handshake],
-  ["current", "Current Mode", "الوضع الحالي", "Whatever is open in game", "الوضع المفتوح في اللعبة", Zap],
+  ["friendly", "Friendly Battle", "مباراة ودية", "Start from lobby, then open a friendly battle yourself", "ابدأ من القائمة ثم افتح المباراة الودية بنفسك", Handshake],
+  ["current", "Current Mode", "الوضع الحالي", "Start from lobby, then open your chosen battle yourself", "ابدأ من القائمة ثم افتح المباراة التي تختارها بنفسك", Zap],
   ["ladder", "Seasonal Trophy Road", "طريق الكؤوس الموسمي", "Trophies", "كؤوس", Trophy],
   ["ranked", "Ranked", "المصنّف", "Medals", "ميداليات", Medal],
   ["classic", "Classic Challenge", "التحدي الكلاسيكي", "Entry fee", "رسوم دخول", Ticket],
