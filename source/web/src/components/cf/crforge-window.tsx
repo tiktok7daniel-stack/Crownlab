@@ -37,7 +37,7 @@ export function CRForgeWindow({ section, defaults, seatFilter }: { section: stri
   const replays = useCall<Replay[]>("crforge_replays")
   const [st, setSt] = useState<Status | null>(null)
   const [err, setErr] = useState<string | null>(null)
-  const [o, setO] = useState<Record<string, string>>(() => kept[section] ?? { mode: "battle", seat0: "board", seat1: "human", deck0: "hog", deck1: "hog", replay: "", speed: "1", ...defaults })
+  const [o, setO] = useState<Record<string, string>>(() => kept[section] ?? { mode: "battle", seat0: "board", seat1: "random", deck0: "hog", deck1: "hog", replay: "", speed: "1", ...defaults })
   useEffect(() => { kept[section] = o }, [o, section])
   const set = (k: string) => (v: string) => setO((s) => ({ ...s, [k]: v }))
   const [paused, setPaused] = useState(false)
@@ -73,7 +73,7 @@ export function CRForgeWindow({ section, defaults, seatFilter }: { section: stri
   if (opts.error) return <ErrorState error={opts.error} retry={opts.reload} />
   if (!opts.data) return <Loading rows={4} />
   const cardsOf = (k: string) => opts.data!.decks.find((d) => d.key === k)?.cards ?? []
-  const players: { k: string; n: string; off?: boolean }[] = [{ k: "human", n: "By hand" }, ...opts.data.policies.filter((p) => !seatFilter || seatFilter(p) || !p.firstlight).map((p) => ({ k: p.key, n: p.name + (p.why ? " (missing files)" : ""), off: Boolean(p.why) }))]
+  const players: { k: string; n: string; off?: boolean }[] = [{ k: "human", n: "By hand" }, ...opts.data.policies.filter((p) => !seatFilter || seatFilter(p) || !p.firstlight).map((p) => ({ k: p.key, n: p.name + (p.why ? " (missing files)" : p.hog_only && (o.deck0 !== "hog" || o.deck1 !== "hog") ? " (Hog decks only)" : ""), off: Boolean(p.why || (p.hog_only && (o.deck0 !== "hog" || o.deck1 !== "hog"))) }))]
   const decks = opts.data.decks.map((d) => ({ k: d.key, n: d.name }))
   const open = () => {
     if (o.mode === "plain") return act("crforge_open", { mode: "plain", external: true })
@@ -109,7 +109,7 @@ export function CRForgeWindow({ section, defaults, seatFilter }: { section: stri
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
-        <Pill tone={st ? TONE[st.state] : "idle"}>{!inApp() ? "Opens in the app" : st ? `CRForge window · ${st.state}` : "–"}</Pill>
+        <Pill tone={st ? TONE[st.state] : "idle"}>{!inApp() ? "Desktop app required" : st ? `CRForge window · ${st.state}` : "–"}</Pill>
         {st?.note && <span className="text-muted-foreground">{st.note}</span>}
         {st?.mode === "battle" && st.battles > 0 && <span>Battles <b className="tabular">{st.battles}</b> · Blue–Red–Draw <b className="tabular">{st.score.join("–")}</b> · decisions <b className="tabular">{st.decision_count}</b></span>}
         {st?.halted && <Pill tone="warn">Stopped: {st.halted}</Pill>}
