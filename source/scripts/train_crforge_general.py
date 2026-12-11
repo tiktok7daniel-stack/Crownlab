@@ -250,7 +250,10 @@ def train(args: argparse.Namespace) -> None:
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
     device = torch.device(args.device)
-    decks = {name: cards.split(",") for name, cards in GENERAL_DECKS.items()} if args.general else {"selected": args.deck.split(",")}
+    selected = args.training_decks.split(",") if args.training_decks else list(GENERAL_DECKS)
+    if args.general and (not 1 <= len(selected) <= 4 or len(set(selected)) != len(selected) or any(name not in GENERAL_DECKS for name in selected)):
+        raise ValueError("Choose one to four distinct known training decks")
+    decks = {name: GENERAL_DECKS[name].split(",") for name in selected} if args.general else {"selected": args.deck.split(",")}
     deck = next(iter(decks.values()))
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -268,7 +271,7 @@ def train(args: argparse.Namespace) -> None:
         previous = torch.load(checkpoint_path, map_location="cpu", weights_only=True) if args.resume else None
         if previous is not None:
             old = previous["args"]
-            fixed = ("engine", "general", "deck", "opponent", "envs", "entities", "seed", "steps")
+            fixed = ("engine", "general", "deck", "training_decks", "opponent", "envs", "entities", "seed", "steps")
             changed = [key for key in fixed if old.get(key) != getattr(args, key)]
             if changed or previous["metadata"]["vocabulary"] != vector.metadata["vocabulary"] or previous["metadata"]["schema"] != vector.metadata["schema"]:
                 raise ValueError(f"Resume configuration or simulator metadata changed: {changed}")
@@ -472,6 +475,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--out", default="runs/ppo", help="the run folder: curve.csv, policy.pt")
     p.add_argument("--deck", default=DECK, help="eight card row names, played by both sides")
     p.add_argument("--general", action="store_true", help="rotate four deck families and evaluate each separately")
+    p.add_argument("--training-decks", default="", help="comma-separated names from starter,hog,giant,lava")
     p.add_argument("--resume", action="store_true", help="continue the same run from policy.pt")
     p.add_argument("--opponent", default="random", choices=[*OPPONENTS, "self"])
     p.add_argument("--eval-opponent", default="random", choices=list(OPPONENTS))

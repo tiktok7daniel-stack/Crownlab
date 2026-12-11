@@ -605,9 +605,9 @@ def general_train_status():
     return general_training.status()
 
 
-def general_train_start(device, name, resume=False, minutes=60, updates=100000):
+def general_train_start(device, name, resume=False, minutes=60, updates=100000, decks="starter,hog,giant,lava"):
     from royale import general_training
-    return general_training.start(device, name, resume=resume, minutes=minutes, updates=updates)
+    return general_training.start(device, name, resume=resume, minutes=minutes, updates=updates, decks=decks)
 
 
 def general_train_stop(device):

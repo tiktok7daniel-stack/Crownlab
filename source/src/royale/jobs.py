@@ -65,6 +65,8 @@ def build_argv(kind, o):
         argv += ["--policy", _choice(o.get("policy", "board"), policies, "policy"),
                  "--opponent", _choice(o.get("opponent", "random"), policies, "opponent"),
                  "--battles", str(_int(o.get("battles", 1), 1, 50, "battles"))]
+        if o.get("headless") is True:
+            argv.append("--headless")
         if o.get("observe", True):
             argv.append("--observe")
     elif kind == "replay":

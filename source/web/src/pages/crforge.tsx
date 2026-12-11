@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react"
 import { Activity, Cpu, Eye, Layers, Radar } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { DataTable, type Col } from "@/components/cf/data-table"
 import { Empty, ErrorState, Loading, PageHeader, Panel, Pill, Section, Seg, Stat } from "@/components/cf/kit"
-import { FidelityGrid, JobStatus, StatePanel } from "@/components/cf/sim-runner"
+import { FidelityGrid, JobStatus, StatePanel, type SimOptions } from "@/components/cf/sim-runner"
 import { CRForgeWindow } from "@/components/cf/crforge-window"
 import { useJob } from "@/lib/use-job"
 import { useCall } from "@/lib/use-call"
@@ -28,7 +29,7 @@ type Hub = { schema: string; sources: Source[]; latest: Record<string, UState>; 
 type Run = { path: string; name: string; size_kb: number }
 type VSum = { frames: number; ms_mean: number | null; units_mean: number | null; own_elixir: Record<string, number>; hand_read: number; towers_read: number }
 let tabKept = "engine"
-const tabs = ["engine", "battle", "state", "decks", "diag"]
+const tabs = ["engine", "background", "battle", "state", "decks", "diag"]
 
 // Each game system is listed with how it is checked here; a card in CRForge's tables is not proof that it plays.
 const SYSTEMS: { name: string; how: string; status: "Checked here" | "Not tested" | "In tables" }[] = [
@@ -55,15 +56,53 @@ export default function CRForge(_: PageProps) {
     <div className="space-y-5">
       <PageHeader title="CRForge Simulator" description="Local research engine, original external visualizer, recorded game state and diagnostics. Simulator results are not live results." />
       <Seg label="CRForge sections" value={tab} set={pick} items={[
-        { k: "engine", n: "Engine" }, { k: "battle", n: "Visualizer" }, { k: "state", n: "Game state" },
+        { k: "engine", n: "Engine" }, { k: "background", n: "Background battles" }, { k: "battle", n: "Visualizer" }, { k: "state", n: "Game state" },
         { k: "decks", n: "Decks" }, { k: "diag", n: "Diagnostics" }]} />
       {tab === "engine" && <><PreflightPanel /><EngineTab /></>}
+      {tab === "background" && <BackgroundBattles />}
       {tab === "battle" && <CRForgeWindow section="crforge" />}
       {tab === "state" && <StateTab />}
       {tab === "decks" && <DecksTab />}
       {tab === "diag" && <Diagnostics />}
     </div>
   )
+}
+
+function BackgroundBattles() {
+  const options = useCall<SimOptions>("sim_options")
+  const { job, live, start, stop, error } = useJob("crforge-background")
+  const [blue, setBlue] = useState("hog")
+  const [red, setRed] = useState("hog")
+  const [player, setPlayer] = useState("random")
+  const [opponent, setOpponent] = useState("random")
+  const [battles, setBattles] = useState("5")
+  if (options.error) return <ErrorState error={options.error} retry={options.reload} />
+  if (!options.data) return <Loading rows={4} />
+  const decks = options.data.decks.filter(d => d.cards.length === 8)
+  const policies = options.data.policies.filter(p => !p.why && (!p.hog_only || (blue === "hog" && red === "hog")))
+  const count = Number(battles)
+  const valid = inApp() && decks.some(d => d.key === blue) && decks.some(d => d.key === red) &&
+    policies.some(p => p.key === player) && policies.some(p => p.key === opponent) &&
+    Number.isInteger(count) && count >= 1 && count <= 50
+  return <Section title="Background CRForge battles" description="Run two selected decks in the local simulator at full speed. The game stays outside Crownlab; results and saved replays are linked here. This does not train a new weight.">
+    <div className="grid gap-4 lg:grid-cols-[350px_minmax(0,1fr)]">
+      <Panel className="gap-3">
+        <div className="grid gap-2"><label className="text-sm">Blue deck</label><Select value={blue} onValueChange={setBlue}><SelectTrigger aria-label="Blue deck"><SelectValue /></SelectTrigger><SelectContent>{decks.map(d => <SelectItem key={d.key} value={d.key}>{d.name}</SelectItem>)}</SelectContent></Select></div>
+        <div className="grid gap-2"><label className="text-sm">Red deck</label><Select value={red} onValueChange={setRed}><SelectTrigger aria-label="Red deck"><SelectValue /></SelectTrigger><SelectContent>{decks.map(d => <SelectItem key={d.key} value={d.key}>{d.name}</SelectItem>)}</SelectContent></Select></div>
+        <div className="grid grid-cols-2 gap-2"><div className="grid gap-2"><label className="text-sm">Blue policy</label><Select value={player} onValueChange={setPlayer}><SelectTrigger aria-label="Blue policy"><SelectValue /></SelectTrigger><SelectContent>{policies.map(p => <SelectItem key={p.key} value={p.key}>{p.name}</SelectItem>)}</SelectContent></Select></div>
+          <div className="grid gap-2"><label className="text-sm">Red policy</label><Select value={opponent} onValueChange={setOpponent}><SelectTrigger aria-label="Red policy"><SelectValue /></SelectTrigger><SelectContent>{policies.map(p => <SelectItem key={p.key} value={p.key}>{p.name}</SelectItem>)}</SelectContent></Select></div></div>
+        <div className="grid gap-2"><label htmlFor="crforge-battle-count" className="text-sm">Battles (1–50)</label><Input id="crforge-battle-count" type="number" min={1} max={50} value={battles} onChange={e => setBattles(e.target.value)} /></div>
+        {live ? <Button variant="destructive" onClick={stop}>Stop battles</Button> : <Button disabled={!valid} onClick={() => start("watch", { engine: "crforge", deck: blue, opponent_deck: red, policy: player, opponent, battles: count, speed: 0, headless: true, observe: false }, "background battles")}>Start in background</Button>}
+        <JobStatus job={job} />
+        {(error || job?.error) && <p role="alert" className="text-sm text-destructive">{error?.message || job?.error}</p>}
+      </Panel>
+      <Panel className="gap-3"><div className="font-medium">Results</div>
+        <div className="text-sm">{job?.score ? `Blue ${job.score.wins} · Red ${job.score.losses} · Draws ${job.score.draws}` : "No finished battle yet."}</div>
+        <div className="text-xs text-muted-foreground">{job?.results.length ?? 0} completed battles · each replay is saved locally.</div>
+        {job?.results.map((r, i) => <div key={i} className="break-all border-t pt-2 text-xs">Battle {i + 1}: winner {r.winner === null ? "draw" : r.winner === 0 ? "blue" : "red"} · {r.seconds?.toFixed(1) ?? "?"} s{r.replay ? ` · ${r.replay}` : ""}</div>)}
+      </Panel>
+    </div>
+  </Section>
 }
 
 function PreflightPanel() {

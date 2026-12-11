@@ -58,6 +58,8 @@ function GeneralTraining() {
   const [names, setNames] = useState<Record<string, string>>({ cuda: "", cpu: "" })
   const [minutes, setMinutes] = useState("60")
   const [updates, setUpdates] = useState("10000")
+  const [firstDeck, setFirstDeck] = useState("starter")
+  const [secondDeck, setSecondDeck] = useState("hog")
   const [message, setMessage] = useState("")
   const refresh = () => { void call<Record<string, GeneralRun>>("general_train_status").then(setRuns).catch(e => setMessage(String(e))) }
   useEffect(() => { refresh(); const timer = window.setInterval(refresh, 3000); return () => window.clearInterval(timer) }, [])
@@ -65,14 +67,17 @@ function GeneralTraining() {
     setMessage("")
     try {
       if (command === "stop") await call("general_train_stop", device)
-      else await call("general_train_start", device, names[device], command === "resume", Number(minutes), Number(updates))
+      else await call("general_train_start", device, names[device], command === "resume", Number(minutes), Number(updates),
+        firstDeck === secondDeck ? firstDeck : `${firstDeck},${secondDeck}`)
       refresh()
     } catch (e) { setMessage(String(e)) }
   }
   const valid = Number.isInteger(Number(minutes)) && Number(minutes) >= 1 && Number(minutes) <= 1440 &&
     Number.isInteger(Number(updates)) && Number(updates) >= 1 && Number(updates) <= 1000000
-  return <Section title="CRForge 17.456 general training" description="Offline four-deck experiment. One GPU run and one CPU run can train independently. A checkpoint is saved in your local profile; it is not automatically ready for live Play.">
+  return <Section title="CRForge 17.456 general training" description="Offline training on one or two selected decks. One GPU run and one CPU run can train independently. A checkpoint is saved locally; it is not automatically ready for live Play.">
     <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-1 text-sm">Training deck<Select value={firstDeck} onValueChange={setFirstDeck}><SelectTrigger aria-label="Training deck"><SelectValue /></SelectTrigger><SelectContent>{Object.keys({ starter: 1, hog: 1, giant: 1, lava: 1 }).map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent></Select></div>
+      <div className="grid gap-1 text-sm">Second deck (same for one deck)<Select value={secondDeck} onValueChange={setSecondDeck}><SelectTrigger aria-label="Second training deck"><SelectValue /></SelectTrigger><SelectContent>{Object.keys({ starter: 1, hog: 1, giant: 1, lava: 1 }).map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent></Select></div>
       <label className="grid gap-1 text-sm">Minutes this session<Input type="number" min={1} max={1440} value={minutes} onChange={e => setMinutes(e.target.value)} /></label>
       <label className="grid gap-1 text-sm">Total target updates<Input type="number" min={1} max={1000000} value={updates} onChange={e => setUpdates(e.target.value)} /></label>
     </div>

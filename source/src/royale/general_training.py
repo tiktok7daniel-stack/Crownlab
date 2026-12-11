@@ -48,7 +48,7 @@ def _view(device):
             "log": str(log), "tail": tail}
 
 
-def start(device, name, *, resume=False, minutes=60, updates=100000):
+def start(device, name, *, resume=False, minutes=60, updates=100000, decks="starter,hog,giant,lava"):
     if device not in ("cuda", "cpu"):
         raise ValueError("Choose CPU or CUDA")
     if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,48}", name):
@@ -57,6 +57,9 @@ def start(device, name, *, resume=False, minutes=60, updates=100000):
         raise ValueError("Minutes must be a whole number from 1 to 1440")
     if type(updates) is not int or not 1 <= updates <= 1000000:
         raise ValueError("Updates must be a whole number from 1 to 1000000")
+    selected = decks.split(",") if isinstance(decks, str) else []
+    if not 1 <= len(selected) <= 4 or len(set(selected)) != len(selected) or any(x not in ("starter", "hog", "giant", "lava") for x in selected):
+        raise ValueError("Choose one to four distinct training decks")
     python, install, tables = _paths()
     folder = RUNS / name
     checkpoint = folder / "policy.pt"
@@ -70,7 +73,7 @@ def start(device, name, *, resume=False, minutes=60, updates=100000):
         folder.mkdir(parents=True, exist_ok=True)
         log = folder / "training.log"
         args = [str(python), "-u", str(SCRIPT), "--install", str(install), "--tables", str(tables),
-                "--out", str(folder), "--general", "--device", device, "--opponent", "scripted",
+                "--out", str(folder), "--general", "--training-decks", decks, "--device", device, "--opponent", "scripted",
                 "--eval-opponent", "scripted", "--envs", "8" if device == "cuda" else "4",
                 "--threads", "2", "--steps", "128", "--eval-every", "10", "--eval-episodes", "8",
                 "--minutes", str(minutes), "--updates", str(updates)]
