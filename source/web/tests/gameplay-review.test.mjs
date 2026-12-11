@@ -1,0 +1,11 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import {parseReview,emptyLab,selectCard,cancelCard,placeCard,addReaction,reactionShares} from "../src/lib/gameplay-review.ts"
+const event={frame:1,outcome:"proposal",decision:{card:"Knight"},policy_review:{schema:"crownlab.policy-review/1",source:"farmer_policy_replay",play_probability:0.6,cards:[{name:"Knight",probability:0.7},{name:"Cannon",probability:0.3}]}}
+test("replay preserves genuine recorded scores and ignores status rows",()=>{const rows=parseReview('{"status":"ready"}\n'+JSON.stringify(event));assert.equal(rows.length,1);assert.equal(rows[0].scores[0].probability,0.7);assert.equal(rows[0].playProbability,0.6)})
+test("old event never invents probabilities",()=>{const rows=parseReview(JSON.stringify({frame:1,outcome:"neural_wait"}));assert.equal(rows[0].playProbability,null);assert.deepEqual(rows[0].scores,[])})
+test("invalid probability, malformed record, duplicate and invalid sum rejected",()=>{for(const cards of [[{name:"A",probability:2}],[{name:"A",probability:.5}],[{name:"A",probability:.5},{name:"A",probability:.5}]])assert.throws(()=>parseReview(JSON.stringify({...event,policy_review:{...event.policy_review,cards}})));assert.throws(()=>parseReview("{"));assert.throws(()=>parseReview('{"status":"only"}'))})
+test("select cancel does not place card; selected card places exactly once",()=>{const hand=["A","B"];const held=selectCard(emptyLab(),1,hand);assert.equal(cancelCard(held).placements.length,0);const placed=placeCard(held,4,hand);assert.deepEqual(placed.placements,[{card:"B",tile:4}]);assert.equal(placeCard(placed,5,hand).placements.length,1)})
+test("invalid slot or target cannot place card",()=>{const s=emptyLab();assert.equal(selectCard(s,9,["A"]),s);const h=selectCard(s,0,["A"]);assert.equal(placeCard(h,24,["A"]),h)})
+test("manual reaction history is bounded",()=>{let s=emptyLab();for(let i=0;i<100;i++)s=addReaction(s,"Good game");assert.equal(s.reactions.length,20)})
+test("reaction weights normalize, zero disables, invalid values reject",()=>{assert.deepEqual(reactionShares([0,0,0,0,0,0,0,0]),Array(8).fill(0));assert.equal(reactionShares([10,50,0,0,0,0,0,0])[1],5/6);assert.throws(()=>reactionShares([101,0,0,0,0,0,0,0]))})
