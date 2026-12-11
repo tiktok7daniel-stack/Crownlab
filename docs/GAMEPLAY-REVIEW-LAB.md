@@ -23,3 +23,7 @@ PowerShell 7 or a UTF-8 output shell is required (Windows PowerShell 5.1 redirec
 Run the new unit tests, locked frontend build and offline browser checks via the branch-specific workflow. The new lab changes the Live layout; visual baseline and native Qt accessibility need review. The previous installer remains unchanged. LarryZero weights and authorized compatible runtime were not available; file presence in the reference payload is not proof of working integration. No live match, emulator or actual device control was tested or enabled. Native gameplay, full model parity, real card placement and in-game emote automation are not delivered by this lab. Do not treat this branch as a production update.
 
 Integration owners must review diffs, legal provenance, exact integrated source, actual model load and authorized sandbox acceptance before considering inclusion. No merge, installer or release publication performed.
+
+## First Windows CI observation
+
+Run 48750126326 / job 149863498973, exact executable commit f30661bcdd078c97ed66c0972cd5be7535054087. At inspection: scoped checkout, Node/Python setup, offline arithmetic (4 test cases), offline state/parser (7 test cases), and locked npm install succeeded. Full frontend build and browser tests still in progress at this observation; do not infer their result. No real ONNX model or live game was exercised.
