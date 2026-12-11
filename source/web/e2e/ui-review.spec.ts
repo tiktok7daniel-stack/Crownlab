@@ -104,3 +104,38 @@ for (const [route, heading] of pages) {
     expect(errors).toEqual([])
   })
 }
+
+
+test("Offline gameplay lab supports manual selection, cancellation, placement and reactions", async ({page})=>{
+  await page.goto("/#/live")
+  await page.getByRole("button",{name:"Open offline review"}).click()
+  const lab=page.getByLabel("Offline gameplay review")
+  await expect(lab.getByText("No replay selected.",{exact:false})).toBeVisible()
+  await lab.getByRole("button",{name:"Knight",exact:true}).click()
+  await lab.getByRole("button",{name:"Cancel selection"}).click()
+  await lab.getByRole("button",{name:"Tile 1",exact:true}).click()
+  await expect(lab.getByText("0 simulated placements",{exact:false})).toBeVisible()
+  await lab.getByRole("button",{name:"Fireball",exact:true}).click()
+  await lab.getByRole("button",{name:"Tile 2",exact:true}).click()
+  await expect(lab.getByRole("button",{name:"Tile 2, Fireball",exact:true})).toBeVisible()
+  await lab.getByRole("button",{name:"Good game",exact:true}).click()
+  await expect(lab.getByText("Good game",{exact:true}).last()).toBeVisible()
+  await lab.getByRole("button",{name:"Knight",exact:true}).dragTo(lab.getByRole("button",{name:"Tile 3",exact:true}))
+  await expect(lab.getByRole("button",{name:"Tile 3, Knight",exact:true})).toBeVisible()
+})
+
+test("Offline gameplay lab imports recorded scores and never invents missing scores",async({page})=>{
+  await page.goto("/#/live")
+  await page.getByRole("button",{name:"Open offline review"}).click()
+  const lines=[
+    {frame:1,outcome:"proposal",decision:{card:"Knight"},policy_review:{schema:"crownlab.policy-review/1",source:"farmer_policy_replay",play_probability:0.6,cards:[{name:"Knight",probability:0.75},{name:"Cannon",probability:0.25}]}},
+    {frame:2,outcome:"neural_wait"}
+  ]
+  await page.getByLabel("Open recorded decision JSONL").setInputFiles({name:"synthetic-replay.jsonl",mimeType:"text/plain",buffer:Buffer.from(lines.map(row=>JSON.stringify(row)).join("\n"))})
+  await expect(page.getByRole("progressbar",{name:"Knight recorded score"})).toHaveAttribute("aria-valuenow","75")
+  await page.getByRole("button",{name:"Next",exact:true}).click()
+  await expect(page.getByText("No per-card scores were recorded in this event.",{exact:false})).toBeVisible()
+  await expect(page.getByRole("progressbar")).toHaveCount(0)
+  await page.getByLabel("Open recorded decision JSONL").setInputFiles({name:"bad.jsonl",mimeType:"text/plain",buffer:Buffer.from("{invalid")})
+  await expect(page.getByRole("alert")).toContainText("Invalid JSON")
+})
