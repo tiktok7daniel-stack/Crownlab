@@ -7,6 +7,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { CardArt, Dot, Empty, ErrorState, Loading, Panel } from "@/components/cf/kit"
 import { useApp } from "@/lib/app-state"
 import { SessionStatus } from "@/components/cf/session-status"
+import { PlayStop } from "@/components/cf/play-stop"
+import { STOP_KEY, decodeStop, expectedGameLimit, canUseStop, type StopPreference } from "@/lib/play-stop"
 import { call } from "@/lib/bridge"
 import { copyConfirmed, requireOk } from "@/lib/action-confirmation"
 import { ACTIVE, CONFIRM, DRAFT, deckReceipt, editDeck, readDeckValue, type SelectedDeck } from "@/lib/deck-workspace"
@@ -46,6 +48,8 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
   const { rtl, t } = usePlayLanguage()
   const [expanded, setExpanded] = useState(false)
   const [starting, setStarting] = useState(false)
+  const [stopPreference,setStopPreference] = useState(()=>{try{return decodeStop(localStorage.getItem(STOP_KEY))}catch{return decodeStop(null)}})
+  const changeStop = (next:StopPreference) => {setStopPreference(next);try{localStorage.setItem(STOP_KEY,JSON.stringify(next))}catch{toast.error(t("Stop preference could not be saved.","تعذر حفظ إعداد الإيقاف."))}}
   const startPending = useRef(false)
   const [legacyActive] = useState(() => readDeckValue<SelectedDeck>(ACTIVE))
   const active = app ? state?.active_deck : legacyActive
@@ -71,10 +75,15 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
     setExpanded(false)
   }
   const start = async () => {
-    if (startPending.current || !app || !supported || !runtimeDeck || !state?.can_start || !isConfirmed) return
+    if (startPending.current || !app || !supported || !runtimeDeck || !state?.can_start || !isConfirmed || !canUseStop(stopPreference)) return
     startPending.current = true
     setStarting(true)
     try {
+      const limit = expectedGameLimit(stopPreference)
+      if (limit !== undefined) {
+        const saved = await call<{ matches?: number; error?: string }>("set_matches", limit)
+        if (saved?.error || saved?.matches !== limit) throw new Error(t("Game limit was not confirmed. Session not started.","حد المباريات لم يتأكد. الجلسة لم تبدأ."))
+      }
       const result = await call<{ error?: string; code?: string }>("start_play", cards, supported.key)
       if (result.code === "needs_device") go("setup")
       else requireOk(result, "Start request was not confirmed.")
@@ -127,7 +136,7 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
           <div className="flex flex-wrap items-center gap-2">
             {busy ? <Button size="lg" variant="outline" onClick={() => act("stop")}><Square />{t("Stop", "إيقاف")}</Button> : <>
               <Button variant="ghost" disabled={starting || !state?.can_record} title={t("Save a live observation log", "احفظ سجل مراقبة مباشر")} onClick={() => act("record_screen")}><CircleDot />{t("Just record", "سجّل بس")}</Button>
-              <Button size="lg" className="crown-cta min-w-36" disabled={starting || !app || !state?.can_start || !supported || !runtimeDeck || !isConfirmed} onClick={start}><PlayIcon className="fill-current" />{starting ? t("Starting…", "جاري التشغيل…") : t("Start", "ابدأ")}</Button>
+              <Button size="lg" className="crown-cta min-w-36" disabled={starting || !app || !state?.can_start || !supported || !runtimeDeck || !isConfirmed || !canUseStop(stopPreference)} onClick={start}><PlayIcon className="fill-current" />{starting ? t("Starting…", "جاري التشغيل…") : t("Start", "ابدأ")}</Button>
             </>}
           </div>
         </div>
@@ -140,6 +149,7 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
             : !canConfirm ? t("Select a device and a complete deck first.", "اختار جهاز وديك كامل الأول.")
             : !isConfirmed ? t("Confirm this deck before starting.", "أكّد الديك قبل ما تبدأ.") : ""}
         </p>
+        <PlayStop value={stopPreference} onChange={changeStop} disabled={busy || starting} backendLimit={state?.matches} t={t}/>
       </Panel>
 
       <h2 className="crown-eyebrow">{t("Deck", "الديك")}</h2>
