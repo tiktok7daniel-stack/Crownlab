@@ -7,6 +7,8 @@ permissions:
   contents: read
 jobs:
   delta:
+    permissions:
+      contents: write
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -71,9 +73,15 @@ jobs:
           New-Item -ItemType Directory -Path delta-review | Out-Null
           python review-tools/source/scripts/review_appearance_delta.py base-ui/source/web/dist target-ui/source/web/dist base-manifest/BUILD-MANIFEST.json target-manifest/BUILD-MANIFEST.json delta-review/Crownlab-UI-review.zip
           Get-Content delta-review/Crownlab-UI-review.report.json | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-      - uses: actions/upload-artifact@v4
-        with:
-          name: crownlab-appearance-delta-review
-          path: delta-review/
-          retention-days: 3
-          if-no-files-found: error
+      - name: Retain verified unsigned delta in private draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$true
+          $repo=gh api "repos/$env:GITHUB_REPOSITORY" | ConvertFrom-Json
+          if ($repo.private -ne $true -or $env:GITHUB_REPOSITORY -ne 'tiktok7daniel-stack/Crownlab') { throw 'Expected private Crownlab repository' }
+          $tag="review-ui-delta-30-to-31-$env:GITHUB_RUN_ID"
+          $notes="Unsigned offline review only. UI delta from v8.2.2.30 to v8.2.2.31; verified against both published file inventories. Not installable by the current updater. Do not publish as a production release."
+          gh release create $tag 'delta-review/Crownlab-UI-review.zip' 'delta-review/Crownlab-UI-review.report.json' --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --title "UI delta review 30 to 31" --notes $notes
