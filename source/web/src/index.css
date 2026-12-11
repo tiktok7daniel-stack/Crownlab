@@ -65,21 +65,21 @@
    Evolution = violet, Hero = amber: the two card forms are always told apart by colour AND a text badge.
    Contrast of text on its background is checked by tests/axe (WCAG AA 4.5:1). */
 :root {
-    --background: #f6f7f9;
-    --foreground: #0e1522;
+    --background: #f5f6f8;
+    --foreground: #18202c;
     --card: #ffffff;
-    --card-foreground: #0e1522;
+    --card-foreground: #18202c;
     --surface: #eef1f5;
     --popover: #ffffff;
-    --popover-foreground: #0e1522;
-    --primary: #13803f;
+    --popover-foreground: #18202c;
+    --primary: #116c3c;
     --primary-foreground: #ffffff;
-    --secondary: #eef1f5;
-    --secondary-foreground: #1b2433;
-    --muted: #eef1f5;
-    --muted-foreground: #48566b;
-    --accent: #e9eef4;
-    --accent-foreground: #0e1522;
+    --secondary: #e9edf2;
+    --secondary-foreground: #263142;
+    --muted: #edf0f4;
+    --muted-foreground: #4e5b6d;
+    --accent: #e5eaf0;
+    --accent-foreground: #18202c;
     --destructive: #b42318;
     --success: #0f6b34;
     --success-foreground: #ffffff;
@@ -91,71 +91,71 @@
     --hero: #b45309;
     --form-foreground: #ffffff;
     --champion: #0e7490;
-    --border: #e2e6ec;
-    --input: #d6dbe3;
-    --ring: #13803f;
+    --border: #d5dce5;
+    --input: #a8b4c3;
+    --ring: #116c3c;
     --chart-1: #13803f;
     --chart-2: #1d5fbf;
     --chart-3: #a86b00;
     --chart-4: #7c3aed;
     --chart-5: #c62828;
     --radius: 0.625rem;
-    --sidebar: #f1f4f6;
-    --sidebar-foreground: #1b2433;
-    --sidebar-primary: #13803f;
+    --sidebar: #edf0f4;
+    --sidebar-foreground: #263142;
+    --sidebar-primary: #116c3c;
     --sidebar-primary-foreground: #ffffff;
     --sidebar-accent: #ffffff;
-    --sidebar-accent-foreground: #0e1522;
-    --sidebar-border: #e2e6ec;
-    --sidebar-ring: #13803f;
+    --sidebar-accent-foreground: #18202c;
+    --sidebar-border: #d5dce5;
+    --sidebar-ring: #116c3c;
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --dur-fast: 120ms;
     --dur-base: 200ms;
 }
 
 .dark {
-    --background: #0b0f16;
-    --foreground: #e7ebf2;
-    --card: #121823;
-    --card-foreground: #e7ebf2;
-    --surface: #171e2b;
-    --popover: #151c28;
-    --popover-foreground: #e7ebf2;
-    --primary: #34c477;
-    --primary-foreground: #04140a;
-    --secondary: #1b2331;
-    --secondary-foreground: #e7ebf2;
-    --muted: #1b2331;
-    --muted-foreground: #a8b4c6;
-    --accent: #1c2533;
-    --accent-foreground: #e7ebf2;
-    --destructive: #f2665e;
-    --success: #34c477;
-    --success-foreground: #04140a;
-    --warning: #f0a83a;
-    --warning-foreground: #1a1000;
-    --info: #6aa7ff;
-    --gold: #e9b949;
+    --background: #101114;
+    --foreground: #edf0f4;
+    --card: #191b20;
+    --card-foreground: #edf0f4;
+    --surface: #20232a;
+    --popover: #24272e;
+    --popover-foreground: #edf0f4;
+    --primary: #55cc8a;
+    --primary-foreground: #092217;
+    --secondary: #292d35;
+    --secondary-foreground: #edf0f4;
+    --muted: #24272e;
+    --muted-foreground: #b3bdca;
+    --accent: #2b3038;
+    --accent-foreground: #f3f5f7;
+    --destructive: #ff827b;
+    --success: #55cc8a;
+    --success-foreground: #092217;
+    --warning: #f4c16d;
+    --warning-foreground: #231708;
+    --info: #86b5fa;
+    --gold: #edc56b;
     --evo: #b197ff;
     --hero: #f2a93b;
     --form-foreground: #120a24;
     --champion: #22b8cf;
-    --border: #232c3b;
-    --input: #2b3546;
-    --ring: #34c477;
-    --chart-1: #34c477;
-    --chart-2: #6aa7ff;
-    --chart-3: #e9b949;
+    --border: #363b45;
+    --input: #626c7a;
+    --ring: #55cc8a;
+    --chart-1: #55cc8a;
+    --chart-2: #86b5fa;
+    --chart-3: #edc56b;
     --chart-4: #b197ff;
-    --chart-5: #f2665e;
-    --sidebar: #0e131c;
-    --sidebar-foreground: #c9d1de;
-    --sidebar-primary: #34c477;
-    --sidebar-primary-foreground: #04140a;
-    --sidebar-accent: #17202c;
-    --sidebar-accent-foreground: #f1f4f9;
-    --sidebar-border: #1d2532;
-    --sidebar-ring: #34c477;
+    --chart-5: #ff827b;
+    --sidebar: #15171b;
+    --sidebar-foreground: #cdd4de;
+    --sidebar-primary: #55cc8a;
+    --sidebar-primary-foreground: #092217;
+    --sidebar-accent: #262b32;
+    --sidebar-accent-foreground: #f3f5f7;
+    --sidebar-border: #30353d;
+    --sidebar-ring: #55cc8a;
 }
 
 @layer base {
@@ -748,3 +748,28 @@ html:not(.dark) .crown-reference-setup { --primary: var(--setup-blue); --primary
 .crown-reference-sidebar .crown-sidebar-footer > button > svg {
   width: 1.5rem; height: 1.5rem; flex-shrink: 0; stroke-width: 1.8;
 }
+
+/* Unified appearance: native controls follow the current theme and panels stay distinct. */
+html { color-scheme: light; }
+html.dark { color-scheme: dark; }
+.crown-window-shell { background: var(--background); color: var(--foreground); }
+.crown-reference-sidebar .crown-nav-active {
+  background: color-mix(in srgb, var(--sidebar-primary) 10%, var(--sidebar-accent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sidebar-primary) 28%, var(--sidebar-border));
+}
+.crown-reference-sidebar [data-slot="sidebar-menu-button"][data-active="true"] { color: var(--sidebar-accent-foreground); }
+.crown-reference-sidebar [data-slot="sidebar-menu-button"][data-active="true"] > svg { color: var(--sidebar-primary); }
+.crown-settings-nav .crown-pill[aria-pressed="true"] { font-weight: 600; }
+.crown-step[data-state="fail"] .crown-step-mark { color: var(--card); }
+.dark .crown-cta { box-shadow: 0 4px 12px -8px color-mix(in srgb, var(--primary) 55%, transparent); }
+.dark .crown-reference-setup .crown-step[aria-current="step"] {
+  background: var(--surface);
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+}
+.dark .crown-reference-setup .crown-copy[data-chosen="true"] {
+  border-color: color-mix(in srgb, var(--info) 60%, var(--border));
+  background: color-mix(in srgb, var(--info) 8%, var(--card));
+}
+html:not(.dark) .crown-reference-setup .crown-step-panel { background: var(--card); border-color: var(--border); }
+html:not(.dark) .crown-reference-setup .crown-step[aria-current="step"] { background: var(--surface); border-color: var(--input); }
+html:not(.dark) .crown-compact { background: var(--background); }
