@@ -1196,7 +1196,8 @@ class RoyaleModelManager(GlassCard):
         self._match_dialog = dialog = MatchDialog(self.engine.value().name, self.deck.currentText(),
                                                   self.auto_matches.value(), parent=self.window(),
                                                   verified=bool(self.autoplay.verified),
-                                                  battle=self.engine.value().key != "native")
+                                                  battle=self.engine.value().key != "native",
+                                                  selected_mode=self.auto_mode.value())
         dialog.finished.connect(self._match_answered)
         dialog.open()
         dialog.raise_()                       # the emulator may be in front

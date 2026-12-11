@@ -9,7 +9,7 @@ from ..widgets.controls import IconButton, label
 class MatchDialog(QDialog):
     """`choice`: None while open, {"mode": "training" | "ladder", "matches"} after Start, False after Cancel."""
 
-    def __init__(self, model, deck, matches=1, battle=True, verified=True, parent=None):
+    def __init__(self, model, deck, matches=1, battle=True, verified=True, parent=None, selected_mode="training"):
         super().__init__(parent, Qt.Dialog)
         self.choice = None
         self.setWindowTitle(tr("md_title" if verified else "md_title_plain"))
@@ -53,6 +53,7 @@ class MatchDialog(QDialog):
         self.training.toggled.connect(self._picked)
         self.battle.toggled.connect(self._picked)
         self.risk.toggled.connect(self._refresh)
+        (self.battle if selected_mode == "ladder" and battle else self.training).setChecked(True)
         self._picked()
 
     def _picked(self):
