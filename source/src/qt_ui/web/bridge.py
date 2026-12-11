@@ -40,7 +40,7 @@ class Bridge(QObject):
         self._done.connect(self.answered)
         self.actions = {f.__name__: f for f in (
             self.state, self.set_model, self.set_deck, self.set_mode, self.set_matches, self.start_play,
-            self.watch, self.stop, self.emergency_stop, self.pick_device, self.open_library, self.use_deck,
+            self.watch, self.stop, self.stop_after_match, self.emergency_stop, self.pick_device, self.open_library, self.use_deck,
             self.record_screen, self.open_game_deck, self.scan_collection, self.set_language,
             self.train_deck, self.train_eyes, self.stop_eyes, self.train_self, self.stop_self, self.run_health,
             self.open_workbench, self.copy, self.set_theme, self.perf, self.page_shown, self.page_ready,
@@ -133,6 +133,16 @@ class Bridge(QObject):
         active = deck_library.active()
         if active:
             active["playable"] = self.deck_signature(active["cards"]) == self.deck_signature(m.deck.currentData() or ())
+        loop = m.autoplay
+        play_session = None
+        if loop is not None and loop.running:
+            now = time.monotonic()
+            stats = loop.stats()
+            play_session = {"mode": loop.mode, "stage": loop.state, "match": loop.done + 1,
+                            "wins": stats["wins"], "losses": stats["losses"],
+                            "elapsed_s": round(now - loop.started_at) if loop.started_at is not None else None,
+                            "battle_elapsed_s": round(now - loop.battle_started_at) if loop.battle_started_at is not None else None,
+                            "finish_after_match": loop.finish_after_current}
         return {
             "active_deck": active,
             "app": True,
@@ -151,6 +161,7 @@ class Bridge(QObject):
             "can_record": bool(device and not running and not m.analyzing and not self.recorder.running),
             "session": session, "memory_backend": capabilities(),
             "memory_observation": observation_summary(RUNTIME.sample()),
+            "play_session": play_session,
             "mode_index": m.auto_mode.currentIndex(), "matches": m.auto_matches.value(),
             "running": running, "analyzing": bool(m.analyzing or self.recorder.running),
             "can_start": bool(m.auto_button.isEnabled()) and not running and not self.recorder.running,
@@ -302,6 +313,12 @@ class Bridge(QObject):
         self.m.play_stop.click()
         if self.m.analyzing:
             self.m.stop.click()
+        return {"ok": True}
+
+    def stop_after_match(self):
+        loop = self.m.autoplay
+        if loop is None or not loop.stop_after_match():
+            return {"error": "No active battle loop to finish."}
         return {"ok": True}
 
     def emergency_stop(self):

@@ -96,6 +96,15 @@ def loop(phone, matches=2, dry=False, **kw):
 
 
 class MatchLoopTest(unittest.TestCase):
+    def test_stop_after_match_limits_future_battles(self):
+        phone = FakePhone()
+        m, *_ = loop(phone, matches=5)
+        m._thread = SimpleNamespace(is_alive=lambda: True)
+        m.done = 1
+        self.assertTrue(m.stop_after_match())
+        self.assertEqual(m.matches, 2)
+        self.assertTrue(m.finish_after_current)
+
     def test_current_mode_waits_for_user_battle_without_menu_taps(self):
         phone = FakePhone()
         m, player, seen, _ = loop(phone, matches=1, mode="current",

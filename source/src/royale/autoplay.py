@@ -189,10 +189,14 @@ class MatchLoop:
         self.state = "idle"
         self.reason = ""
         self._thread = None
+        self.started_at = None
+        self.battle_started_at = None
+        self.finish_after_current = False
 
     # ------------------------------------------------------------------------------------------------ control
     def start(self):
         self.stop_event.clear()
+        self.started_at = self.clock()
         self._thread = threading.Thread(target=self.run, daemon=True, name="royale-autoplay")
         self._thread.start()
 
@@ -200,6 +204,14 @@ class MatchLoop:
         self.reason = self.reason or reason
         self.stop_event.set()
         self.player.enabled = False
+
+    def stop_after_match(self):
+        """Finish the current or next battle, then stop before another is started."""
+        if not self.running:
+            return False
+        self.finish_after_current = True
+        self.matches = min(self.matches, self.done + 1)
+        return True
 
     @property
     def running(self):
@@ -405,6 +417,7 @@ class MatchLoop:
                     unknown_since = asked_t = away_since = None
                     if battle_t is None:
                         battle_t = now
+                        self.battle_started_at = now
                         self.player.enabled = not self.stop_event.is_set()
                         self._say("battle", "battle · the model plays")
                     elif now - battle_t > BATTLE_LIMIT:
@@ -420,6 +433,7 @@ class MatchLoop:
                     self.results.append({"battle": self.done + 1, "seconds": round(away_since - battle_t, 1),
                                          "result": None})
                     battle_t = away_since = None
+                    self.battle_started_at = None
                     self.restarts = 0
                     self.player.enabled = False
                     self.done += 1
