@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import { createPortal } from "react-dom"
 import { animate, motion, useMotionValue, useSpring, useTransform, useVelocity } from "motion/react"
 import { toast } from "sonner"
@@ -37,12 +37,20 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: 
   const [cost, setCost] = useState("")
   const [pending, setPending] = useState(false)
   const savingRef = useRef(false)
+  const [saveError, setSaveError] = useState("")
+  const [showCatalogue, setShowCatalogue] = useState(false)
   const { data, error, loading, reload } = useCall<{ cards: BuilderCard[] }>("builder_cards")
-  const cards = data?.cards ?? []
-  const byKey = new Map(cards.map((card) => [slug(card.key), card]))
+  const cards = useMemo(() => data?.cards ?? [], [data])
+  const byKey = useMemo(() => new Map(cards.map((card) => [slug(card.key), card])), [cards])
   const picked = draft.slots.map((key) => key ? byKey.get(slug(key)) : undefined)
+  const filled = picked.filter(Boolean).length
+  const complete = filled === 8
+  const catalogueOpen = !complete || showCatalogue
+  useEffect(() => { setShowCatalogue(false) }, [complete])
+  useEffect(() => () => { document.documentElement.classList.remove("crown-carrying") }, [])
   const update = (next: DeckDraft) => {
-    if (pending) return
+    if (pending || savingRef.current) return
+    setSaveError("")
     const edited = editDraft(draft, next)
     localStorage.setItem(DRAFT, JSON.stringify(edited))
     setDraft(edited)
@@ -77,11 +85,13 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: 
     if (savingRef.current || !inApp() || picked.some((card) => !card)) return
     const names = deckCards()
     const name = draft.name.trim() || picked.slice(0, 2).map((card) => card!.name).join(" · ")
-    savingRef.current = true; setPending(true)
+    savingRef.current = true; setPending(true); setSaveError("")
+    let savedConfirmed = false
     try {
       const result = await call<{ error?: string; ok?: boolean; id: string }>("deck_save", name, names, use)
       requireOk(result, "Deck save was not confirmed.")
       if (typeof result.id !== "string" || !result.id) throw new Error("Saved deck identity is missing.")
+      savedConfirmed = true
       const saved = { ...draft, name, presetId: result.id, dirty: false, original: undefined }
       localStorage.setItem(DRAFT, JSON.stringify(saved))
       setDraft(saved)
@@ -90,7 +100,9 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: 
         if (inApp()) {
           const activation = await call<{ deck_set?: boolean; note?: string; error?: string }>("use_deck", result.id)
           if (activation.error || activation.deck_set !== true) {
-            toast.warning(t("Deck saved, but not activated", "الديك اتحفظ لكن ما اتفعّلش"), { description: activation.error || activation.note || t("Check model compatibility before using this deck.", "راجع توافق الموديل قبل استخدام الديك.") })
+            const reason = activation.error || activation.note || "Check model compatibility before using this deck."
+            setSaveError("Deck saved, but not activated. " + reason)
+            toast.warning("Deck saved, but not activated", { description: reason })
             return
           }
         }
@@ -100,7 +112,9 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: 
         toast.success(t("Deck saved", "الديك اتحفظ"))
       }
     } catch (e) {
-      toast.error(t("Save failed", "الحفظ فشل"), { description: (e as Error).message })
+      const reason = (e as Error).message
+      setSaveError((savedConfirmed ? "Deck saved, but activation failed: " : "Save failed: ") + reason)
+      toast.error(savedConfirmed ? "Activation failed" : "Save failed", { description: reason })
     } finally { savingRef.current = false; setPending(false) }
   }
   const filters = [
@@ -138,7 +152,7 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: 
   const act = useRef({ assign, remove, picked, variantAt })
   act.current = { assign, remove, picked, variantAt }
   const lift = (event: ReactPointerEvent<HTMLElement>, key: string, from: number | null) => {
-    if (event.button !== 0 || carried.current || pending) return
+    if (event.button !== 0 || carried.current || carry || pending || savingRef.current) return
     press.current = { key, from, el: event.currentTarget, sx: event.clientX, sy: event.clientY }
   }
   useEffect(() => {
@@ -232,7 +246,7 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: 
                   data-over={over === index} data-lifted={carry?.from === index}
                   aria-label={label + " " + (index + 1) + (card ? " " + card.name : "")}
                   onPointerDown={(event) => card && lift(event, card.key, index)}
-                  onClick={() => { if (clicked()) setSelected(selected === index ? null : index) }}>
+                  onClick={() => { if (clicked()) { setSelected(selected === index ? null : index); setShowCatalogue(true) } }}>
                   {card ? <motion.div className="w-full" layoutId={landing === card.key ? undefined : "deck-card-" + card.key}
                     transition={spring}><CardArt key={card.key + variant} file={form?.picture ?? card.file} name={card.name} cost={card.cost}
                     variant={variant} exact={form?.exact} art={form?.art} verified={form?.verified} fluid size={172} className="mx-auto" /></motion.div>
@@ -257,6 +271,10 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: 
           })}
         </div>
         <p className="min-h-5 text-sm text-muted-foreground" aria-live="polite">{hint ?? t("Drag a card onto a slot to put it in, or onto another card to swap them, also in and out of the Evo and Hero slots. Or choose a slot, then click a card below.", "اسحب كارت على خانة عشان تحطه، أو على كارت تاني عشان يتبدّلوا، حتى في خانات التطور والبطل. أو اختار خانة واضغط على كارت تحت.")}</p>
+        <div className="flex items-center gap-3" aria-label="Deck completion">
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Cards selected" aria-valuemin={0} aria-valuemax={8} aria-valuenow={filled}><div className="h-full rounded-full bg-primary transition-[width] duration-150" style={{width: `${filled / 8 * 100}%`}} /></div>
+          <span className="text-sm font-medium tabular">{filled}/8 cards</span>
+        </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-3 text-xs text-muted-foreground">
           <span><b className="me-1 text-foreground">{average}</b>{t("Avg elixir", "متوسط الإكسير")}</span>
           <span><b className="me-1 text-foreground">{cycle}</b>{t("4-card cycle", "دورة ٤ كروت")}</span>
@@ -269,8 +287,10 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: 
           <Button variant="outline" disabled={!inApp() || pending || picked.some((card) => !card)} onClick={() => void save(false)}>{t("Save as preset", "احفظ كديك شخصي")}</Button>
           <Button disabled={!inApp() || pending || picked.some((card) => !card)} onClick={() => void save(true)}>{t("Save and use", "احفظ واستخدم")}</Button>
         </div>
+        {saveError && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{saveError}</p>}
+        {complete && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/40 p-3"><span className="text-sm text-muted-foreground">Eight cards selected. Review the forms and save, or change cards.</span><Button variant="outline" size="sm" disabled={pending || Boolean(carry)} aria-expanded={catalogueOpen} aria-controls="deck-card-catalogue" onClick={() => setShowCatalogue(v => !v)}>{catalogueOpen ? "Hide cards" : "Change cards"}</Button></div>}
       </Panel>
-      <Panel className="crown-cards-panel gap-4" data-drop-remove={carry?.from != null ? true : undefined} data-hot={over === "out"}>
+      <Panel id="deck-card-catalogue" hidden={!catalogueOpen && !carry} style={!catalogueOpen && !carry ? {display:"none"} : undefined} className="crown-cards-panel gap-4" data-drop-remove={carry?.from != null ? true : undefined} data-hot={over === "out"}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <h2 className="font-semibold">{t("Cards", "الكروت")}</h2>
           <label className="crown-search"><Search className="size-4 shrink-0" aria-hidden />

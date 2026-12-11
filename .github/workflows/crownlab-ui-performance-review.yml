@@ -1,7 +1,7 @@
 name: Crownlab offline UI performance review
 on:
   push:
-    branches: [codex/ui-performance-review-20261211]
+    branches: [codex/ui-performance-review-20261211, codex/setup-deck-polish-20261211]
   workflow_dispatch:
 permissions:
   contents: read
