@@ -146,11 +146,11 @@ IPC_DRAG_FRAME_SECONDS = 1 / 60
 # fixed 16 ms: still a visible move, and with the 4-9 ms settle it keeps at least one 60 fps frame between the card's
 # release and the arena press, so the game renders the selection first. Press dwell is unchanged (10-18 ms).
 PC_BATTLE_GLIDE_SECONDS = 0.016
-# MuMu cursor-free (IPC) battle taps: a move with the button up is never sent to Android (only stored), so the old
-# 4-9 ms "settle" waited for nothing. The press is still held 10-14 ms (Android delivers DOWN and UP as separate
-# events, never coalesced) and memory_play keeps a 16-20 ms gap between the card tap and the arena tap.
-IPC_TAP_SETTLE_RANGE = (0.001, 0.002)
-IPC_TAP_HOLD_RANGE = (0.010, 0.014)
+# MuMu cursor-free (IPC) battle taps: keep a brief pre-press margin (3-6 ms) and hold for >1 full 60 fps frame
+# (20-26 ms; 10-14 ms missed card-selection polls in live v0.5.292+ runs), while memory_play keeps a 26-36 ms gap
+# (IPC_TAP_FRAME_GAP_S) between the card tap and the arena tap.
+IPC_TAP_SETTLE_RANGE = (0.003, 0.006)
+IPC_TAP_HOLD_RANGE = (0.020, 0.026)
 IPC_DRAG_PRE_RANGE = (0.001, 0.002)            # IPC drag: nothing to settle before the press either
 DRAG_SPEED_RANGE = (950.0, 1450.0)            # logical px/s for unhurried wait-time drag previews
 DRAG_MIN_SECONDS = 0.16
@@ -274,7 +274,7 @@ TILE_JITTER_Y = 4
 # centre and the spawned unit, not the release pixel): the game's lower tile seam sits higher than this grid, and the
 # old +/-13 px vertical jitter crossed it. Presses now spread only +/-4 px, and on the rows where low misses were
 # measured on both PCs (ARENA_AIM_UP_ROWS) they also aim ARENA_AIM_UP_Y higher inside the chosen tile. Other rows
-# (1-3, 5, 12, the river, the enemy side) stay centred until their upper seam is measured (Astra, 2026-11-29).
+# (1-3, 5, 12, the river, the enemy side) stay centred until their upper seam is measured (2026-11-29).
 # Windows mouse input only; ADB taps keep the plain centre.
 ARENA_AIM_UP_Y = 10
 ARENA_AIM_UP_ROWS = frozenset({4, 6, 7, 8, 9, 10, 11, 13, 14})
@@ -334,7 +334,8 @@ BUTTON_JITTER: dict[tuple[int, int], tuple[int, int]] = {
     (920, 1660): (50, 12),    # Emote panel: Wow! (box 805..1030, 1635..1685)
     (280, 1270): (24, 14),    # Emote panel: friendly fist emote (box 225..345, 1235..1300)
     (1020, 60): (24, 18),     # Close emote panel tap
-    (980, 1440): (22, 22),    # Hero / Champion ability button
+    (980, 1440): (22, 22),    # Hero / Champion ability button (right)
+    (100, 1440): (22, 22),    # Hero / Champion ability button (left)
     (300, 250): (60, 24),     # Lobby Profile banner
     (995, 190): (16, 16),     # Profile close X
     (810, 1825): (38, 22),    # Social tab (Tab 4 on 5-tab bar, box 720..900)
@@ -343,7 +344,7 @@ BUTTON_JITTER: dict[tuple[int, int], tuple[int, int]] = {
     (840, 350): (55, 30),     # Clan chat button
 }
 # Non-urgent menu / lobby / emote controls that can glide at a relaxed human pace instead of battle speed.
-MENU_BUTTONS = frozenset(BUTTON_JITTER) - {(980, 1440)}
+MENU_BUTTONS = frozenset(BUTTON_JITTER) - {(980, 1440), (100, 1440)}
 
 
 def jitter_button_point(x: int, y: int, rng, enabled: bool = True) -> tuple[int, int]:

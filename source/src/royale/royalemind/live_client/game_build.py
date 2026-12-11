@@ -76,6 +76,7 @@ BUILDS = {
             "MightyMiner",
             "SkeletonKing",
             "BarbarianKing",
+            "TombstoneHero_Monster_Passive",
         ),
     },
     172612006: {
@@ -114,9 +115,9 @@ BUILDS = {
             "vtable_entries": None,
             "autoplay_validated": True,
             "abilities_validated": True,
-            # Behaviour-verified on arm64 recordings (live_client/arm64_calibration.py); empty = unknown.
+            # Behaviour-verified on arm64 recordings (live_client/arm64_calibration.py) or live probe (G-847 Run 14: 40/40 starts, 0/660 baseline).
             "combat_states_verified": False,
-            "verified_flags": ("area_effect_timers",),
+            "verified_flags": ("area_effect_timers", "valk_whirlwind"),
         },
         "validated_champions": (
             "IceWizardHero",
@@ -144,6 +145,7 @@ BUILDS = {
             "MightyMiner",
             "SkeletonKing",
             "BarbarianKing",
+            "TombstoneHero_Monster_Passive",
         ),
     },
 }
@@ -270,7 +272,7 @@ def build_offsets(version=160635013, abi="x86_64"):
 
 
 def field_verified(version, abi, flag):
-    """x86_64 keeps its existing (replay-verified) behaviour; arm64 needs the flag in its verified list."""
+    """x86_64 returns True unconditionally (do not rely on it alone to gate unverified x86_64 flags); arm64 needs the flag in its verified list."""
     if normalize_abi(abi) == "x86_64":
         return True
     try:

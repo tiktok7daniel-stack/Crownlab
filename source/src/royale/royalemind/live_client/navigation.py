@@ -1592,3 +1592,85 @@ class Navigator:
             # A reading that stayed unclear says what to do about it, instead of the reader's own words.
             if str(err).startswith(MEDAL_READ_FAILURES):raise ValueError(MEDAL_UNREADABLE) from err
             raise
+
+    def _capture_once(self,name):
+        """One window-capture screenshot with no sleep, retry, or ADB fallback (for best-effort diagnostics)."""
+        wc=getattr(self,'window_capture',None)
+        if wc is None:
+            return None
+        p=self.folder/f'{name}.png'
+        wc.save_png(p,compress_level=1,keep_rgb=False)
+        return p
+
+    def quick_lobby_rating(self,*,timeout=1.0):
+        """Best-effort single-frame lobby rating read for diagnostics (current mode).
+        Hard-capped at `timeout` seconds, never sleeps/retries/reloads OCR, never raises, and never delays queueing.
+        Returns `(value, source)` where `source` is `'uc_medals'`, `'trophies'`, or `'none'`."""
+        deadline=time.monotonic()+max(.05,float(timeout))
+        if self.stop():return (None,'none')
+        if getattr(self,'window_capture',None) is None:
+            return (None,'none')
+        frozen=bool(getattr(sys,'frozen',False))
+        reader=getattr(self,'_ocr_reader',None) if frozen else None
+        if frozen and reader is None:
+            return (None,'none')
+        try:
+            path=self._capture_once('rating-quick')
+        except Exception:
+            return (None,'none')
+        if path is None:
+            return (None,'none')
+        try:
+            if time.monotonic()>=deadline or self.stop():
+                return (None,'none')
+            if frozen:
+                try:
+                    import cv2
+                    from .trophy_ocr import read_medals,read_trophies
+                    im=cv2.imread(str(path))
+                    if im is None:return (None,'none')
+                except Exception:
+                    return (None,'none')
+                if time.monotonic()>=deadline:return (None,'none')
+                try:
+                    res=read_medals(im,reader)
+                    val=res['value'] if isinstance(res,dict) else res
+                    if type(val) is int and 0<=val<=100000:
+                        return (val,'uc_medals')
+                except Exception:
+                    pass
+                if time.monotonic()>=deadline:return (None,'none')
+                try:
+                    res=read_trophies(im,reader)
+                    val=res['value'] if isinstance(res,dict) else res
+                    if type(val) is int and 0<=val<=100000:
+                        return (val,'trophies')
+                except Exception:
+                    pass
+                return (None,'none')
+            if not VISION_PYTHON.exists():
+                return (None,'none')
+            env={**os.environ,'CUDA_VISIBLE_DEVICES':'','OMP_NUM_THREADS':'1'}
+            flags=getattr(subprocess,'CREATE_NO_WINDOW',0)
+            for flag,source in (('--medals','uc_medals'),(None,'trophies')):
+                remaining=deadline-time.monotonic()
+                if remaining<.05 or self.stop():
+                    break
+                cmd=[str(VISION_PYTHON),str(ROOT/'live_client/trophy_ocr.py'),str(path)]
+                if flag:cmd.append(flag)
+                try:
+                    result=subprocess.run(cmd,capture_output=True,text=True,timeout=remaining,creationflags=flags,env=env)
+                    if result.returncode==0:
+                        data=json.loads(result.stdout)
+                        val=data['value'] if isinstance(data,dict) else data
+                        if type(val) is int and 0<=val<=100000:
+                            return (val,source)
+                except Exception:
+                    pass
+            return (None,'none')
+        finally:
+            for sidecar in (Path(path),Path(path).with_suffix('.json')):
+                try:
+                    sidecar.unlink(missing_ok=True)
+                except Exception:
+                    pass

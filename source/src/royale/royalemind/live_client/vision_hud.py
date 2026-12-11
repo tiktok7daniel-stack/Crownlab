@@ -35,6 +35,9 @@ ELIXIR_TEXT_BOX = (290, 1825, 375, 1890)
 ELIXIR_BAR_BOX = (291, 1852, 1041, 1864)
 ABILITY_BUTTON_BOX = (925, 1385, 1035, 1495)
 ABILITY_ELIXIR_DROP_BOX = (875, 1365, 950, 1445)
+ABILITY_BUTTON_BOX_LEFT = (45, 1385, 155, 1495)
+ABILITY_ELIXIR_DROP_BOX_LEFT = (130, 1365, 205, 1445)
+ABILITY_ELIXIR_DROP_BOX_LEFT_OUTER = (0, 1365, 75, 1445)
 TOWER_HP_BOXES = {
     'own_left': (200, 1175, 340, 1230),
     'own_right': (765, 1175, 910, 1230),
@@ -134,7 +137,13 @@ def read_tower_badges(rgb: np.ndarray) -> dict[str, int]:
     return out
 
 
-def read_ability_button_metrics(rgb: np.ndarray) -> dict:
+def _read_elixir_drop_magenta_px(rgb: np.ndarray, box: tuple[int, int, int, int]) -> int:
+    dx1, dy1, dx2, dy2 = box
+    drop = rgb[dy1:dy2, dx1:dx2].astype(np.int16)
+    return int(((drop[:, :, 0] > 165) & (drop[:, :, 2] > 145) & (drop[:, :, 1] < 110)).sum())
+
+
+def read_ability_button_metrics(rgb: np.ndarray, *, side: str = 'right') -> dict:
     """Detect Hero/Champion ability button readiness from its cyan ring and magenta elixir drop (<0.2ms).
 
     Calibrated across 5,634 live 1080x1920 frames across multiple arenas:
@@ -142,17 +151,22 @@ def read_ability_button_metrics(rgb: np.ndarray) -> dict:
     - Present but dimmed/unaffordable button: grayscale (sat < 8, mean_luma > 80, drop_magenta_px < 40).
     - Absent (including bright arena walls) / end screen: drop_magenta_px <= 19 or cyan_px <= 133.
     """
-    x1, y1, x2, y2 = ABILITY_BUTTON_BOX
+    if side == 'left':
+        x1, y1, x2, y2 = ABILITY_BUTTON_BOX_LEFT
+        drop_mag_px = max(
+            _read_elixir_drop_magenta_px(rgb, ABILITY_ELIXIR_DROP_BOX_LEFT),
+            _read_elixir_drop_magenta_px(rgb, ABILITY_ELIXIR_DROP_BOX_LEFT_OUTER),
+        )
+    else:
+        side = 'right'
+        x1, y1, x2, y2 = ABILITY_BUTTON_BOX
+        drop_mag_px = _read_elixir_drop_magenta_px(rgb, ABILITY_ELIXIR_DROP_BOX)
     patch = rgb[y1:y2, x1:x2]
     pf = patch.astype(np.float32)
     mean_luma = float(pf.mean())
     sat = float((pf.max(axis=2) - pf.min(axis=2)).mean())
     pi = patch.astype(np.int16)
     cyan_px = int(((pi[:, :, 2] > 175) & (pi[:, :, 1] > 110) & (pi[:, :, 0] < 120)).sum())
-
-    dx1, dy1, dx2, dy2 = ABILITY_ELIXIR_DROP_BOX
-    drop = rgb[dy1:dy2, dx1:dx2].astype(np.int16)
-    drop_mag_px = int(((drop[:, :, 0] > 165) & (drop[:, :, 2] > 145) & (drop[:, :, 1] < 110)).sum())
 
     ready = bool(drop_mag_px >= 250 and cyan_px >= 600 and sat >= 45.0)
     dimmed = bool((not ready) and sat < 8.0 and mean_luma > 80.0 and drop_mag_px < 40)
@@ -163,7 +177,73 @@ def read_ability_button_metrics(rgb: np.ndarray) -> dict:
         cyan_px=cyan_px,
         ready=ready,
         dimmed=dimmed,
+        side=side,
     )
+
+
+def detect_ability_button_side(rgb: np.ndarray) -> str | None:
+    """Detect whether the visible Hero/Champion ability button sits on the right, left, or both sides."""
+    right = read_ability_button_metrics(rgb, side='right')
+    left = read_ability_button_metrics(rgb, side='left')
+    r_vis = bool(right['ready'] or right['dimmed'])
+    l_vis = bool(left['ready'] or left['dimmed'])
+    if r_vis and l_vis:
+        return 'both'
+    if r_vis:
+        return 'right'
+    if l_vis:
+        return 'left'
+    # Fallback for non-cyan (e.g. gold-ring Hero) ability buttons: use the magenta elixir-drop badge asymmetry.
+    r_drop = bool(right['drop_magenta_px'] >= 180 and right['saturation'] >= 35.0)
+    l_drop = bool(left['drop_magenta_px'] >= 180 and left['saturation'] >= 35.0)
+    if r_drop and l_drop:
+        return 'both'
+    if r_drop and left['drop_magenta_px'] <= 40:
+        return 'right'
+    if l_drop and right['drop_magenta_px'] <= 40:
+        return 'left'
+    return None
+
+
+def scan_ability_button_strip(rgb: np.ndarray) -> dict:
+    """Locate peak magenta elixir-drop and cyan ring cells in the left/right lower HUD strips (y=900..1600).
+
+    Privacy-safe numeric diagnostic (no pixels, text, or identifiers): returns [cx, cy, px] for the peak
+    40x40 cell on each side so shifted event/2v2 ability button positions can be measured from telemetry.
+    """
+    h, w = rgb.shape[:2]
+    y0, y1 = min(900, h), min(1600, h)
+    cell = 40
+
+    def _peak(mask: np.ndarray, ox: int, oy: int) -> list[int]:
+        mh, mw = mask.shape
+        ny, nx = mh // cell, mw // cell
+        if ny <= 0 or nx <= 0:
+            return [0, 0, 0]
+        grid = mask[: ny * cell, : nx * cell].reshape(ny, cell, nx, cell).sum(axis=(1, 3))
+        idx = int(np.argmax(grid))
+        iy, ix = divmod(idx, nx)
+        return [int(ox + ix * cell + cell // 2), int(oy + iy * cell + cell // 2), int(grid[iy, ix])]
+
+    out: dict[str, list[int]] = {}
+    for label, x0, x1 in (('left', 0, min(240, w)), ('right', max(0, w - 240), w)):
+        strip = rgb[y0:y1, x0:x1].astype(np.int16)
+        mag = (strip[:, :, 0] > 165) & (strip[:, :, 2] > 145) & (strip[:, :, 1] < 110)
+        cyan = (strip[:, :, 2] > 175) & (strip[:, :, 1] > 110) & (strip[:, :, 0] < 120)
+        out[f'{label}_drop'] = _peak(mag, x0, y0)
+        out[f'{label}_cyan'] = _peak(cyan, x0, y0)
+    return out
+
+
+def _read_active_ability_button(rgb: np.ndarray) -> dict:
+    """Read the right-side ability button, falling back to the mirrored left box if only left is shown."""
+    right = read_ability_button_metrics(rgb, side='right')
+    if right['ready'] or right['dimmed']:
+        return right
+    left = read_ability_button_metrics(rgb, side='left')
+    if left['ready'] or left['dimmed']:
+        return left
+    return right
 
 
 def load_hand_templates(template_dir: Path | None = None, allowed_card_ids: set[int] | None = None) -> dict[int, list[np.ndarray]]:
@@ -594,7 +674,7 @@ class VisualHudReader:
             towers=towers,
             tower_passes=tower_passes,
             tower_badges=read_tower_badges(rgb),
-            ability_button=read_ability_button_metrics(rgb),
+            ability_button=_read_active_ability_button(rgb),
             read_ms=round((time.perf_counter() - started) * 1000, 2),
         )
 

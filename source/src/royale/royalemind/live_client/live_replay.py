@@ -93,7 +93,7 @@ def export(folder,metadata_path=Path('runtime/frozen/metadata.json'),*,result_ov
                     row = _confirmation_row(identity, consumed_rows.get(key), unique_rows.get(key))
                     if row is not None:
                         confirmed_rows.add(row)
-        if kind in ('projectile_observation','clock_paused','clock_resumed','clock_recovery_read_retry','clock_recovery_timeout','decision','decision_discarded','pending_input_wait','card_selection_tap_sent','input_consumed','input_sent_unconfirmed','placement_confirmed','placement_unconfirmed','placement_cancelled_before_arena',
+        if kind in ('projectile_observation','valk_probe','clock_paused','clock_resumed','clock_recovery_read_retry','clock_recovery_timeout','decision','decision_discarded','pending_input_wait','card_selection_tap_sent','input_consumed','input_sent_unconfirmed','placement_confirmed','placement_unconfirmed','placement_cancelled_before_arena',
                     'ability_input_consumed','ability_sent_unconfirmed','ability_confirmed','stopped','error'):
             # Only game/model fields; no screenshots, addresses or account identity.
             item={k:v for k,v in event.items() if k!='details'}

@@ -383,7 +383,23 @@ def _is_game_launch(args):
 
 
 def start_activity(device, *args, failure):
-    result=device.call('shell','am','start','-W',*args)
+    try:
+        result=device.call('shell','am','start','-W',*args)
+    except subprocess.TimeoutExpired:
+        game=_is_game_launch(args)
+        if game:
+            try:
+                if device.foreground_package()==PACKAGE:
+                    return
+                if device.foreground_activity()==PLAY_UPDATE_ACTIVITY:
+                    raise ValueError(GAME_UPDATE_MESSAGE)
+                if _game_on_other_display(device):
+                    raise ValueError(SEPARATE_TAB_MESSAGE)
+            except ValueError:
+                raise
+            except (RuntimeError,subprocess.TimeoutExpired):
+                pass
+        raise ValueError(failure)
     if not any(line.strip()=='Status: ok' for line in result.splitlines()):
         game=_is_game_launch(args)
         if game and device.foreground_package()==PACKAGE:
@@ -417,7 +433,7 @@ def _monkey_launch(device, failure, wait=15.0):
     """Last resort when am cannot resolve the launcher intent (seen on Android 15 MuMu)."""
     try:
         device.call('shell','monkey','-p',PACKAGE,'-c','android.intent.category.LAUNCHER','1')
-    except RuntimeError:
+    except (RuntimeError,subprocess.TimeoutExpired):
         pass
     deadline=time.monotonic()+wait
     while True:
@@ -445,10 +461,25 @@ def _launch_game(device, failure):
         _monkey_launch(device,failure)
 
 
+def _is_package_installed(device, package=PACKAGE, wait=45.0):
+    """Check whether a package is installed, retrying briefly while Android's PackageManager boots."""
+    deadline=time.monotonic()+wait
+    while True:
+        try:
+            output=device.call('shell','pm','list','packages',package)
+        except (subprocess.TimeoutExpired,RuntimeError) as ex:
+            if time.monotonic()>=deadline:
+                print(f'pm list packages failed after retries: {ex}',file=sys.stderr)
+                raise ValueError('MuMu is still starting Android or ADB stopped responding while checking Clash Royale. Wait until MuMu finishes loading (or restart MuMu), then try again.')
+            time.sleep(2)
+            continue
+        return f'package:{package}' in str(output or '').splitlines()
+
+
 def open_game():
     launch(show=True)
     device=Device()
-    installed=f'package:{PACKAGE}' in device.call('shell','pm','list','packages',PACKAGE).splitlines()
+    installed=_is_package_installed(device)
     if installed:
         # Checked first: a focused game tab on another display also reads as the foreground app.
         if _game_on_other_display(device):

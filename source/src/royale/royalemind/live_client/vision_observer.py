@@ -1566,6 +1566,9 @@ class VisionObserver:
         finalized = bool(king_fell or hud_gone)
         self._update_hand_and_queue(hud, entities)
         abilities = [] if finalized else self._update_abilities(hud, entities, update_absence=False)
+        ab_hud = hud.get('ability_button') or {}
+        if (ab_hud.get('ready') or ab_hud.get('dimmed')) and ab_hud.get('side') in ('right', 'left'):
+            self.ability_button_side = ab_hud['side']
 
         return dict(
             pid=self.pid,
@@ -1589,6 +1592,7 @@ class VisionObserver:
             deflectors=visual_deflectors(deflect_markers, visible_monks),
             ignored=[],
             abilities=abilities,
+            ability_button_side=getattr(self, 'ability_button_side', None),
             deployment_queue=None,
             vision_hud=hud,
             tower_badge_rejects={k: dict(v) for k, v in self.tower_badge_rejects.items()},

@@ -13,6 +13,7 @@ from .match_result import new_stats,record_result
 from .session_limits import check_free_disk_space
 from .install_config import ROOT
 from .win_swing import decision_win_pct
+from . import match_tracker
 
 _REPLACE_DELAYS=(.015,.03,.06,.1,.15,.25,.4,.6)
 
@@ -89,7 +90,7 @@ class Session:
                 check_free_disk_space(ROOT)
                 game_num+=1
                 game_folder=self.folder/f'game-{game_num:04}'
-                self.state.update(connection_detail=None,attention=None,thinking=None,win_chance=None,projectiles=[])
+                self.state.update(connection_detail=None,attention=None,thinking=None,win_chance=None,projectiles=[],tracker=None)
                 self.publish('Waiting for battle','Play any match yourself — recording automatically with no AI inputs.')
                 controller=Run(game_folder,False,self.request.mode,control_lock=self.lock,
                                input_mode=self.request.input_mode,observer_mode=self.request.observer_mode,
@@ -170,6 +171,7 @@ class Session:
             controller.stopped_now=lambda:self.stopped() or original_stop()
             original_event=controller.event
             last_publish=[0.]
+            tracker=match_tracker.Throttle()   # the app's live match tracker, at most 4 updates a second
             def event(kind,**fields):
                 original_event(kind,**fields)
                 if kind=='decision':
@@ -180,6 +182,7 @@ class Session:
                     except Exception:pass
                 if kind=='match_verified':
                     self.state['attention']=None;self.state['pointer_blocked']=False;self.state['win_chance']=None
+                    self.state['tracker']=None;tracker.clear()
                     self.state['match_started_utc']=datetime.now(timezone.utc).isoformat()
                     self.publish('Playing')
                 elif kind=='pointer_on_game':
@@ -198,11 +201,13 @@ class Session:
                     last_publish[0]=time.monotonic();d=fields['decision']
                     self.state['thinking']=dict(fields['decision']['thinking'],kind=d['kind'],
                         playing=d.get('slot') if d['kind']=='PLAY' else None,tick=fields.get('tick',0))
+                    self.state['tracker']=tracker.update(lambda:match_tracker.from_encoder(getattr(controller,'encoder',None)))
                     self.state['current_placements']=controller.confirmed
                     self.state['current_tick']=fields.get('tick',0)
                     self.publish('Playing')
                 elif kind in ('placement_confirmed','ability_confirmed') or (kind=='decision' and time.monotonic()-last_publish[0]>=1):
                     last_publish[0]=time.monotonic()
+                    self.state['tracker']=tracker.update(lambda:match_tracker.from_encoder(getattr(controller,'encoder',None)))
                     self.state['current_placements']=controller.confirmed
                     self.state['current_tick']=fields.get('tick',0)
                     self.publish('Playing')

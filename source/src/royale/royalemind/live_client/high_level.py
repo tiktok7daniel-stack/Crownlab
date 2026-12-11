@@ -2,7 +2,9 @@
 
 Stores only bounded numeric signals (verified Ultimate Champion medals, Grand Challenge
 pre-match wins/losses, or global #rank), booleans, and fixed enum tokens. Never reads,
-accepts, or stores player names, clans, account tags, or raw screenshots.
+accepts, or stores player names, clans, account tags, or raw screenshots. The two owner-approved #TAG fields
+(``own_tag`` / ``opp_tag``, owner-approved 2026-12-08) are validated by ``player_tag.normalize_player_tag`` in
+``replay_upload.clean_meta`` and the access server; this module never handles them.
 """
 from __future__ import annotations
 

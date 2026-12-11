@@ -25,10 +25,20 @@ VOCAB_HASH_S90_BK = '593a829f72bf611f4de91e35e7d94e122f683879125deb47c83e414cb15
 BUFF_HASH_S90_BK = 'e4a36e2f4a0880f93a7e9ab37396d3063c043fc60c37f13a2f5cafed5ec6c9e0'
 CONTENT_SHA_S90_BK = 'e69ec77e29e5ae32bbec806736a4cd56dc250fb0'
 
-SUPPORTED_VOCAB_HASHES = frozenset((VOCAB_HASH_BASE, VOCAB_HASH_S90_BK))
+# Append-only superset of 16.635.8-s90-bk (1472/270: adds ArcherQueen_EV1 Ranger ids 1469-1471 and buffs 268-269;
+# no existing id shifted, identical observation layout/mask/play_rule). Live encoding stays on S90_BK_SCHEMA.
+VOCAB_HASH_S90_AQEV1 = 'f057b9792f74f23411b0a80235817b20ca9d4f555af4c6e3a6f6845c510de90d'
+BUFF_HASH_S90_AQEV1 = 'bb0e501afa9ec9bb1af79a292182d6ca3e21b71a1b120e61dc358831dce9211f'
+METADATA_SHA256_S90_AQEV1 = '88dfdff0d0629e5c460a813b6484a74e0c85220503cc191c0b98c4a31a8fcd9a'
+
+SUPPORTED_VOCAB_HASHES = frozenset((VOCAB_HASH_BASE, VOCAB_HASH_S90_BK, VOCAB_HASH_S90_AQEV1))
 EXPECTED_VOCAB_BUFF_HASHES = {
     VOCAB_HASH_BASE: BUFF_HASH_BASE,
     VOCAB_HASH_S90_BK: BUFF_HASH_S90_BK,
+    VOCAB_HASH_S90_AQEV1: BUFF_HASH_S90_AQEV1,
+}
+PINNED_ARM_B_SUPERSET_METADATA = {
+    METADATA_SHA256_S90_AQEV1: (VOCAB_HASH_S90_AQEV1, BUFF_HASH_S90_AQEV1),
 }
 
 
@@ -51,7 +61,7 @@ def resolve_schema(metadata: dict | None = None, *, vocab_hash: str | None = Non
         vocab = metadata.get('vocabulary') or {}
         if vocab_hash is None:
             vocab_hash = vocab.get('hash')
-    if vocab_hash == VOCAB_HASH_S90_BK:
+    if vocab_hash in (VOCAB_HASH_S90_BK, VOCAB_HASH_S90_AQEV1):
         return S90_BK_SCHEMA
     return BASE_SCHEMA
 
@@ -98,11 +108,14 @@ def reference_metadata(vocab_hash: str | None = None, *, base_reference: dict | 
     if base_reference is None:
         from .model_source import bundled_metadata
         base_reference = bundled_metadata()
-    if vocab_hash == VOCAB_HASH_S90_BK:
+    if vocab_hash in (VOCAB_HASH_S90_BK, VOCAB_HASH_S90_AQEV1):
         ov = overlay(S90_BK_SCHEMA)
         if ov is not None:
             ref = json.loads(json.dumps(base_reference))
             ref['vocabulary'] = json.loads(json.dumps(ov['vocabulary']))
+            if vocab_hash == VOCAB_HASH_S90_AQEV1:
+                ref['vocabulary']['hash'] = VOCAB_HASH_S90_AQEV1
+                ref['vocabulary']['buff_hash'] = BUFF_HASH_S90_AQEV1
             return ref
     return base_reference
 

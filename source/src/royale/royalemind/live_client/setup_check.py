@@ -164,7 +164,7 @@ def observer_search(device,early):
     return 'Complete memory search with room for another battle.'
 
 
-def check(mode='friendly',early=False,on_check=None,input_mode='adb',observer_mode='memory',target_mode='mumu',language_probe=False):
+def check(mode='friendly',early=False,on_check=None,input_mode='adb',observer_mode='memory',target_mode='mumu',language_probe=False,reenter_challenges=False):
     from .session_limits import MODES
     if mode not in ('friendly',*MODES.values()):raise ValueError('Choose a supported game mode.')
     if target_mode not in ('pc','mumu'):raise ValueError('Target mode must be Official PC or MuMu emulator.')
@@ -278,7 +278,7 @@ def check(mode='friendly',early=False,on_check=None,input_mode='adb',observer_mo
                         nav=pc_navigator(mode)
                         # A battle that is already running is joined (see automatic_session), so there is no lobby to check.
                         if nav.battle_in_progress() is True:return 'A battle is already running: the AI will join it.'
-                        return lobby_or_result(nav,'Selected mode and Battle button verified directly from PC window.')
+                        return lobby_or_result(nav,'Selected mode and Battle button verified directly from PC window.',reenter_challenges=reenter_challenges)
                     step('Selected mode ready to play',lobby)
                 elif language_probe:
                     step(GAME_LANGUAGE_LABEL,lambda:language_only(lambda:game_language(pc_navigator('current'))))
@@ -474,7 +474,7 @@ def check(mode='friendly',early=False,on_check=None,input_mode='adb',observer_mo
                 try:
                     if probe_language:return game_language(nav)
                     if nav.battle_in_progress() is True:return 'A battle is already running: the AI will join it.'
-                    return lobby_or_result(nav,'Selected mode and Battle button verified.')
+                    return lobby_or_result(nav,'Selected mode and Battle button verified.',reenter_challenges=reenter_challenges)
                 finally:
                     if owns_mouse and mouse is not None:mouse.close()
             if mode!='friendly':step('Selected mode ready to play',lobby)
@@ -486,6 +486,7 @@ def check(mode='friendly',early=False,on_check=None,input_mode='adb',observer_mo
     return dict(ready=all(x['ok'] for x in checks),checks=checks)
 
 RESULT_SHOWING="The last battle's result is showing: LarryZero presses OK first, then plays."
+CHALLENGE_ENTRY_SHOWING='Challenge entry screen verified: LarryZero will re-enter automatically.'
 GAME_LANGUAGE_LABEL='Game language'
 
 def game_language(nav):
@@ -510,13 +511,21 @@ def language_only(probe):
     except Exception:
         return 'Not checked: the game screen could not be read just now.'
 
-def lobby_or_result(nav,verified):
-    """The Start check, on MuMu and Official PC alike: the verified lobby, or a battle's result screen, which the
-    automatic session dismisses (verified OK, then the verified lobby) before matchmaking."""
+def lobby_or_result(nav,verified,reenter_challenges=False):
+    """The Start check, on MuMu and Official PC alike: the verified lobby, a battle's result screen (which the
+    automatic session dismisses before matchmaking), or — when challenge auto-rebuy is enabled — a verified
+    Classic/Grand Challenge entry/reward screen (Restart / Join / Collect)."""
     try:nav.lobby('selected-lobby')
-    except ValueError:
-        if not nav.result_visible():raise
-        return RESULT_SHOWING
+    except ValueError as error:
+        from .navigation import LANGUAGE_MESSAGE
+        from .session_limits import CHALLENGE_MODES,is_terminal_battle_error
+        if is_terminal_battle_error(error) or str(error)==LANGUAGE_MESSAGE:raise
+        if nav.result_visible():return RESULT_SHOWING
+        if reenter_challenges and getattr(nav,'mode',None) in CHALLENGE_MODES:
+            from .challenge_control import ChallengeBoard
+            if ChallengeBoard(nav).start_screen(nav.capture('start-challenge-check')):
+                return CHALLENGE_ENTRY_SHOWING
+        raise
     return verified
 
 def main():

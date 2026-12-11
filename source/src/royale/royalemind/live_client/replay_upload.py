@@ -18,6 +18,7 @@ from collections import Counter
 from pathlib import Path
 
 from .high_level import HIGH_LEVEL_META_KEYS, sanitize_high_level_meta
+from .player_tag import normalize_player_tag
 
 MAX_REPLAY_GZ_BYTES = 2 * 1024 * 1024  # 2 MiB hard wire cap
 PAYLOAD_GZ_NAME = 'replay-payload.jsonl.gz'
@@ -28,6 +29,8 @@ _SCALAR_TYPES = frozenset({int, float, str, bool, type(None)})
 STRIP_KEYS = frozenset({
     'controller', 'address', 'world_address', 'player_address', 'manager_address',
     'data_address', 'serial', 'path', 'analysis_path', 'folder',
+    # Player tags travel only in the metadata (PLAYER_TAG_META_KEYS), never inside events.
+    'own_tag', 'opp_tag', 'player_keys', 'player_tag', 'player_name',
 })
 CHATTER_KINDS = frozenset({
     'pending_input_wait', 'lean_select', 'snapshot_read_retry',
@@ -41,7 +44,13 @@ ALLOWED_META_KEYS = frozenset({
     'app_version', 'checkpoint_sha256', 'onnx_sha256', 'rule_version',
     'started_utc', 'ended_utc', 'last_tick', 'inputs', 'confirmed',
     'unconfirmed', 'event_counts',
+    'own_rating', 'rating_source', 'rating_age_s', 'rating_mode',
+    'ab_experiment', 'ab_arm', 'cadence_version', 'rollout_250ms',
 }) | HIGH_LEVEL_META_KEYS
+# Owner-approved (2026-12-08): the two players' Clash Royale #TAGs, strictly validated (player_tag.py).
+# player_tag, player_name, clan and any other identity field stay stripped.
+PLAYER_TAG_META_KEYS = frozenset({'own_tag', 'opp_tag'})
+ALLOWED_META_KEYS = ALLOWED_META_KEYS | PLAYER_TAG_META_KEYS
 
 
 def _scrub(obj):
@@ -103,9 +112,14 @@ def build_compact_events_gz(events_path: Path, max_bytes: int = MAX_REPLAY_GZ_BY
 def clean_meta(meta: dict) -> dict:
     if not isinstance(meta, dict):
         return {}
-    cleaned = {k: v for k, v in meta.items() if k in ALLOWED_META_KEYS and k not in HIGH_LEVEL_META_KEYS}
+    cleaned = {k: v for k, v in meta.items()
+               if k in ALLOWED_META_KEYS and k not in HIGH_LEVEL_META_KEYS and k not in PLAYER_TAG_META_KEYS}
     if any(k in meta for k in HIGH_LEVEL_META_KEYS):
         cleaned.update(sanitize_high_level_meta(meta))
+    for key in PLAYER_TAG_META_KEYS:
+        tag = normalize_player_tag(meta.get(key))
+        if tag is not None:
+            cleaned[key] = tag
     return cleaned
 
 

@@ -22,9 +22,17 @@ class TouchStream:
         if not local.is_file():raise ValueError('Continuous touch helper is not bundled')
         remote = '/data/local/tmp/royalemind_touch.jar'
         expected = hashlib.sha256(local.read_bytes()).hexdigest()
+        try:
+            device.call('shell', 'rm', '-f', remote)
+        except Exception:
+            pass  # ensure re-push succeeds over a previous read-only (444) jar on older adbd
         device.call('push', str(local), remote)
         if device.call('shell', 'sha256sum', remote).split()[0] != expected:
             raise ValueError('Continuous touch helper fingerprint differs')
+        try:
+            device.call('shell', 'chmod', '444', remote)
+        except Exception:
+            pass  # Android 14+ requires read-only dex; best-effort for older shells
         command = f'CLASSPATH={remote} app_process / RoyaleMindTouch'
         self.proc = subprocess.Popen([str(device.adb), '-s', device.serial, 'shell', command],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -34,7 +42,16 @@ class TouchStream:
         threading.Thread(target=self._read, daemon=True, name='touch-stream-reader').start()
         threading.Thread(target=self._read_errors, daemon=True, name='touch-stream-stderr').start()
         try:
-            if self.lines.get(timeout=3) != 'READY RoyaleMindTouch/2':raise ValueError('Continuous touch helper did not start with safe hand-return cancellation')
+            try:
+                banner = self.lines.get(timeout=3)
+            except queue.Empty:
+                banner = '<timeout>'
+            if banner != 'READY RoyaleMindTouch/2':
+                if not self.errors:
+                    time.sleep(0.05)
+                err_tail = '; '.join(list(self.errors)[:4])[:180]
+                detail = f' (got={banner!r}, rc={self.proc.poll()}' + (f', err={err_tail!r}' if err_tail else '') + ')'
+                raise ValueError('Continuous touch helper did not start with safe hand-return cancellation' + detail)
         except Exception:
             self.close();raise
 
@@ -50,16 +67,16 @@ class TouchStream:
         except (OSError,ValueError):pass
 
     def motion(self, kind, point):
-        if kind not in ('DOWN','MOVE','UP','CANCEL','PING','STATUS'):raise ValueError('Unknown touch operation')
+        if kind not in ('DOWN','TAP_DOWN','MOVE','UP','CANCEL','PING','STATUS'):raise ValueError('Unknown touch operation')
         x,y=point
         if any(type(v) is not int for v in point) or not 0<=x<1080 or not 0<=y<1920:raise ValueError('Invalid touch coordinate')
         with self.lock:
             if self.closed or self.proc.poll() is not None:raise ValueError('Continuous touch stream closed: '+str(self.proc.poll())+' '+str(list(self.errors))[:400])
-            if kind=='DOWN' and self.active:raise ValueError('A touch is already held')
+            if kind in ('DOWN','TAP_DOWN') and self.active:raise ValueError('A touch is already held')
             if kind in ('MOVE','UP','PING') and not self.active:raise ValueError('No held touch')
             self.sequence+=1;sequence=self.sequence
             # Mark uncertainty before writing. Never retry or fall back to a tap.
-            if kind=='DOWN':self.active=True
+            if kind in ('DOWN','TAP_DOWN'):self.active=True
             try:
                 self.proc.stdin.write(f'{sequence} {kind} {x} {y}\n'.encode());self.proc.stdin.flush()
             except OSError as error:
@@ -79,13 +96,13 @@ class TouchStream:
             return 'continuous-touch'
 
     def tap(self, point, hold_ms=25, *, sleep=time.sleep):
-        """One acknowledged press with no movement: DOWN, hold, UP on this already-running helper, so a tap pays no
-        `app_process` start. On any failure a still-held touch is CANCELled (it returns to the hand and lifts off the
-        arena, so nothing is placed) and the error is raised: the caller decides whether to send the tap another way.
-        TouchCancelled means the helper positively cancelled it (no tap happened)."""
+        """One acknowledged press with no movement: TAP_DOWN, hold, UP on this already-running helper, so a tap pays no
+        `app_process` start. On any failure a still-held tap is cancelled in place with ACTION_CANCEL and the error is
+        raised: the caller decides whether to send the tap another way (and already assumes a failed tap may have
+        landed). TouchCancelled means the watchdog cancelled the held touch before UP."""
         hold=max(0.0,float(hold_ms))/1000
         try:
-            self.motion('DOWN',point)
+            self.motion('TAP_DOWN',point)
             if hold>0:sleep(hold)
             self.motion('UP',point)
         except BaseException:

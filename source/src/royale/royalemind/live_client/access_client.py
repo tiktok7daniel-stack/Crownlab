@@ -12,6 +12,7 @@ import socket
 import ssl
 import time
 from urllib.parse import urlsplit
+from .app_version import app_version as _read_app_version
 from .install_config import ROOT
 from .platform_os import IS_MACOS, IS_WINDOWS, app_data_dir
 
@@ -359,6 +360,7 @@ class AccessClient:
         self._custom_credential_path = credential_path is not None
         self.path = Path(credential_path) if credential_path else app_data_dir()/'access'/f'{identity}.bin'
         self.token, self.connection = None, None
+        self._app_version = _read_app_version(ROOT)
         self.deadline, self.session_deadline = 0., 0.
         self._creds_cache = None
         self._creds_stat = None
@@ -442,6 +444,7 @@ class AccessClient:
                     '/v1/edge/heartbeat', '/v1/leaderboard/profile', '/v1/leaderboard/match')     # each is safe to repeat
     RETRY_ATTEMPTS = 3
     RETRY_BUDGET_SECONDS = 6.0
+    CONTROL_RETRY_BUDGET_SECONDS = 24.0
     TRANSIENT_STATUS = (502, 503, 504, 520, 521, 522, 523, 524)
     # The pre-match model check reports these service answers as themselves, not as an outage: the app
     # then waits between matches (live_client/server_wait.py, docs/DRAIN.md). Every other route keeps
@@ -455,14 +458,16 @@ class AccessClient:
     BUSY_ROUTES = NOT_FOUND_ROUTES + ('/v1/free/turn',)
 
     def request(self, method, route, data=None, authenticated=True):
-        attempts = self.RETRY_ATTEMPTS if route.split('?', 1)[0] in self.RETRY_ROUTES else 1
+        base_route = route.split('?', 1)[0]
+        attempts = self.RETRY_ATTEMPTS if base_route in self.RETRY_ROUTES else 1
+        budget = self.RETRY_BUDGET_SECONDS if base_route == '/v1/infer' else self.CONTROL_RETRY_BUDGET_SECONDS
         started = time.monotonic()
         for attempt in range(1, attempts + 1):
             try:
                 return self._request_once(method, route, data, authenticated)
             except AccessError as error:
                 if (error.code != 'offline' or attempt == attempts
-                        or time.monotonic() - started >= self.RETRY_BUDGET_SECONDS):
+                        or time.monotonic() - started >= budget):
                     raise
                 time.sleep(0.15 * attempt)
 
@@ -470,6 +475,8 @@ class AccessClient:
         if authenticated:
             self.ensure_session()
         headers = {'Content-Type': 'application/json', 'User-Agent': CLIENT_USER_AGENT}
+        if self._app_version:
+            headers['X-RoyalMind-App-Version'] = self._app_version
         if authenticated:
             headers.update(Authorization='Bearer ' + self.token,
                            **{'X-RoyalMind-Device': self.credentials()['device']})
@@ -672,6 +679,8 @@ class AccessClient:
             'X-RoyalMind-Device': data['device'],
             'X-RoyalMind-Replay-Meta': meta_b64,
         }
+        if self._app_version:
+            headers['X-RoyalMind-App-Version'] = self._app_version
         parsed = self.url
         conn = _open_http_connection(parsed, timeout)
         try:

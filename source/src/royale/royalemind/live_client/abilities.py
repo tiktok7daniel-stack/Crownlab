@@ -40,6 +40,7 @@ CHAMPIONS={
     'MightyMiner':26000065,
     'SkeletonKing':26000069,
     'BarbarianKing':26000108,
+    'TombstoneHero_Monster_Passive':203000088,
 }
 CHAMPION_COST={
     'goblinstein_doctor':2,
@@ -67,13 +68,25 @@ CHAMPION_COST={
     'MightyMiner':1,
     'SkeletonKing':2,
     'BarbarianKing':3,
+    'TombstoneHero_Monster_Passive':5,
 }
 CHAMPION_MAX_CHARGES={'BossBandit':2}
 # Heroes whose live entity switches to a transformed character row on the same object after activation.
 CHAMPION_FORMS={
+    'ArcherQueen':('ArcherQueen_EV1',),
     'BerserkerHero':('BerserkerHero_BearForm',),
     'DarkPrinceHero':('DarkPrinceHero_Walking',),
     'WizardHero':('WizardHero_air',),
+    'TombstoneHero_Monster_Passive':('TombstoneHero_Monster_Active',),
+}
+# Evolved/transformed champion units whose live object may carry the evolved spell card GlobalID.
+CHAMPION_FORM_CARD_IDS={
+    'ArcherQueen_EV1':13000069,
+}
+# Evolved champion cycles: the game names the ability controller after the evolved character row
+# (G-884: ArcherQueen_EV1). Map back to the base champion name so lookups, cost, and the model token match.
+CHAMPION_CONTROLLER_ALIASES={
+    'ArcherQueen_EV1':'ArcherQueen',
 }
 # Death-spawned Hero carriers whose live object may carry 0 instead of the Hero spell card ID;
 # exact name + owner + character_data pointer match still uniquely identify the live carrier.
@@ -82,7 +95,7 @@ CHAMPION_ALLOW_ZERO_CARD_ID=frozenset({'GoblinHero_Flag_Building'})
 # capture yet: any button-state, cooldown, charges, member-vector, card_id, form, or character_data
 # mismatch fails soft (unit=-1, ready=False, calibrated=False) instead of raising ValueError and
 # stopping the live match.
-CHAMPION_FAIL_SOFT=frozenset({'DarkPrinceHero','IceGolemiteHero','GiantHero','WizardHero','BarbarianKing'})
+CHAMPION_FAIL_SOFT=frozenset({'DarkPrinceHero','IceGolemiteHero','GiantHero','WizardHero','BarbarianKing','TombstoneHero_Monster_Passive'})
 # Champions added in 16.635.8-s90-bk: stay uncalibrated under the base 1466/265 schema so base-model
 # decoding remains byte-identical, and activate automatically under 16.635.8-s90-bk.
 SCHEMA_GATED_CHAMPIONS={'BarbarianKing':'16.635.8-s90-bk'}
@@ -141,8 +154,9 @@ def decode_abilities(world,entities,candidates,own,version=160635010,abi='x86_64
 def _decode_slot(slot,c,words,world,profile,rows,units,own,abi,schema=None):
     if hex((words[8]+(words[9]<<32))&pointer_mask(abi))!=world['player_address']:raise ValueError('Champion owner backlink changed')
     state=words[38];cooldown,configured,charges=words[30],words[31],signed(words[32])
-    name=c.get('character_name')
-    soft=name in CHAMPION_FAIL_SOFT
+    raw_name=c.get('character_name')
+    name=CHAMPION_CONTROLLER_ALIASES.get(raw_name,raw_name)
+    soft=(name in CHAMPION_FAIL_SOFT) or (raw_name in CHAMPION_CONTROLLER_ALIASES)
     max_cd=CHAMPION_MAX_COOLDOWN_MS.get(name,120000)
     if state not in (0,1,2,3,4,6,7,8,9,10,11,12,13):
         if soft:return _uncalibrated(slot,c,name,state,cooldown,configured,charges,cost=CHAMPION_COST[name])
@@ -163,7 +177,11 @@ def _decode_slot(slot,c,words,world,profile,rows,units,own,abi,schema=None):
     if members:
         address=members[0];u=units.get(address);row=rows.get(address)
         transformed=u is not None and u['name'] in CHAMPION_FORMS.get(name,())
-        card_ok=u is not None and (u['card_id']==CHAMPIONS[name] or (name in CHAMPION_ALLOW_ZERO_CARD_ID and u['card_id']==0))
+        card_ok=u is not None and (
+            u['card_id']==CHAMPIONS[name]
+            or (transformed and u['card_id']==CHAMPION_FORM_CARD_IDS.get(u['name']))
+            or (name in CHAMPION_ALLOW_ZERO_CARD_ID and u['card_id']==0)
+        )
         if not u or not row or u['owner']!=own or (u['name']!=name and not transformed) or not card_ok:
             if soft:return _uncalibrated(slot,c,name,state,cooldown,configured,charges,cost=CHAMPION_COST[name])
             raise ValueError('Champion member not in own live world')
@@ -174,6 +192,6 @@ def _decode_slot(slot,c,words,world,profile,rows,units,own,abi,schema=None):
     # Only live-verified finite-charge forms are enabled (unlimited charges==-1 never arm).
     allowed=profile.get('validated_champions')
     max_charges=CHAMPION_MAX_CHARGES.get(name,1)
-    ready=profile['abilities_validated'] and (allowed is None or name in allowed) and slot==0 and state==2 and cooldown==0 and 1<=charges<=max_charges and uid>=0
+    ready=profile['abilities_validated'] and (allowed is None or name in allowed) and slot in (0,1) and state==2 and cooldown==0 and 1<=charges<=max_charges and uid>=0
     return dict(slot=slot,controller=c['address'],champion=name,unit=uid,state=state,
                 cooldown_ms=cooldown,configured_cooldown_ms=configured,charges=charges,cost=CHAMPION_COST[name],ready=ready)

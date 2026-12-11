@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import inspect
 import json
+import math
 from pathlib import Path
 import queue
 import random
@@ -47,6 +48,8 @@ PENDING_TIMEOUT_TICKS = 40  # live acknowledgement bound, separate from the mode
 # card sent next with 3.7 elixir was refused). An unpaid press on a dead carrier is held this long before cards resume.
 ABILITY_IN_FLIGHT_TICKS = PENDING_TIMEOUT_TICKS  # the same bound as a card's game confirmation
 ABILITY_IN_FLIGHT_SECONDS = ABILITY_IN_FLIGHT_TICKS/20
+ABILITY_BUTTON_RIGHT = (980, 1440)
+ABILITY_BUTTON_LEFT = (100, 1440)
 # Fast-tap fallback (2026-12-05): on some devices 24-42% of adb tap-select/tap-place plays never confirm, while a
 # healthy device misses up to ~10%. When FAST_TAP_FALLBACK_AFTER of the last FAST_TAP_WINDOW counted adb tap plays
 # went unconfirmed (a full window is needed), the session places cards with one synchronous adb drag (input swipe).
@@ -103,8 +106,10 @@ TOUCH_TAP_HOLD_MS = 34
 # Between two taps of one play (other card, card, arena) on a channel that has no travel time of its own, wait one
 # 60 fps frame so Clash Royale renders the selection before the next tap.
 TAP_FRAME_GAP_S = (0.016, 0.020)
-# MuMu cursor-free (IPC) plays (2026-12-08): a drag-place took 113 ms p50 against 65 ms for two IPC taps and 30 ms
-# for a held-preview release. Normal plays now use two taps most of the time (drag only with this probability; a
+IPC_TAP_FRAME_GAP_S = (0.026, 0.036)
+# MuMu cursor-free (IPC) plays (2026-12-08/09): a drag-place took 113 ms p50 against ~80-90 ms for two IPC taps
+# (widened from 65 ms after v0.5.292+ telemetry showed short 10-14 ms holds + 1-frame gaps missing card selections)
+# and 30 ms for a held-preview release. Normal plays use two taps most of the time (drag only with this probability; a
 # preselected or uncertain selection still drags, which is right whatever card is selected). The drag itself keeps
 # its 70-105 ms travel (mouse_input: shorter drags lost 2 of 45 in a live check). If IPC taps go unconfirmed in a
 # session (IPC_TAP_REVERT_AFTER of the last IPC_TAP_WINDOW two-tap plays), the session returns to the old drag mix.
@@ -114,6 +119,10 @@ IPC_TAP_REVERT_AFTER = 3
 # Reactive decisions (2026-12-08): the loop asks the model at most every 2 ticks (100 ms). When the board changed in
 # a way that matters since the last decision (a new enemy unit or projectile, an enemy unit crossing into our half,
 # any tower's hp, or our elixir reaching the cheapest card in hand) it asks after 1 tick instead. Quiet ticks keep 2.
+# Decision cadence identifier kept orthogonal to any A/B model arm (G-920):
+# any future 250 ms rollout flips these flags explicitly so its effect is never mixed into an A/B arm.
+CADENCE_VERSION = 'reactive-2t-100ms'
+ROLLOUT_250MS = False
 REACTIVE_RIVER_Y = 15000      # raw y seen from our side: below this an enemy unit is on our half (as urgent_threat)
 # Pipelined fresh read (2026-12-08): while a decision that may PLAY is in flight, a background thread reads the game
 # (raw reader commands only; parsing, events and every check stay on the loop's thread). After the decision, the
@@ -200,7 +209,7 @@ class StageTimes:
         return dict(self.spans,total_us=self.last_us-self.origin_us)
 
 
-_ASYNC_EVENT_KINDS=frozenset(('observation','model_input','decision','rejected_snapshot','snapshot_read_retry'))
+_ASYNC_EVENT_KINDS=frozenset(('observation','model_input','decision','rejected_snapshot','snapshot_read_retry','valk_probe'))
 
 
 def _serialize_event_line(data):
@@ -592,6 +601,32 @@ def practice_header(source):
         return correlation(reference,roi(b.convert('RGB'),(105,6,830,126),(240,40)))
 
 
+def _android_meminfo_mb(device):
+    """Best-effort Android /proc/meminfo summary (MiB) for rc=137 touch-helper kill diagnostics."""
+    if device is None:
+        return None
+    try:
+        adb,serial=getattr(device,'adb',None),getattr(device,'serial',None)
+        if isinstance(adb,(str,Path)) and isinstance(serial,str) and serial:
+            from .device import run as _run_cmd
+            out=_run_cmd([adb,'-s',serial,'shell','head','-n','5','/proc/meminfo'],timeout=2)
+        elif hasattr(device,'call'):
+            out=device.call('shell','head','-n','5','/proc/meminfo')
+        else:
+            return None
+    except Exception:
+        return None
+    info={}
+    for line in str(out or '').splitlines():
+        parts=line.split()
+        if len(parts)>=2 and parts[0] in ('MemTotal:','MemFree:','MemAvailable:'):
+            try:
+                info[parts[0][:-1].lower()]=int(parts[1])//1024
+            except ValueError:
+                pass
+    return info or None
+
+
 _EVIDENCE_LOCK=threading.Lock()
 _EVIDENCE_POOL=None
 
@@ -704,11 +739,12 @@ class Run:
                  record_only=False,exclude_world_address=None,joined_running=False,deck_slots=None,
                  emote_max_per_battle=None,emote_slot_odds='default',emote_slot_weights=None,*,
                  shared_device=None,shared_calibration=None,shared_mouse=None,shared_window_capture=None,shared_policy=None,shared_queue_tips=None,
-                 shared_reader_session=None,high_level_context=None,emote_style='standard'):
+                 shared_reader_session=None,high_level_context=None,rating_context=None,emote_style='standard'):
         # joined_running: the battle was already running (or followed one by Play Again) with no lobby check, so its
         # mode is recorded as unknown. Play and inputs are unchanged.
         self.joined_running=bool(joined_running)
         self.high_level_context=dict(high_level_context) if isinstance(high_level_context,dict) else {}
+        self.rating_context=dict(rating_context) if isinstance(rating_context,dict) else None
         self.opponent_rank=None
         from .abilities import ARM64_SKIPPED_SLOTS
         self._ability_skips_base=dict(ARM64_SKIPPED_SLOTS)   # skips counted before this run are not its own
@@ -1009,7 +1045,10 @@ class Run:
                                                cache_owner=self.session_device)
         except Exception as error:
             self.device_profile=dict(errors=[f'profile: {type(error).__name__}'])
-        self.save('manifest.json',dict(model=self.policy.manifest,game=self.build,calibration=self.calibration,armed=arm,record_only=self.record_only,any_deck=bool(getattr(self,'any_deck',False)),requested_mode=mode,actual_game_mode=mode if confirmed and not getattr(self,'joined_running',False) else 'unknown',
+        pm=self.policy.manifest if isinstance(getattr(self.policy,'manifest',None),dict) else {}
+        self.save('manifest.json',dict(model=self.policy.manifest,ab_experiment=pm.get('ab_experiment'),ab_arm=pm.get('ab_arm'),
+          cadence_version=CADENCE_VERSION,rollout_250ms=ROLLOUT_250MS,
+          game=self.build,calibration=self.calibration,armed=arm,record_only=self.record_only,any_deck=bool(getattr(self,'any_deck',False)),requested_mode=mode,actual_game_mode=mode if confirmed and not getattr(self,'joined_running',False) else 'unknown',
           mode_evidence=dict(source='joined_running_battle',independently_verified=False) if getattr(self,'joined_running',False) else self.mode_evidence,
           source=('windows pc screen vision (no emulator)' if self.target_mode=='pc' else 'windows screen vision (no root)') if self.observer_mode=='vision' else ('windows pc host ram (no emulator/root)' if self.target_mode=='pc' else ('mumu rooted adb fallback ('+self.observer_fallback+')' if self.observer_fallback else 'mumu host ram (no root)' if self.host_ram else 'official-client read-only memory')),
           target_mode=self.target_mode,
@@ -1613,6 +1652,53 @@ class Run:
             raise DeckMismatchError('The visible hand does not match the selected deck. Select the same deck in Play and Clash Royale before starting.')
         raise ValueError('Checking the visible hand against the selected deck (screen vision)')
 
+    @staticmethod
+    def _player_tags_for(discovered,snap,own):
+        """Owner-approved own/opp #TAGs for the verified seat (live_client/player_tag.py): {} when unknown.
+
+        The keys come only from the attach's world searches (discovered), for the world the verified state read is
+        in; per-tick reads never carry them."""
+        try:
+            from .player_tag import player_tags_from_rows,seat_tags
+            snap_rows=snap.get('rows') if isinstance(snap,dict) else None
+            world=next((r.get('address') for r in snap_rows or () if isinstance(r,dict) and r.get('kind')=='world'),None)
+            if world is None:return {}
+            rows=list(snap_rows)
+            for part in ('world','state'):
+                report=discovered.get(part) if isinstance(discovered,dict) else None
+                if isinstance(report,dict) and isinstance(report.get('rows'),list):rows+=report['rows']
+            return seat_tags(player_tags_from_rows(rows,world),own)
+        except Exception:
+            return {}
+
+    @staticmethod
+    def _strip_player_keys(obj):
+        """Return a copy of discovery/report payloads without raw player_keys on any row."""
+        if isinstance(obj,dict):
+            out={}
+            for k,v in obj.items():
+                if k=='player_keys':continue
+                out[k]=Run._strip_player_keys(v) if isinstance(v,(dict,list)) else v
+            return out
+        if isinstance(obj,list):
+            return [Run._strip_player_keys(x) if isinstance(x,(dict,list)) else x for x in obj]
+        return obj
+
+    def _record_player_tags(self,tags):
+        """own_tag / opp_tag of this battle into manifest.json only (read by the replay upload's metadata). Never into
+        result.json or events: those go into replay.json, the analysis zip and the uploaded event stream."""
+        self.player_tags=dict(tags or {})
+        try:
+            path=self.folder/'manifest.json'
+            if not path.is_file():return
+            manifest=json.loads(path.read_text(encoding='utf-8'))
+            if not isinstance(manifest,dict):return
+            if not self.player_tags and 'own_tag' not in manifest and 'opp_tag' not in manifest:return
+            manifest.pop('own_tag',None);manifest.pop('opp_tag',None);manifest.update(self.player_tags)
+            self.save('manifest.json',manifest)
+        except (OSError,ValueError):
+            pass
+
     def find_match(self,*,deadline=None):
         if getattr(self,'observer_mode','memory')=='vision':
             rgb=self.window_capture.grab_rgb()
@@ -1751,10 +1837,13 @@ class Run:
             if len(candidates)>1:
                 own1=[c for c in candidates if c[0]==1]
                 candidates=own1 if len(own1)==1 else [candidates[0]]
-            own,snap,s=candidates[0];self.reader.own=own;discovered['state']=snap
+            own,snap,s=candidates[0]
+            tags=self._player_tags_for(discovered,snap,own)
+            self.reader.own=own;discovered['state']=snap
             self.last_world_address=root
             discovered.pop('world',None);discovered.pop('scan',None)
-            self.save('discovery.json',discovered);self.save('hand-verification.json',dict(own=own,cards=hand,practice_header_score=score,record_only=True))
+            self._record_player_tags(tags)
+            self.save('discovery.json',self._strip_player_keys(discovered));self.save('hand-verification.json',dict(own=own,cards=hand,practice_header_score=score,record_only=True))
             self.event('match_verified',requested_mode=self.mode,mode_evidence=self.mode_evidence,own=own,tick=s['tick'],hand=seen,deck_levels=s['deck_levels'],practice_header_score=score,record_only=True)
             self._cached_discovery=None
             return root
@@ -1781,7 +1870,7 @@ class Run:
         verify_ns.append(time.perf_counter_ns())
         seen=[c['card_id'] for c in hand]
         if self.deck_id is not None and len(candidates)==1 and len(full)>1:
-            # J-105 (Astra P1 a): both seats read as full decks and one of them holds the selected deck. Normally only
+            # J-105 (P1 a): both seats read as full decks and one of them holds the selected deck. Normally only
             # this side's deck is known (the opponent's cards stay unknown until played: 127 of 127 recorded attach
             # waits), so the deck tells the seats apart; here it does not, the opponent may hold the selected deck.
             # The visible hand has to prove the seat: a confidently recognised card in its slot, none against it, and
@@ -1826,6 +1915,7 @@ class Run:
         if len(candidates)!=1:raise ValueError('Visible hand does not uniquely identify local seat')
         own,snap,s=candidates[0]
         self.check_battle_deck(s)
+        tags=self._player_tags_for(discovered,snap,own)
         self.reader.own=own;discovered['state']=snap
         # Discard candidate snapshots for other seats before saving evidence.
         discovered.pop('world',None);discovered.pop('scan',None)
@@ -1834,7 +1924,8 @@ class Run:
         verify_ns.append(time.perf_counter_ns())
         ms=lambda a,b:round((verify_ns[b]-verify_ns[a])/1e6,2)
         timing=dict(capture_ms=ms(0,1),identify_ms=ms(1,2),checks_ms=ms(2,3),total_ms=ms(0,3),from_memory=start_rgb is not None)
-        self.save('discovery.json',discovered);self.save('hand-verification.json',dict(own=own,cards=hand,practice_header_score=score,timing=timing))
+        self._record_player_tags(tags)
+        self.save('discovery.json',self._strip_player_keys(discovered));self.save('hand-verification.json',dict(own=own,cards=hand,practice_header_score=score,timing=timing))
         self.event('match_verified',requested_mode=self.mode,mode_evidence=self.mode_evidence,own=own,tick=s['tick'],hand=seen,deck_levels=s['deck_levels'],practice_header_score=score)
         if getattr(self,'observer_mode','memory')=='vision_shadow' and getattr(self,'vision_observer',None) is None and s.get('deck_name'):
             try:
@@ -1945,7 +2036,9 @@ class Run:
                     from .touch_stream import TouchStream
                     stream=TouchStream(self.device)
             except Exception as error:
-                self.event('touch_taps_unavailable',reason=str(error)[:300] or type(error).__name__)
+                meminfo=_android_meminfo_mb(getattr(self,'device',None))
+                extra={'meminfo_mb':meminfo} if meminfo else {}
+                self.event('touch_taps_unavailable',reason=str(error)[:300] or type(error).__name__,**extra)
                 return
             with self._touch_lock():
                 closing=self.__dict__.get('_touch_closing',False)
@@ -2262,7 +2355,7 @@ class Run:
                                    **(ex.telemetry() if isinstance(ex,ObserverTimeout) else dict(stage='scan',budget_s=round(self.reader.last_scan_budget_ms/1000,2))))
                     reports=getattr(getattr(self,'reader',None),'discovery_report',None)
                     if isinstance(reports,dict) and reports:
-                        self.save('discovery-wait.json',dict(reason=str(ex),reports=reports))
+                        self.save('discovery-wait.json',dict(reason=str(ex),reports=self._strip_player_keys(reports)))
                     now=time.monotonic();arena=False;loading=False
                     if isinstance(reports,dict):
                         scan=reports.get('scan') or {}
@@ -2352,21 +2445,29 @@ class Run:
             if getattr(self,'device_profile',None) is not None:
                 self.event('device_profile',**self.device_profile)
             capture_pool=ThreadPoolExecutor(max_workers=1,thread_name_prefix='battle-screenshot')
-            def capture_frame(path):
+            self.ability_button_side=None
+            self.ability_slot_timeouts={};self.ability_slots_disabled=set()
+            ability_side_scan_logs=0
+            def capture_frame(path,probe_slot=None,include_scan=False):
                 try:
                     record=self._capture_screen_file(path)
                     prepared=None
                     if getattr(self,'gestures',None) is not None and not self.gestures.disabled:
                         prepared=self.gestures.prepare_frame(path,record['capture_ended_ns'],started_ns=record.get('capture_started_ns'))
-                    return record,prepared
+                    side_probe=None
+                    if probe_slot is not None:
+                        observed,hud_strip=self._probe_ability_side_from_file(path,include_scan=include_scan)
+                        side_probe=(probe_slot,observed,hud_strip)
+                    return record,prepared,side_probe
                 except Exception as error:
                     # Optional screenshot/gesture work cannot terminate live card
                     # control. Device identity/foreground input guards still run
                     # on the controller thread, independently of this worker.
-                    return dict(capture_error=type(error).__name__),None
+                    return dict(capture_error=type(error).__name__),None,None
             # Counted from the verified battle (attach), not from the session or the queue.
             deadline=time.monotonic()+MATCH_HARD_CEILING_SECONDS
             self.last_advance=time.monotonic();last_screen=0;rejected_since=None;invalid_ram_refreshed=False;last_state=None
+            last_ability_side_probe=0.0;ability_side_probes=0
             baseline_wait_started=None
             backward_since=None;backward_prev=None;backward_advances=0;backward_resyncs=0
             while time.monotonic()<deadline and self.plays<MAX_BATTLE_INPUTS and self.unconfirmed_inputs()<MAX_UNCONFIRMED_INPUTS:
@@ -2374,13 +2475,24 @@ class Run:
                 self.guard_policy()
                 if self.stopped_now():return self._finish('STOP requested',last_state if record_only else None,terminal=True)
                 if capture_future is not None and capture_future.done():
-                    record,prepared=capture_future.result()
+                    record,prepared,side_probe=capture_future.result()
                     if isinstance(record,dict) and record.get('capture_error'):
                         self.event('optional_screenshot_failed',error=record['capture_error'])
                         if getattr(self,'gestures',None) is not None:
                             self.gestures.disabled=True
                             self.gestures.close_menu('Screenshot verification unavailable')
-                    elif getattr(self,'gestures',None) is not None:self.gestures.apply_frame(prepared)
+                    else:
+                        if getattr(self,'gestures',None) is not None:self.gestures.apply_frame(prepared)
+                        if side_probe is not None and self.ability_button_side is None:
+                            probe_slot,observed,hud_strip=side_probe
+                            if observed in ('right','left'):
+                                slot0_side=observed if probe_slot==0 else ('left' if observed=='right' else 'right')
+                                self.ability_button_side=slot0_side
+                                self.event('ability_button_side_detected',side=slot0_side,observed_side=observed,slot=probe_slot,tick=self.last_tick)
+                            else:
+                                extra={'hud_strip':hud_strip} if hud_strip is not None else {}
+                                if hud_strip is not None:ability_side_scan_logs+=1
+                                self.event('ability_button_side_probe_inconclusive',observed=observed,slot=probe_slot,tick=self.last_tick,**extra)
                     capture_future=None
                 if self.foreground()!=PACKAGE:return self._finish('Game lost foreground',terminal=True)
                 try:s=self.snapshot(address)
@@ -2468,6 +2580,7 @@ class Run:
                             seen.add(sample['name']);self.event('unmodelled_object_sample',**sample)
                     self.log_tower_hp_faults(s,details)
                     self.log_unknown_skipped(details)
+                    self._log_valk_probe(s)
                     if capture_future is None and time.monotonic()-last_screen>10:
                         capture_future=capture_pool.submit(capture_frame,self.folder/f'frame-t{s["tick"]:05}.png')
                         last_screen=time.monotonic()
@@ -2476,7 +2589,9 @@ class Run:
                 self.sync_pointer_blocked()
                 encode_started_ns=fine_clock.now_ns()
                 try:
-                    raw,mask,details=self.encoder.encode(s,policy_observation=False,own_waiting=own_waiting)
+                    side=getattr(self,'ability_button_side',None)
+                    enc_state=dict(s,ability_button_side=side) if side is not None and not s.get('ability_button_side') else s
+                    raw,mask,details=self.encoder.encode(enc_state,policy_observation=False,own_waiting=own_waiting)
                 except IncompleteTowerBaseline as error:
                     if baseline_wait_started is None:
                         baseline_wait_started=time.monotonic()
@@ -2497,6 +2612,7 @@ class Run:
                     seen=self.__dict__.setdefault('sampled_objects',set())
                     if sample['name'] not in seen:
                         seen.add(sample['name']);self.event('unmodelled_object_sample',**sample)
+                self._log_valk_probe(s)
                 if details.get('early_new'):self.event('early_deployment_seen',tick=s['tick'],plays=details['early_new'])
                 clock=getattr(self.encoder,'clock',None)
                 if isinstance(clock,MatchClock) and clock.deviated and not getattr(self,'clock_logged',False):
@@ -2550,6 +2666,15 @@ class Run:
                             decision=dict(decision,flat_action=action,row=((action-1)%576)//18,
                                           policy_action=policy_action,spell_rule='defensive_log_depth')
                             decision['policy_log_probability']=decision.pop('log_probability',None)
+                    if decision['kind']=='PLAY':
+                        try:
+                            from .placement_guard import guard_inferno_xbow
+                            guarded,guard_evt=guard_inferno_xbow(s,mask,decision,policy_action=policy_action)
+                        except Exception:
+                            guarded,guard_evt=decision,None
+                        decision=guarded
+                        if guard_evt is not None:
+                            self.event('placement_guard',tick=s['tick'],**guard_evt)
                     obs_to_log=self._trim_model_input(raw)
                     self.event('model_input',tick=s['tick'],own=s['own'],observation=obs_to_log.copy(),
                                mask_bits=np.packbits(mask),policy_action=policy_action,
@@ -2578,6 +2703,15 @@ class Run:
                         self.event('decision_discarded',reason=str(ex),tick=s['tick'])
                     finally:
                         self.stop_fresh_prefetch()
+                if (capture_future is None and getattr(self,'observer_mode','memory')!='vision'
+                        and getattr(self,'ability_button_side',None) is None
+                        and ability_side_probes<8 and time.monotonic()-last_ability_side_probe>=1.5):
+                    active_slots=[a['slot'] for a in s.get('abilities',())
+                                  if a.get('slot') in (0,1) and a.get('unit',-1)>=0
+                                  and (a.get('ready') or a.get('state') in (2,6,7))]
+                    if len(active_slots)==1:
+                        capture_future=capture_pool.submit(capture_frame,self.folder/'ability-side-probe.png',active_slots[0],ability_side_scan_logs<2)
+                        last_ability_side_probe=time.monotonic();ability_side_probes+=1
                 if capture_future is None and time.monotonic()-last_screen>10:
                     capture_future=capture_pool.submit(capture_frame,self.folder/f'frame-t{s["tick"]:05}.png')
                     last_screen=time.monotonic()
@@ -2769,7 +2903,7 @@ class Run:
         """A play that landed late was slow, not lost: take its miss back out of the tap (or drag) count."""
         if number is None:return
         state=self.tap_state();key=self.tap_key(number)
-        for name in ('recent','drags'):
+        for name in ('recent','drags','ipc_recent'):
             state[name]=[e for e in state.get(name) or [] if not (e[0]==key and not e[1])]
 
     def other_slot_cycle(self,w,s):
@@ -2938,6 +3072,7 @@ class Run:
             now=next((a for a in s['abilities'] if a['slot']==late['slot'] and a['controller']==late['controller']),None)
             if now is not None and now['unit']==late['unit'] and now['charges']<=late['charges']-1:
                 self.abilities_confirmed+=1;self.unconfirmed_ability=None
+                self.__dict__.setdefault('ability_slot_timeouts',{})[late['slot']]=0
                 self.event('ability_confirmed',action=late,tick=s['tick'],ability=now,elixir=s['elixir'],reason='Late consume after the 3s limit')
             elif now is None or now['unit']!=late['unit']:self.unconfirmed_ability=None
         p=self.pending
@@ -2963,7 +3098,9 @@ class Run:
         # Each validated limited-charge champion action must consume a charge on the same live carrier AND pay.
         consumed=current and current['unit']==p['unit'] and current['charges']==p['charges']-1
         if consumed and paid:
-            self.abilities_confirmed+=1;self.event('ability_confirmed',action=p,tick=s['tick'],ability=current,elixir=s['elixir']);self.pending=None
+            self.abilities_confirmed+=1
+            self.__dict__.setdefault('ability_slot_timeouts',{})[p['slot']]=0
+            self.event('ability_confirmed',action=p,tick=s['tick'],ability=current,elixir=s['elixir']);self.pending=None
         else:
             # If the hero/champion carrier died (or left the ability slot) before confirmation, the ability
             # can never confirm on that dead carrier. A paid press is settled at once; an unpaid one is still in
@@ -2982,6 +3119,7 @@ class Run:
                 if not paid and in_flight:return
                 if paid:
                     self.abilities_confirmed+=1
+                    self.__dict__.setdefault('ability_slot_timeouts',{})[p['slot']]=0
                     self.event('ability_confirmed',action=p,tick=s['tick'],ability=current,elixir=s['elixir'],reason='Carrier died after payment')
                 else:
                     self.abilities_unconfirmed=getattr(self,'abilities_unconfirmed',0)+1;self.event('ability_unconfirmed',action=p,tick=s['tick'],elixir=s['elixir'],reason='Ability carrier died before confirmation')
@@ -2993,6 +3131,14 @@ class Run:
                 # Mighty Miner is already blocked until his next confirmed deployment.
                 if not self.miner_ability_spent(current):
                     self.__dict__.setdefault('ability_blocked',set()).add((p['controller'],p['unit']))
+                slot_timeouts=self.__dict__.setdefault('ability_slot_timeouts',{})
+                slot_timeouts[p['slot']]=slot_timeouts.get(p['slot'],0)+1
+                if slot_timeouts[p['slot']]>=2:
+                    disabled=self.__dict__.setdefault('ability_slots_disabled',set())
+                    if p['slot'] not in disabled:
+                        disabled.add(p['slot'])
+                        self.event('ability_slot_disabled',slot=p['slot'],champion=p.get('name'),
+                                   timeouts=slot_timeouts[p['slot']],tick=s['tick'])
                 self.unconfirmed_ability=p
                 self.abilities_unconfirmed=getattr(self,'abilities_unconfirmed',0)+1;self.event('ability_unconfirmed',action=p,tick=s['tick'],elixir=s['elixir'],
                            reason='Ability not confirmed within 3s; no retry on this hero, cards continue')
@@ -3108,8 +3254,9 @@ class Run:
             uniform=getattr(getattr(mouse,'rng',None),'uniform',None)
             if callable(sleep) and callable(uniform):
                 # Deferred event logging leaves ~0 ms before the next tap when glide_to() is skipped;
-                # wait one 60 fps frame so Clash Royale renders the selection before it.
-                sleep(uniform(*TAP_FRAME_GAP_S))
+                # wait so Clash Royale renders the card selection before the arena tap (1.5-2 frames on MuMu IPC).
+                gap=IPC_TAP_FRAME_GAP_S if isinstance(getattr(mouse,'driver',None),MuMuIpcDriver) else TAP_FRAME_GAP_S
+                sleep(uniform(*gap))
 
     def expired_before_read(self,s,timing,reason,**fields):
         """Already-expired decision: discard it before the input-specific fresh read. The observer loop still reads,
@@ -3344,10 +3491,101 @@ class Run:
     def miner_ability_spent(self,ability):
         return ability.get('champion')=='MightyMiner' and getattr(self,'miner_ability_press',None) is not None
 
+    @staticmethod
+    def _detect_ability_side_from_file(path):
+        observed,_=Run._probe_ability_side_from_file(path,include_scan=False)
+        return observed
+
+    @staticmethod
+    def _probe_ability_side_from_file(path,include_scan=False):
+        try:
+            from PIL import Image
+            from .vision_hud import detect_ability_button_side,scan_ability_button_strip
+            with Image.open(path) as im:
+                rgb_im=im.convert('RGB')
+                if rgb_im.size!=(1080,1920):
+                    rgb_im=rgb_im.resize((1080,1920),Image.Resampling.BILINEAR)
+                arr=np.asarray(rgb_im)
+                observed=detect_ability_button_side(arr)
+                hud_strip=scan_ability_button_strip(arr) if (observed is None and include_scan) else None
+                return observed,hud_strip
+        except Exception:
+            return None,None
+
+    def ability_button_target(self,slot,s=None):
+        """Screen coordinate for an ability slot given the match's detected button layout (G-844)."""
+        snap_side=s.get('ability_button_side') if isinstance(s,dict) else None
+        side=snap_side or getattr(self,'ability_button_side',None) or 'right'
+        if (slot==0 and side=='left') or (slot==1 and side=='right'):
+            return ABILITY_BUTTON_LEFT
+        return ABILITY_BUTTON_RIGHT
+
+    def _log_valk_probe(self,s):
+        """G-847 passive calibration shadow-log for Hero Valkyrie flags0/flags1 (zero behavior change)."""
+        try:
+            valks=[u for u in (s.get('entities') or ()) if u.get('name')=='ValkyrieHero' and u.get('_valk_flags') is not None and u.get('hp',0)>0]
+            if not valks:return
+            st=self.__dict__.setdefault('_valk_probe',dict(pre={},active_until={},last_post={},baseline_last={},baseline_count={},total=0))
+            if st['total']>=160:return
+            tick=int(s['tick']);own=s.get('own');abi=s.get('abi') or 'x86_64';ver=s.get('game_version')
+            aeos=[p for p in (s.get('projectiles') or ()) if p.get('name')=='ValkyrieHero_AEO']
+            def emit(phase,rec):
+                if st['total']>=160:return
+                st['total']+=1
+                self.event('valk_probe',phase=phase,**rec)
+            for u in valks:
+                oid=u.get('object_id');owner=u.get('owner');ux=u.get('x',0);uy=u.get('y',0)
+                vf=u['_valk_flags']
+                f0=vf[0];f1=vf[1] if len(vf)>1 else None;native_state=vf[2] if len(vf)>2 else None
+                aeo_near=any(p.get('owner')==owner and abs(p.get('x',0)-ux)<=3000 and abs(p.get('y',0)-uy)<=3000 for p in aeos)
+                state=u.get('state',-1)
+                rec=dict(tick=tick,abi=abi,game_version=ver,oid=oid,owner=owner,own=own,is_enemy=(owner!=own),
+                         state=state,native_state=native_state,flags0=f0,flags1=f1,
+                         valk_whirlwind_bit=bool(f0&1024),
+                         ability_pending_bit=(bool(f1&(1<<27)) if f1 is not None else None),
+                         custom_tag1_bit=bool(f0&(1<<30)),
+                         cd_paused_bit=(bool(f1&(1<<22)) if f1 is not None else None),
+                         aeo_near=aeo_near)
+                until=st['active_until'].get(oid,-1)
+                anchor=aeo_near or state==10 or native_state==10
+                if anchor and tick>until:
+                    buf=st['pre'].pop(oid,[])
+                    st['active_until'][oid]=tick+40
+                    st['last_post'][oid]=tick
+                    emit('start',rec)
+                    for prev in buf:
+                        if tick-40<=prev['tick']<tick:
+                            emit('pre',prev)
+                elif tick<=until:
+                    if anchor:
+                        st['active_until'][oid]=tick+40
+                    if tick-st['last_post'].get(oid,-100)>=2:
+                        st['last_post'][oid]=tick
+                        emit('post',rec)
+                else:
+                    buf=st['pre'].setdefault(oid,[])
+                    if not buf or tick-buf[-1]['tick']>=2:
+                        buf.append(rec)
+                        cutoff=tick-40
+                        if buf[0]['tick']<cutoff:
+                            aged=[r for r in buf if r['tick']<cutoff]
+                            st['pre'][oid]=[r for r in buf if r['tick']>=cutoff]
+                            for old in aged:
+                                bcount=st['baseline_count'].get(oid,0)
+                                if bcount<10 and old['tick']-st['baseline_last'].get(oid,-100)>=20:
+                                    st['baseline_last'][oid]=old['tick']
+                                    st['baseline_count'][oid]=bcount+1
+                                    emit('baseline',old)
+        except Exception:
+            pass
+
     def mask_blocked_abilities(self,s,mask):
         blocked=getattr(self,'ability_blocked',())
+        disabled_slots=getattr(self,'ability_slots_disabled',())
         for ability in s.get('abilities',[]):
-            if self.miner_ability_spent(ability) or (blocked and (ability['controller'],ability['unit']) in blocked):
+            if (self.miner_ability_spent(ability)
+                    or (blocked and (ability['controller'],ability['unit']) in blocked)
+                    or ability['slot'] in disabled_slots):
                 mask[1+4*576+ability['slot']]=False
 
     def send_ability(self,s,decision,mask,address,timing=None):
@@ -3360,7 +3598,7 @@ class Run:
         self.guard_policy()
         if self.stopped_now():raise ValueError('STOP requested before ability')
         slot=decision['ability']
-        if slot!=0 or not mask[decision['flat_action']]:raise ValueError('Unsupported ability slot')
+        if slot not in (0,1) or not mask[decision['flat_action']]:raise ValueError('Unsupported ability slot')
         before=next((a for a in s['abilities'] if a['slot']==slot),None)
         if self.expired_before_read(s,timing,'Decision became stale before ability input',ability=slot):return
         fresh,stop=self._input_read(s,address,'ability input',ability=slot)
@@ -3402,8 +3640,9 @@ class Run:
             self.event('decision_discarded',reason='Your pointer is on the MuMu game (cursor-free input)',tick=s['tick'],ability=slot)
             return
         if self.stopped_now() or self.foreground()!=PACKAGE:raise ValueError('Stopped or game lost foreground before ability input')
+        tx,ty=self.ability_button_target(slot,fresh)
         action=dict(kind='ABILITY',number=self.plays+1,slot=slot,name=a['champion']+' ability',controller=a['controller'],unit=a['unit'],
-            cost=a['cost'],charges=a['charges'],decision=decision,target=[980,1440],tick=s['tick'],sent_tick=fresh['tick'],
+            cost=a['cost'],charges=a['charges'],decision=decision,target=[tx,ty],tick=s['tick'],sent_tick=fresh['tick'],
             elixir_before=fresh['elixir'],age_ms=age,sent_at=time.monotonic())
         hold=getattr(self,'ability_hold',None)
         if hold is not None:
@@ -3426,7 +3665,7 @@ class Run:
                 self.miner_ability_press=action['number']
             urgent=urgent_threat(fresh) is not None
             timing.mark('prepare')
-            channel=self.tap(980,1440,urgent=urgent)
+            channel=self.tap(tx,ty,urgent=urgent)
             timing.mark('gesture')
         self.event('ability_sent_unconfirmed',action=action,channel=channel,timing=timing.fields())
         log_error=self.__dict__.pop('_held_log_error',None)
@@ -3565,7 +3804,12 @@ class Run:
                     enemy_troop_delays=list(feed.delays) if feed else [],
                     abilities_confirmed=self.abilities_confirmed,
                     ability_summary=self.ability_summary(),
-                    pending=self.pending,armed=self.arm,training_touched=False,autonomous_skill_verified=False)
+                    pending=self.pending,armed=self.arm,training_touched=False,autonomous_skill_verified=False,
+                    cadence_version=CADENCE_VERSION,rollout_250ms=ROLLOUT_250MS)
+        pm=getattr(getattr(self,'policy',None),'manifest',None)
+        if isinstance(pm,dict) and pm.get('ab_experiment') and pm.get('ab_arm'):
+            result['ab_experiment']=pm['ab_experiment']
+            result['ab_arm']=pm['ab_arm']
         skips=self.ability_skip_summary()
         if skips:result['ability_slots_skipped']=skips
         if getattr(self,'observed_deck_slots',None):result['deck_slots']=self.observed_deck_slots
@@ -3594,6 +3838,19 @@ class Run:
         if (hl['high_level_opponent'] or hl['high_level_loss'] or hl['pre_match_medals'] is not None
                 or hl['opponent_rank'] is not None or hl['gc_wins'] is not None or hl['gc_losses'] is not None):
             result['high_level']=hl
+        rc=getattr(self,'rating_context',None)
+        if isinstance(rc,dict):
+            src=rc.get('rating_source')
+            if src not in ('trophies','uc_medals','none'):src='none'
+            val=rc.get('own_rating')
+            if type(val) is not int or not (0<=val<=100000):val=None;src='none'
+            age=rc.get('rating_age_s')
+            age=round(max(0.0,float(age)),1) if (src!='none' and isinstance(age,(int,float)) and not isinstance(age,bool) and math.isfinite(age)) else None
+            rmode=rc.get('rating_mode') or getattr(self,'mode',None)
+            result['own_rating']=val
+            result['rating_source']=src
+            result['rating_age_s']=age
+            result['rating_mode']=str(rmode) if rmode is not None else None
         if getattr(self,'gestures',None) is not None:
             try:self.gestures.finish(state,self._capture_screen_file)
             except Exception as error:self.event('friendly_emote_skipped',reason=str(error))

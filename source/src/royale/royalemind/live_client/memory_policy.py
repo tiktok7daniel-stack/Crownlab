@@ -96,6 +96,10 @@ ARCHER_QUEEN_CAST_TICKS=19
 ARCHER_QUEEN_CLOAK_TICKS=70
 ARCHER_QUEEN_CLOAK_SPEED_PERCENT=75
 ARCHER_QUEEN_CLOAK_HIT_SPEED_PERCENT=280
+# G-854: BossBandit Getaway Grenade (TriggerDelay=200 ms = 4 ticks, BossBandit_ability_buff
+# Invisible=true, SpawnTime=1000 ms = 20 ticks). Emulated from state==10 on x86_64.
+BOSS_BANDIT_TRIGGER_DELAY_TICKS=4
+BOSS_BANDIT_INVIS_TICKS=20
 # P0 OTA entity aliases: Supercell activated Evo Archer Queen (ArcherQueen_EV1 + ArcherQueen_EV1_Ranger)
 # live before the model vocabulary/classic tables include them. Map onto their trained counterparts so
 # Encoder.known_entities() exposes them to the AI instead of dropping them as unknown_entity_skipped.
@@ -104,13 +108,17 @@ LIVE_ENTITY_ALIASES={
     'ArcherQueen_EV1_Ranger':'Archer',
 }
 CURSE_AREAS=frozenset(('GoblinCurse','GoblinCurseBase'))   # G-711: the areas whose reach curses enemy units
+FREEZE_AREAS=frozenset(('Freeze','Freeze_EV1','Freeze_hero'))  # G-855: one-shot Freeze spell areas
+FREEZE_UNIT_MARGIN=500
+FREEZE_TOWER_MARGIN=800
 
 
-# The Hero/Champion ability button sits over the bottom-right arena corner (screen ~900-1060 x 1375-1530, with its
-# cost badge): rows 0-2, columns 16-17 in the player's frame. While an own Hero/Champion is on the field a card
-# tapped there presses the button instead ("Ability not available" once it is used) and is never played, so the
-# policy kept choosing it (ticket 2026-12-02). Those tiles stay closed while the button can be shown.
+# The Hero/Champion ability button sits over the bottom-right arena corner by default (screen ~900-1060 x 1375-1530,
+# rows 0-2, cols 16-17), or mirrored on the bottom-left (rows 0-2, cols 0-1) for left-layout players and for slot 1
+# in 2-Hero/Champion decks (G-844). While an own Hero/Champion is on the field a card tapped under a visible button
+# presses the button instead ("Ability not available" once used) and is never played, so those tiles stay closed.
 ABILITY_BUTTON_TILES=np.array([row*18+col for row in range(3) for col in (16,17)])
+ABILITY_BUTTON_TILES_LEFT=np.array([row*18+col for row in range(3) for col in (0,1)])
 # Every own unit with an ability cost in the bundled 16.635.8 game data, not only the heroes whose button is pressed:
 # the button shows for those too, even when its controller is not read.
 ABILITY_CARRIERS=(frozenset(CHAMPIONS)|frozenset(f for forms in CHAMPION_FORMS.values() for f in forms)|frozenset((
@@ -234,7 +242,9 @@ def parse_snapshot(snapshot,own=1,allowed_card_levels=(11,),allow_any_deck=False
         level=c['slot_words'][0]+relative_level[c['card_id']]
         if level not in allowed_card_levels:raise ValueError(f'Card level {level} outside this mode profile')
         levels.append(level)
-        if not 0<=progress[i]<=cards[c['card_id']][2]:raise ValueError('Invalid evolution progress')
+        max_evo=cards[c['card_id']][2]
+        if max_evo==0 and c['slot_words'][1]==1:max_evo=2   # OTA-activated evolution (e.g. Evo Archer Queen) not yet in bundled cards table
+        if not 0<=progress[i]<=max_evo:raise ValueError('Invalid evolution progress')
         if c['slot_words'][1] not in (0,1,2):raise ValueError('Unknown card slot form')
         # Hero slots: validated live for Ice Wizard; the other heroes of the 20 decks read the same slot word.
     level_w=offs['entity_level_word']
@@ -304,6 +314,11 @@ def parse_snapshot(snapshot,own=1,allowed_card_levels=(11,),allow_any_deck=False
                      shield_max=max(0,r.get('max_shield',0) or 0),level=r['words'][level_w]+1)
             if e['name']=='ValkyrieHero' and field_verified(version,abi,'valk_whirlwind') and len(r['words'])>flags0_w and (r['words'][flags0_w]&1024):
                 e['valk_whirlwind']=True
+            if e['name']=='ValkyrieHero' and len(r['words'])>flags0_w:
+                # G-847 passive calibration shadow-read only (never encoded; zero behavior change).
+                e['_valk_flags']=(int(r['words'][flags0_w]),
+                                  int(r['words'][flags1_w]) if len(r['words'])>flags1_w else None,
+                                  int(r['words'][state_w]) if len(r['words'])>state_w else None)
             if charge_flag_set(r,e['name'],version,explicit_abi,flags0_w):
                 # CHARGING game tag (16.635.8 game_tags.json index 3): raw flags0 & 8 -> schema F_CHARGED = 2048.
                 # Verified per build/ABI in combat_fields.CHARGE_FLAG_BITS; unknown builds never set it.
@@ -525,7 +540,7 @@ class Encoder:
         # Horde ghost slows it; every other emulated buff is a timed one.
         self.schema_id=resolve_schema(metadata)
         self._cards,self._card_kind,_,_=_card_maps(self.schema_id)
-        self.stun_buffs={self.buff_ids[b] for b in ('BowlerHero_ability_buff','BarbarianKing_Stun','BarbarianKing_Pull_Landing_Stun_Buff') if b in self.buff_ids}
+        self.stun_buffs={self.buff_ids[b] for b in ('Freeze','BowlerHero_ability_buff','BarbarianKing_Stun','BarbarianKing_Pull_Landing_Stun_Buff') if b in self.buff_ids}
         self.slow_buffs={self.buff_ids[b] for b in ('MinionHorde_EV1_GhostBuff','ArcherQueenRapid') if b in self.buff_ids}
         tables,buildings=_load_classic_tables(self.schema_id)
         self.tables=dict(tables);self.buildings=set(buildings)
@@ -546,6 +561,8 @@ class Encoder:
         self.recruit_shield_broken={}  # Recruit_EV1 unit id -> tick shield broke for RecruitsCharge_EV1 (999999 ms)
         self._ghost_state={}               # Royal Ghost unit id -> (uncloaked, last_visible_tick, recloak_ticks, last_seen_tick, last_atk)
         self._aq_cloak={}                  # G-834: ArcherQueen unit id -> dict(phase='casting'|'cloaked', cast_start, cloak_end)
+        self._boss_bandit_ability={}       # G-854: BossBandit unit id -> dict(cast_start, seen_non_cast)
+        self._freeze_areas={}              # G-855: Freeze area object_id -> dict(first_tick, affected=set[oid])
         self.bomb_seen={}          # dropped bomb id -> tick first seen (its fuse, the row's DeployTime, runs from there)
         self.enemy_elixir=5.;self.enemy_spawns={};self.play_history=[]
         self.policy_positions={};self.policy_tick=None
@@ -569,8 +586,12 @@ class Encoder:
     @classmethod
     def enemy_deflectors(cls,s):
         centers={cls.canonical(a,s['own']) for a in s.get('deflectors',()) if a['owner']!=s['own']}
+        # G-842: include alive enemy Monk during Pensive Protection wind-up (state == 10, ~10-15 ticks before Deflect
+        # activates) so deflectable spells (e.g. Log/BarbLog/Fireball) are masked before the Deflect aura spawns.
         centers.update(cls.canonical(u,s['own']) for u in s.get('entities',())
-                       if u.get('deflecting') and u['owner']!=s['own'])
+                       if u['owner']!=s['own'] and (
+                           u.get('deflecting') or (u.get('name')=='Monk' and u.get('hp',0)>0 and u.get('state')==10)
+                       ))
         return centers
 
     def skip_unknown(self,name,kind,owner,s):
@@ -588,10 +609,11 @@ class Encoder:
         aliased=False
         mapped=[]
         for u in entities:
-            target=LIVE_ENTITY_ALIASES.get(u['name'])
-            if target is not None and target in ids and target in tables:
-                u=dict(u,name=target)
-                aliased=True
+            if u['name'] not in ids or u['name'] not in tables:
+                target=LIVE_ENTITY_ALIASES.get(u['name'])
+                if target is not None and target in ids and target in tables:
+                    u=dict(u,name=target)
+                    aliased=True
             mapped.append(u)
         known=[u for u in mapped if u['name'] in ids and u['name'] in tables]
         for u in s.get('unknown_dropped',()):   # units the reader already left out (their checks failed)
@@ -692,6 +714,37 @@ class Encoder:
         (owner, x, y, radius) in raw game units."""
         return [(p['owner'],p['x'],p['y'],p.get('radius') or 3000) for p in s.get('projectiles',[])
                 if p.get('kind')==4 and p['name'] in CURSE_AREAS]
+
+    def freeze_targets(self,s,tick):
+        """G-855: Emulate Freeze spell buff (IL precision 0.973). Membership is fixed on the first frame each
+        kind-4 Freeze area appears: opposite-side alive units (ground, air, buildings, crown towers) within
+        radius + 500 (+800 for crown towers). Returns {unit_object_id: time_left_ms}."""
+        active_ids=set();frozen_ms={}
+        for p in s.get('projectiles',[]):
+            if p.get('kind')!=4 or p['name'] not in FREEZE_AREAS:continue
+            fid=p.get('object_id')
+            if fid is None:fid=(p['owner'],p['x'],p['y'])
+            active_ids.add(fid)
+            entry=self._freeze_areas.get(fid)
+            if entry is None:
+                px,py=p['x'],p['y'];p_owner=p['owner'];rad=p.get('radius') or 3000
+                affected=set()
+                for u in s['entities']:
+                    if u['hp']<=0 or u.get('state',-1)==self.waiting_state:continue
+                    if u['owner']==p_owner:continue
+                    margin=FREEZE_TOWER_MARGIN if u['name'] in ARENA_TOWERS else FREEZE_UNIT_MARGIN
+                    reach=rad+margin
+                    if (u['x']-px)**2+(u['y']-py)**2<=reach*reach:
+                        affected.add(u['object_id'])
+                entry=self._freeze_areas[fid]=dict(first_tick=tick,affected=affected)
+            rem=max(0,int(p.get('time_left_ms') or 0))
+            if rem>0:
+                for oid in entry['affected']:
+                    if rem>frozen_ms.get(oid,0):frozen_ms[oid]=rem
+        for stale_fid in list(self._freeze_areas):
+            if stale_fid not in active_ids:
+                del self._freeze_areas[stale_fid]
+        return frozen_ms
 
     def cursed(self,u,col,building,curses):
         """Training (crforge CommonAreaDamageFilter) curses an alive unit of the other side that the area reaches,
@@ -796,6 +849,12 @@ class Encoder:
                 self._aq_cloak.pop(oid,None)
             elif latch['cloak_end'] is not None and latch['cloak_end']-ARCHER_QUEEN_CLOAK_TICKS>tick:
                 latch['phase']='casting';latch['cloak_end']=None
+        for oid,latch in list(self._boss_bandit_ability.items()):
+            if latch['cast_start']>tick:
+                self._boss_bandit_ability.pop(oid,None)
+        for fid,entry in list(self._freeze_areas.items()):
+            if entry['first_tick']>tick:
+                self._freeze_areas.pop(fid,None)
         for oid,t in list(self.bomb_seen.items()):
             if t>tick:self.bomb_seen[oid]=tick
         for oid,t in list(self._evo_decoy_tick.items()):
@@ -838,7 +897,7 @@ class Encoder:
         if has_attack or (target is not None and target>0):return self.attacking_state
         return self.moving_state
 
-    def encode(self,s,policy_observation=True,own_waiting=()):
+    def encode(self,s,policy_observation=True,own_waiting=(),ability_button_side=None):
         if s['finalized']:raise ValueError('Match finished')
         if s['own'] not in (0,1):raise ValueError('Unknown owner')
         s=self.known_entities(s)
@@ -879,7 +938,10 @@ class Encoder:
                    s['evolution_progress'][i]>=cards[deck[i]['card_id']][2]) for i in hand]
         card_id=lambda n:self.ids.get(n,-1)   # -1: a card the model has no row for (its slot stays closed below)
         put('deck',[card_id(n) for n in names]);put('deck_slot',[c['slot_words'][1] for c in deck]);put('deck_level',s['deck_levels'])
-        put('deck_evolution',s['evolution_progress']);put('hand_card',[card_id(names[i]) for i in hand]);put('hand_form',forms)
+        put('deck_evolution',[min(p,cards[c['card_id']][2]) for p,c in zip(s['evolution_progress'],deck)])
+        # For the app's live match tracker (match_tracker.from_encoder): the own deck's evolution progress.
+        self.tracker_own=(names,[c['slot_words'][1] for c in deck],[cards[c['card_id']][2] for c in deck],list(s['evolution_progress']))
+        put('hand_card',[card_id(names[i]) for i in hand]);put('hand_form',forms)
         costs=[cards[deck[i]['card_id']][1] for i in hand];put('hand_cost',costs)
         put('queue',[card_id(names[i]) for i in q]+[-1]*(4-len(q)));put('next_card',card_id(names[q[0]]))
         # G-292 #5: the hand's next-card cooldown (crforge Hand.refill, LadderEnv H_HAND_REFILL_MS). Each refill of a
@@ -949,9 +1011,10 @@ class Encoder:
             if motion_ticks is None or motion_ticks==5:return dx,dy
             if motion_ticks<=0:return 0,0
             return round(dx*5/motion_ticks),round(dy*5/motion_ticks)
-        ents=[];new_positions={};live_ghost_ids=set();live_aq_ids=set()
+        ents=[];new_positions={};live_ghost_ids=set();live_aq_ids=set();live_bb_ids=set()
         combat_decode_active=decode_status(s.get('game_version',160635010),s.get('abi'))['active']
         curses=self.curse_zones(s)
+        frozen_ms=self.freeze_targets(s,tick)
         shown_ids={u['object_id'] for u in s['entities'] if u['owner']==s['own'] or view.sees(u)}
         for u in s['entities']:
             side=int(u['owner']!=s['own']);x,y=self.canonical(u,s['own']);name=u['name'];oid=u['object_id']
@@ -1132,14 +1195,13 @@ class Encoder:
                             if tick-latch['cast_start']>=ARCHER_QUEEN_CAST_TICKS:
                                 latch['phase']='cloaked'
                                 latch['cloak_end']=tick+ARCHER_QUEEN_CLOAK_TICKS
-                        elif tick>=latch['cloak_end']:
-                            latch=self._aq_cloak[oid]=dict(phase='casting',cast_start=tick,cloak_end=None)
-                            self.ability_ran[oid]=tick
+                        elif latch['phase']=='cloaked' and tick>=latch['cloak_end']:
+                            latch['phase']='cooldown'   # require a non-casting frame before starting a 2nd cast
                     elif latch is not None:
                         if latch['phase']=='casting':
                             latch['phase']='cloaked'
                             latch['cloak_end']=tick+ARCHER_QUEEN_CLOAK_TICKS
-                        if latch['phase']=='cloaked' and tick>=latch['cloak_end']:
+                        if latch['phase']=='cooldown' or (latch['phase']=='cloaked' and tick>=latch['cloak_end']):
                             self._aq_cloak.pop(oid,None)
                             latch=None
                     if latch is not None and latch['phase']=='cloaked' and tick<latch['cloak_end']:
@@ -1155,6 +1217,38 @@ class Encoder:
                                 buff_2,buff_ms_2=aq_buff,rem_ms;buff_count+=1
                         if hit_speed_percent==100:hit_speed_percent=ARCHER_QUEEN_CLOAK_HIT_SPEED_PERCENT
                         if speed_percent==100:speed_percent=ARCHER_QUEEN_CLOAK_SPEED_PERCENT
+            if name=='BossBandit':
+                if u['hp']<=0:
+                    self._boss_bandit_ability.pop(oid,None)
+                else:
+                    live_bb_ids.add(oid)
+                    bb_state=u.get('state',-1)
+                    if bb_state is None:bb_state=-1
+                    latch=self._boss_bandit_ability.get(oid)
+                    if latch is not None:
+                        if bb_state!=self.casting_state:
+                            latch['seen_non_cast']=True
+                        invis_end=latch['cast_start']+BOSS_BANDIT_TRIGGER_DELAY_TICKS+BOSS_BANDIT_INVIS_TICKS
+                        if tick>=invis_end and latch['seen_non_cast']:
+                            self._boss_bandit_ability.pop(oid,None)
+                            latch=None
+                    if bb_state==self.casting_state and latch is None:
+                        latch=self._boss_bandit_ability[oid]=dict(cast_start=tick,seen_non_cast=False)
+                        self.ability_ran[oid]=tick
+                    if latch is not None:
+                        invis_start=latch['cast_start']+BOSS_BANDIT_TRIGGER_DELAY_TICKS
+                        invis_end=invis_start+BOSS_BANDIT_INVIS_TICKS
+                        if invis_start<=tick<invis_end:
+                            flags|=self.invisible_flag
+                            bb_buff=self.buff_ids.get('BossBandit_ability_buff')
+                            if bb_buff is not None and bb_buff not in (buff_0,buff_1,buff_2):
+                                rem_ms=(invis_end-tick)*50
+                                if buff_0<0:
+                                    buff_0,buff_ms_0=bb_buff,rem_ms;buff_count+=1
+                                elif buff_1<0:
+                                    buff_1,buff_ms_1=bb_buff,rem_ms;buff_count+=1
+                                elif buff_2<0:
+                                    buff_2,buff_ms_2=bb_buff,rem_ms;buff_count+=1
             if name=='Wizard_EV1' and u['hp']>0 and u.get('shield',0)>0:
                 # G-812 / 16.635.8 actions.json (Wizard_EV1_ShieldON -> Wizard_EV1_ShieldVFX,
                 # SpawnTime=999999, AliveIfTrue=HAS_SHIELD()): visible to both seats while raw
@@ -1183,6 +1277,15 @@ class Encoder:
                         if buff_0<0:buff_0,buff_ms_0=recruit_buff,rem;buff_count+=1
                         elif buff_1<0:buff_1,buff_ms_1=recruit_buff,rem;buff_count+=1
                         elif buff_2<0:buff_2,buff_ms_2=recruit_buff,rem;buff_count+=1
+            if oid in frozen_ms and u['hp']>0 and u.get('state',-1)!=self.waiting_state and 'Freeze' in self.buff_ids:
+                # G-855: Freeze spell sets speed_percent=0, hit_speed_percent=0, and stun buff Freeze (ms=area time_left_ms).
+                freeze_buff=self.buff_ids['Freeze']
+                if freeze_buff not in (buff_0,buff_1,buff_2):
+                    held=[(b,m) for b,m in ((buff_0,buff_ms_0),(buff_1,buff_ms_1),(buff_2,buff_ms_2)) if b>=0]
+                    order=[(freeze_buff,frozen_ms[oid])]+held
+                    (buff_0,buff_ms_0),(buff_1,buff_ms_1),(buff_2,buff_ms_2)=(order+[(-1,0)]*3)[:3]
+                    buff_count+=1
+                speed_percent=0;hit_speed_percent=0
             if curses and 'GoblinCurseDamage' in self.buff_ids and self.cursed(u,col,building,curses):
                 # G-711: the client reads no buffs, so the Goblin Curse is emulated from its decoded area (row 585/586,
                 # 100% visible live) as training writes it (IL replays, 2026-12-06: 97% of in-range rows): an alive
@@ -1236,6 +1339,10 @@ class Encoder:
             for stale_oid in list(self._aq_cloak):
                 if stale_oid not in live_aq_ids:
                     del self._aq_cloak[stale_oid]
+        if self._boss_bandit_ability:
+            for stale_oid in list(self._boss_bandit_ability):
+                if stale_oid not in live_bb_ids:
+                    del self._boss_bandit_ability[stale_oid]
         # Dropped bombs are characters in the training schema (a building row with no hit points, alive). As crforge
         # writes them (ticket 075, runs/coord/habits/ticket-075): deploying (state 4) for the whole fuse, deploy_ms the
         # fuse left (the row's DeployTime in the 16.635.8 tables, 50 ms a tick from when the bomb is first seen, floored
@@ -1388,6 +1495,17 @@ class Encoder:
                 gx,gy=arena.to_seat_x(own,int(cx)),arena.to_seat_y(own,int(cy))
             mask_entities_list.append((True,side,gx,gy,mu['summoner_tower'],mu['king'],mu['building'],
                                        mu['no_deploy_w'],mu['no_deploy_h'],mu['footprint']))
+        for bomb in s.get('bombs') or ():   # G-859: live death bombs are alive buildings in crforge DeployMask (2x2 box)
+            mu=mask_units.get(bomb['name'])
+            if mu is None:continue
+            side=own if bomb['owner']==own else 1-own
+            if same_frame:
+                gx,gy=int(bomb['x']),int(bomb['y'])
+            else:
+                cx,cy=self.canonical(bomb,own)
+                gx,gy=arena.to_seat_x(own,int(cx)),arena.to_seat_y(own,int(cy))
+            mask_entities_list.append((True,side,gx,gy,mu['summoner_tower'],mu['king'],mu['building'],
+                                       mu['no_deploy_w'],mu['no_deploy_h'],mu['footprint']))
         for w in still:   # an own building counts from the moment it is queued
             if self._card_kind.get(deck[w['deck_slot']]['card_id'])=='building':
                 mu=mask_units.get(w['name'])
@@ -1397,8 +1515,18 @@ class Encoder:
                                                mu['no_deploy_w'],mu['no_deploy_h'],mu['footprint']))
         mask_entities=tuple(mask_entities_list)
         deflectors=self.enemy_deflectors(s)
-        button_shown=bool(s.get('abilities')) or any(u['owner']==own and u['hp']>0 and u['name'] in ABILITY_CARRIERS
-                                                    for u in s['entities'])
+        ability_side=ability_button_side or s.get('ability_button_side') or 'right'
+        shown_slots={a['slot'] for a in (s.get('abilities') or ()) if a.get('slot') in (0,1)}
+        live_carriers=sum(1 for u in s['entities'] if u['owner']==own and u['hp']>0 and u['name'] in ABILITY_CARRIERS)
+        mask_right=False;mask_left=False
+        for k in shown_slots:
+            if (k==0 and ability_side=='left') or (k==1 and ability_side=='right'):mask_left=True
+            else:mask_right=True
+        if live_carriers>=2:
+            mask_right=True;mask_left=True
+        elif live_carriers==1 and not shown_slots:
+            if ability_side=='left':mask_left=True
+            else:mask_right=True
         promised=sum(w['cost'] for w in reserved)
         for slot,i in enumerate(hand):
             name=names[i];form=forms[slot]
@@ -1416,7 +1544,8 @@ class Encoder:
             tiles[:]=cm.landing_tiles_rows_prepared(cm.search_rows(name,form,schema=self.schema_id),mask_entities,seat=own,schema=self.schema_id)
             unsafe=unsafe_tiles(name,form,deflectors)
             if unsafe is not None:tiles[unsafe]=False
-            if button_shown:tiles[ABILITY_BUTTON_TILES]=False
+            if mask_right:tiles[ABILITY_BUTTON_TILES]=False
+            if mask_left:tiles[ABILITY_BUTTON_TILES_LEFT]=False
         early_new=[]
         queue=s.get('deployment_queue')
         if queue is None and self.early_plays is not None:

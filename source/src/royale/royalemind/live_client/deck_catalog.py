@@ -112,6 +112,19 @@ def has_hero(row):
     return _key(player_name(row)) in _HERO_KEYS
 
 
+# OTA-activated evolutions live in Clash Royale before their evolution row lands in cards-16.635.8.json.
+# Kept separate from cards-16.635.8.json so Encoder's s90-bk deck_evolution clamping stays unchanged.
+OTA_EVO_CARDS = ("Archer Queen",)
+_OTA_EVO_KEYS = frozenset(_key(n) for n in OTA_EVO_CARDS)
+
+
+def has_evo(card):
+    """Whether ``card`` (a row dict from ``_cards()``) has a live Evolution form."""
+    if not card:
+        return False
+    return bool(card.get("evo_need", 0) > 0 or _key(player_name(card.get("name", ""))) in _OTA_EVO_KEYS)
+
+
 @functools.lru_cache(maxsize=1)
 def _cards():
     """The 16.635.8 card table plus the cards Season 90 added (Barbarian King, from the bundled 16.635.8-s90-bk
@@ -139,7 +152,7 @@ def form_key(ids, slots):
     card's slot word, so two decks with the same eight cards but other Evo/Hero slots are told apart. A card in an
     Evo slot with no evolution plays as base."""
     cards, _ = _cards()
-    return frozenset((int(i), 2 if s == 2 else int(s == 1 and cards.get(str(i), {}).get("evo_need", 0) > 0))
+    return frozenset((int(i), 2 if s == 2 else int(s == 1 and has_evo(cards.get(str(i), {}))))
                      for i, s in zip(ids, slots))
 
 
@@ -148,7 +161,7 @@ def playability(ids, slots):
 
     The game reader (memory_policy.parse_snapshot) allows up to two cards out of the card cycle while Champions or
     Hero-slot units live: up to two Heroes, or one Champion and one Hero.
-    One rule for the sweep's decks, pasted decks, saved decks and the deck seen in a battle (J-105, Astra P1 b)."""
+    One rule for the sweep's decks, pasted decks, saved decks and the deck seen in a battle (J-105, P1 b)."""
     cards, _ = _cards()
     known = [(cards[str(i)], s) for i, s in zip(ids, slots) if str(i) in cards]
     name = lambda c: player_name(c["name"])
@@ -185,9 +198,9 @@ def game_order(shown, ids, slots):
         if pick is not None:
             rest.remove(pick)
         return pick
-    first = evo[0] if evo else filler(lambda c: c["evo_need"] <= 0)
+    first = evo[0] if evo else filler(lambda c: not has_evo(c))
     second = hero[0] if hero else filler(lambda c: not c.get("hero"))
-    third = hero[1] if len(hero) == 2 else evo[1] if len(evo) > 1 else filler(lambda c: c["evo_need"] <= 0)
+    third = hero[1] if len(hero) == 2 else evo[1] if len(evo) > 1 else filler(lambda c: not has_evo(c))
     if None in (first, second, third) or len(evo) > 2 or len(hero) > 2 or len(hero) + len(evo) > 3:
         return None
     order = [first, second, third] + rest
@@ -285,7 +298,7 @@ def card_choices():
         if name in seen:
             continue
         seen.add(name)
-        choices.append(dict(id=int(cid), name=name, cost=card["cost"], kind=card["kind"], evo=card["evo_need"] > 0, hero=has_hero(row),
+        choices.append(dict(id=int(cid), name=name, cost=card["cost"], kind=card["kind"], evo=has_evo(card), hero=has_hero(row),
                             champion=card.get("rarity") == "Champion"))
     return sorted(choices, key=lambda c: c["name"].lower())
 

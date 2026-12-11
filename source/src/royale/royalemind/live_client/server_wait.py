@@ -31,9 +31,15 @@ def server_state(health, expected):
     release = health.get('model_release')
     if not isinstance(release, dict) or not isinstance(expected, dict):
         return 'updating'
-    if (release.get('checkpoint_sha256') == expected.get('checkpoint_sha256')
-            and release.get('onnx_sha256') == expected.get('onnx_sha256')):
+    ck, onnx = expected.get('checkpoint_sha256'), expected.get('onnx_sha256')
+    if release.get('checkpoint_sha256') == ck and release.get('onnx_sha256') == onnx:
         return 'ready'
+    arm = expected.get('ab_arm')
+    arm_rels = health.get('arm_releases') if isinstance(health.get('arm_releases'), dict) else None
+    if arm and arm_rels and isinstance(arm_rels.get(arm), dict):
+        rel = arm_rels[arm]
+        if rel.get('checkpoint_sha256') == ck and rel.get('onnx_sha256') == onnx:
+            return 'ready'
     return 'newer'
 
 

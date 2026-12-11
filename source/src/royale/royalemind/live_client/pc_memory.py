@@ -2089,7 +2089,16 @@ class PCMemoryReader:
                         champ['members'] = [hex(p) for p in struct.unpack(f'<{count}Q', mraw)]
         return champ
 
-    def _read_world(self, addr: int, own: int, rows: list[dict], *, prefetched=None) -> bool:
+    def _read_player_keys(self, w: bytes) -> list[str] | None:
+        """Both sides' raw 8-byte account keys (*(w + 0x30), *(w + 0x38)) as hex, exactly as memory_probe.c prints them."""
+        k0 = self.proc.read_va(_u64(w, 0x30), 8)
+        k1 = self.proc.read_va(_u64(w, 0x38), 8)
+        if k0 is None or k1 is None or len(k0) != 8 or len(k1) != 8:
+            return None
+        return [bytes(k0).hex(), bytes(k1).hex()]
+
+    def _read_world(self, addr: int, own: int, rows: list[dict], *,
+                    prefetched=None, emit_player_keys: bool = False) -> bool:
         offs = self._offsets()
         prefetched = prefetched or {}
         w = prefetched.get((addr, 0x200))
@@ -2141,6 +2150,13 @@ class PCMemoryReader:
             tick_candidate=_i32(w, 0x18),
             result_candidate=_i32(w, 0x1B8),
             finalized_candidate=int(w[0x1E0]),
+        )
+        if emit_player_keys:
+            # Only the world-search modes a battle attach runs once (see command()): never on a per-tick state read.
+            keys = self._read_player_keys(w)
+            if keys is not None:
+                wrow['player_keys'] = keys
+        wrow.update(
             player_address=hex(player_addr),
             elixir_raw_candidate=_i32(player, offs['player_elixir_off']),
             clock_words=_u32_list(w, 0x10, 0x20),
@@ -2381,7 +2397,8 @@ class PCMemoryReader:
 
     def _read_state(self, addr: int, own: int, rows: list[dict], *,
                     expected_world: int | None = None, expected_manager: int | None = None,
-                    retries: int = 1, deadline: float | None = None) -> bool:
+                    retries: int = 1, deadline: float | None = None,
+                    emit_player_keys: bool = False) -> bool:
         b = self.proc.read_va(addr, 0x230)
         if b is None:
             return False
@@ -2435,7 +2452,7 @@ class PCMemoryReader:
                 if len(m) >= 0x80:
                     heads[(m_addr, 0x80)] = m[:0x80]
                 queue_heads = {(addr, 0xB0): b[:0xB0], (w_addr, 0xF0): w[:0xF0]}
-            if not self._read_world(w_addr, own, rows, prefetched=heads):
+            if not self._read_world(w_addr, own, rows, prefetched=heads, emit_player_keys=emit_player_keys):
                 del rows[mark:]
                 continue
             read_queue = self.early_deployments or self.combat_fields
@@ -2872,12 +2889,12 @@ class PCMemoryReader:
                 or self.proc.read_u64(root + 0xA8) != world):
             return False
         world_rows: list[dict] = []
-        if not self._read_world(world, own, world_rows) or len(self._world_candidates(world_rows)) != 1:
+        if not self._read_world(world, own, world_rows, emit_player_keys=True) or len(self._world_candidates(world_rows)) != 1:
             return False
         candidate: list[dict] = []
         eff_deadline = min(deadline, start_t + self._pass_cap()) if deadline is not None else start_t + self._pass_cap()
         if not self._read_state(root, own, candidate, expected_world=world, expected_manager=manager,
-                                retries=3, deadline=eff_deadline):
+                                retries=3, deadline=eff_deadline, emit_player_keys=True):
             return False
         if self.proc.read_u64(seed + 0x10) != manager:
             return False
@@ -2907,7 +2924,7 @@ class PCMemoryReader:
         def record_world(world_va: int) -> bool:
             nonlocal raw_found, deck_found
             first = len(rows)
-            if not self._read_world(world_va, own, rows):
+            if not self._read_world(world_va, own, rows, emit_player_keys=True):
                 return False
             raw_found += 1
             wrow = rows[first] if len(rows) > first else None
@@ -3016,7 +3033,7 @@ class PCMemoryReader:
                             if self._read_state(
                                 root, own, candidate,
                                 expected_world=world, expected_manager=manager,
-                                retries=3, deadline=eff_deadline,
+                                retries=3, deadline=eff_deadline, emit_player_keys=True,
                             ):
                                 state_candidates.append((world, candidate))
                                 if len(state_candidates) >= 8:
@@ -3073,7 +3090,7 @@ class PCMemoryReader:
                         if self._read_state(
                             root, own, candidate,
                             expected_world=world, expected_manager=manager,
-                            retries=3, deadline=eff_deadline,
+                            retries=3, deadline=eff_deadline, emit_player_keys=True,
                         ):
                             state_candidates.append((world, candidate))
                             if len(state_candidates) >= 8:
@@ -3244,7 +3261,7 @@ class PCMemoryReader:
             if addr_int is None or not self._read_vector(addr_int, rows):
                 raise RuntimeError('Command failed (6): vector failed')
         elif mode == 'world':
-            if addr_int is None or not self._read_world(addr_int, self.own, rows):
+            if addr_int is None or not self._read_world(addr_int, self.own, rows, emit_player_keys=True):
                 raise RuntimeError('Command failed (6): world failed')
         elif mode in ('worldscan', 'worldstate'):
             if addr_int is None:

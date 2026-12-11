@@ -17,6 +17,7 @@ import os
 import select
 import socket
 import ssl
+import math
 import threading
 import time
 from urllib.parse import urlsplit
@@ -28,6 +29,7 @@ from .access_client import (
     AccessError,
     CLIENT_USER_AGENT,
     note_edge_region,
+    tls_context,
     _NoDelayHTTPConnection,
     _NoDelayHTTPSConnection,
     _default_port,
@@ -676,19 +678,35 @@ class RemotePolicy:
     def _report_anonymous_ping(self,primary_url,samples):
         """Send strictly anonymous server-latency samples (region + ms only; no user/device/license/IP)
         to help choose where to add new game servers. Best-effort, non-blocking, never affects gameplay."""
-        if not primary_url or not samples or self._probe_fn is not None:
+        if not primary_url or not samples or self._probe_fn is not _probe_health:
             return
-        payload=json.dumps({'ms':samples},separators=(',',':')).encode('utf-8')
+        clean={}
+        for k,v in samples.items():
+            key=''.join(c for c in str(k).strip().lower() if (c.isascii() and c.isalnum()) or c in '_-')[:24]
+            if not key or key in clean or isinstance(v,bool):
+                continue
+            try:
+                ms=round(float(v),1)
+            except (TypeError,ValueError,OverflowError):
+                continue
+            if math.isfinite(ms) and 0.0<=ms<=10000.0:
+                clean[key]=0.0 if ms==0.0 else ms
+            if len(clean)>=16:
+                break
+        if not clean:
+            return
+        payload=json.dumps({'ms':clean},separators=(',',':')).encode('utf-8')
         url=primary_url.rstrip('/')+'/v1/telemetry/ping'
         def _send():
             try:
                 req=urllib.request.Request(
                     url,
                     data=payload,
-                    headers={'Content-Type':'application/json'},
+                    headers={'Content-Type':'application/json','User-Agent':CLIENT_USER_AGENT},
                     method='POST',
                 )
-                with urllib.request.urlopen(req,timeout=3.0) as resp:
+                kw={'context':tls_context()} if url.lower().startswith('https://') else {}
+                with urllib.request.urlopen(req,timeout=3.0,**kw) as resp:
                     resp.read(64)
             except Exception:
                 pass
@@ -746,7 +764,9 @@ class RemotePolicy:
                 anon_samples[region]=round(float(ems),1)
             if east and region!=NA_EAST:
                 continue
-            rel=ehealth.get('model_release') or {}
+            arm=self.manifest.get('ab_arm')
+            arm_rels=ehealth.get('arm_releases') if isinstance(ehealth.get('arm_releases'),dict) else None
+            rel=(arm_rels.get(arm) if (arm and arm_rels and isinstance(arm_rels.get(arm),dict)) else None) or ehealth.get('model_release') or {}
             if (rel.get('checkpoint_sha256')!=self.manifest['checkpoint_sha256']
                     or rel.get('onnx_sha256')!=self.manifest['onnx_sha256']):
                 continue
@@ -998,20 +1018,72 @@ class RemotePolicy:
             self._last_thinking=copy.deepcopy(decision['thinking'])
         return decision
 
+    @staticmethod
+    def _parse_ab(raw):
+        if raw is None:
+            return None
+        if not isinstance(raw,dict):
+            raise AccessError('The server A/B assignment is invalid.','model_release_mismatch')
+        exp=raw.get('experiment');arm=raw.get('arm')
+        if (not isinstance(exp,str) or not (1<=len(exp)<=64)
+                or not all(c in 'abcdefghijklmnopqrstuvwxyz0123456789._-' for c in exp)
+                or not exp[0].isalnum() or arm not in ('A','B')):
+            raise AccessError('The server A/B assignment is invalid.','model_release_mismatch')
+        return dict(experiment=exp,arm=arm)
+
+    @staticmethod
+    def _is_sha256(val):
+        return isinstance(val,str) and len(val)==64 and all(c in '0123456789abcdef' for c in val)
+
     def _validate_model_data(self,data):
         metadata=data['metadata']
-        manifest=data['manifest']
+        manifest=dict(data['manifest'])
         metadata_json=data.get('metadata_json') or json.dumps(metadata)
         if (json.loads(metadata_json)!=metadata or
                 hashlib.sha256(metadata_json.encode('utf-8')).hexdigest()!=manifest.get('metadata_sha256')):
             raise AccessError('The server model metadata failed its integrity check.','model_release_mismatch')
-        if (manifest.get('checkpoint_sha256')!=self._expected['checkpoint_sha256']
-                or manifest.get('onnx_sha256')!=self._expected['onnx_sha256']
-                or metadata!=self._expected['metadata']):
+        ab=self._parse_ab(data.get('ab'))
+        meta_matches=(metadata==self._expected['metadata'])
+        used_superset=False
+        if not meta_matches and ab is not None and ab['arm']=='B':
+            from .schema_tables import PINNED_ARM_B_SUPERSET_METADATA
+            pinned=PINNED_ARM_B_SUPERSET_METADATA.get(manifest.get('metadata_sha256'))
+            vocab=metadata.get('vocabulary') if isinstance(metadata,dict) else None
+            if (pinned is not None and isinstance(vocab,dict)
+                    and vocab.get('hash')==pinned[0] and vocab.get('buff_hash')==pinned[1]
+                    and metadata.get('schema')==self._expected['metadata'].get('schema')):
+                meta_matches=True
+                used_superset=True
+        if not meta_matches:
             raise AccessError('LarryZero has a newer model than this copy of RoyaleMind. Open Settings, press Update now under Updates, then start again.','model_release_mismatch')
+        # Keep the bundled bk metadata for live Encoder so arm B never emits superset-only ids (e.g. 1469-1471).
+        if used_superset:
+            metadata=self._expected['metadata']
+        if ab is None or ab['arm']=='A':
+            if (manifest.get('checkpoint_sha256')!=self._expected['checkpoint_sha256']
+                    or manifest.get('onnx_sha256')!=self._expected['onnx_sha256']):
+                raise AccessError('LarryZero has a newer model than this copy of RoyaleMind. Open Settings, press Update now under Updates, then start again.','model_release_mismatch')
+            if ab is None:
+                manifest.pop('ab_experiment',None);manifest.pop('ab_arm',None)
+            else:
+                manifest['ab_experiment']=ab['experiment']
+                manifest['ab_arm']=ab['arm']
+        else:
+            if (not self._is_sha256(manifest.get('checkpoint_sha256'))
+                    or not self._is_sha256(manifest.get('onnx_sha256'))):
+                raise AccessError('The server A/B model hashes are invalid.','model_release_mismatch')
+            manifest['ab_experiment']=ab['experiment']
+            manifest['ab_arm']=ab['arm']
         expected_rule=self._expected['play_rule']
         if any(manifest.get('play_rule',{}).get(k)!=expected_rule.get(k) for k in ('act_threshold','no_leak','card_tile')):
             raise AccessError('The server play rule differs from the approved model.','model_release_mismatch')
+        existing=getattr(self,'manifest',None)
+        if isinstance(existing,dict):
+            if (manifest.get('checkpoint_sha256')!=existing.get('checkpoint_sha256')
+                    or manifest.get('onnx_sha256')!=existing.get('onnx_sha256')
+                    or manifest.get('ab_experiment')!=existing.get('ab_experiment')
+                    or manifest.get('ab_arm')!=existing.get('ab_arm')):
+                raise AccessError('The server model assignment changed. Stop and start a new session.','model_release_mismatch')
         return metadata,manifest,metadata_json
 
     def verify_active(self,*,max_age=0.0,check_model=False,new_match=False):

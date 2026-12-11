@@ -17,6 +17,7 @@ from .queue_tips import QueueTips,enabled as queue_tips_enabled
 from .free_play import wait_for_turn,turn_note,settle_turn,TIME_UP,PLACE_LOST,QueueWatch,queue_stage
 from . import server_wait
 from .win_swing import decision_win_pct
+from . import match_tracker
 
 MAX_CONSECUTIVE_RECOVERIES=3
 ATTACH_FAILURES_MAX_BYTES=256*1024
@@ -372,7 +373,17 @@ def run_automatic(session):
         session.stats.update(trophies=None,start_trophies=None,medals=None,start_medals=None,last_trophies=None,last_medals=None,challenges_won=0,
                              crowns_own=0,crowns_opponent=0)
         play_again_chain=[0]
+        # Private per-session rating cache for replay diagnostics only (never exposed to UI).
+        own_rating={'value':None,'source':'none','read_at':None}
         def read_rating(initial=False,expect_change_from=None,stale_reference=False):
+            if request.mode=='current':
+                try:
+                    val,src=nav.quick_lobby_rating(timeout=1.0)
+                except Exception:
+                    val,src=None,'none'
+                if type(val) is int and src in ('trophies','uc_medals'):
+                    own_rating['value']=val;own_rating['source']=src;own_rating['read_at']=time.monotonic()
+                return
             if request.mode not in ('seasonal','ranked'):return
             key='medals' if request.mode=='ranked' else 'trophies'
             cur=live_limits.refresh()
@@ -399,9 +410,18 @@ def run_automatic(session):
             # reading for display only (labelled as last read); limits and the leaderboard never use it.
             if session.stats[key] is not None:
                 session.stats['last_'+key]=session.stats[key]
+                if type(session.stats[key]) is int:
+                    own_rating['value']=session.stats[key]
+                    own_rating['source']='uc_medals' if key=='medals' else 'trophies'
+                    own_rating['read_at']=time.monotonic()
                 if key=='medals':play_again_chain[0]=0
             elif key=='medals':
                 play_again_chain[0]=MAX_PLAY_AGAIN_CARRYOVER+1
+        def _match_rating_context():
+            val,src,read_at=own_rating['value'],own_rating['source'],own_rating['read_at']
+            if type(val) is int and src in ('trophies','uc_medals') and read_at is not None:
+                return dict(own_rating=val,rating_source=src,rating_age_s=round(max(0.0,time.monotonic()-read_at),1),rating_mode=request.mode)
+            return dict(own_rating=None,rating_source='none',rating_age_s=None,rating_mode=request.mode)
         def _match_high_level_context(*,is_play_again=False):
             if request.mode=='ranked':
                 medals=session.stats.get('medals')
@@ -482,6 +502,7 @@ def run_automatic(session):
             original_stop=controller.stopped_now
             controller.stopped_now=lambda:session.stopped() or original_stop()
             original_event=controller.event;last=[0.]
+            tracker=match_tracker.Throttle()   # the app's live match tracker, at most 4 updates a second
             match_verified=False
             dispatched_route=[None];attach_started=[None];last_waiting=[None]
             def joining():
@@ -512,7 +533,7 @@ def run_automatic(session):
                     except Exception:pass
                 if kind=='match_verified':
                     match_verified=True
-                    session.state['win_chance']=None
+                    session.state['win_chance']=None;session.state['tracker']=None;tracker.clear()
                     session.state.update(wait_stage=None,queue_position=None,connection_detail=None)
                     session.state['attention']=None;session.state['pointer_blocked']=False;session.publish('Playing')
                     note_attach(fields.get('tick'))       # after the publish: inputs are what matter now
@@ -537,6 +558,7 @@ def run_automatic(session):
                 elif kind=='decision' and time.monotonic()-last[0]>=.25:
                     last[0]=time.monotonic();d=fields['decision']
                     session.state['thinking']=dict(d['thinking'],kind=d['kind'],playing=d.get('slot'),tick=fields.get('tick',0)) if d.get('thinking') else None
+                    session.state['tracker']=tracker.update(lambda:match_tracker.from_encoder(getattr(controller,'encoder',None)))
                     session.state['current_placements']=controller.confirmed
                     session.state['current_tick']=fields.get('tick',0)
                     session.publish('Playing')
@@ -581,6 +603,7 @@ def run_automatic(session):
                     pre_match_medals_ref[0]=None
                     pre_match_gc_ref[0]=None;pre_match_gc_ref[1]=None
                     controller.high_level_context={}
+                    controller.rating_context=_match_rating_context()
                     session.state['match_started_utc']=datetime.now(timezone.utc).isoformat()
                     session.state['battle_requested']=True
                     session.state.update(wait_stage='joining',queue_position=None,connection_detail=None)
@@ -602,6 +625,7 @@ def run_automatic(session):
                         pre_match_medals_ref[0]=None
                         _capture_gc_record()
                         controller.high_level_context=_match_high_level_context(is_play_again=True)
+                        controller.rating_context=_match_rating_context()
                         dispatched_route[0]='play_again';attach_started[0]=time.monotonic()
                         session.publish('Starting match')
                         boundary_event('matchmaking_started',route='play_again');return
@@ -618,6 +642,7 @@ def run_automatic(session):
                 pre_match_medals_ref[0]=session.stats.get('medals') if request.mode=='ranked' else None
                 _capture_gc_record()
                 controller.high_level_context=_match_high_level_context(is_play_again=False)
+                controller.rating_context=_match_rating_context()
                 nav.start_battle();dispatched_route[0]='lobby';attach_started[0]=time.monotonic();session.publish('Starting match');boundary_event('matchmaking_started',route='lobby')
             before=session.stats.get('trophies')
             started=time.monotonic()
@@ -787,7 +812,7 @@ def run_automatic(session):
                     read_rating(expect_change_from=expect_from,stale_reference=stale)
                 if before is not None and session.stats.get('trophies') is not None:
                     session.history[-1]['trophy_change']=session.stats['trophies']-before
-                session.state['current_placements']=0;session.state['thinking']=None;session.state['win_chance']=None;session.state['projectiles']=[];session.state['pointer_blocked']=False
+                session.state['current_placements']=0;session.state['thinking']=None;session.state['tracker']=None;session.state['win_chance']=None;session.state['projectiles']=[];session.state['pointer_blocked']=False
                 session.publish('Between matches')
                 if not terminal and not reason() and not getattr(planner,'visits_disabled',False) and action in ('profile','clan'):
                     session.publish('Between matches','Viewing profile' if action=='profile' else 'Viewing clan chat')
