@@ -1,0 +1,79 @@
+name: Crownlab appearance-only delta review
+on:
+  push:
+    branches: [codex/appearance-delta-review-20261211]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  delta:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11.9'
+      - name: Fetch exact base and target UI trees and reviewed delta scripts
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$true
+          $auth=[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:GH_TOKEN"))
+          Write-Output "::add-mask::$auth"
+          $env:GIT_CONFIG_COUNT='1'
+          $env:GIT_CONFIG_KEY_0='http.https://github.com/.extraheader'
+          $env:GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          $env:GIT_LFS_SKIP_SMUDGE='1'
+          function FetchTree($folder,$sha,$patterns) {
+            git init $folder
+            git -C $folder remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
+            git -C $folder -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 --filter=blob:none origin $sha
+            git -C $folder sparse-checkout init --no-cone
+            git -C $folder sparse-checkout set --no-cone @patterns
+            git -C $folder -c submodule.recurse=false checkout --detach FETCH_HEAD
+            if ((git -C $folder rev-parse HEAD) -ne $sha) { throw 'Unexpected source commit' }
+          }
+          try {
+            $ui=@('/source/web/','/source/assets/royale/')
+            FetchTree 'base-ui' '89af2fdd4ee5260ce50ceeb1f9dc923ed10514bc' $ui
+            FetchTree 'target-ui' '0ab71cd67b387efc3ebda69cc9b684f43915a1d1' $ui
+            FetchTree 'review-tools' $env:GITHUB_SHA @('/source/scripts/incremental_ui.py','/source/scripts/review_appearance_delta.py','/source/scripts/test_incremental_ui.py')
+            gh release download v8.2.2.30 --repo $env:GITHUB_REPOSITORY --pattern 'BUILD-MANIFEST.json' --dir base-manifest
+            gh release download v8.2.2.31 --repo $env:GITHUB_REPOSITORY --pattern 'BUILD-MANIFEST.json' --dir target-manifest
+          } finally {
+            Remove-Item Env:GIT_CONFIG_COUNT, Env:GIT_CONFIG_KEY_0, Env:GIT_CONFIG_VALUE_0, Env:GH_TOKEN -ErrorAction SilentlyContinue
+          }
+      - name: Test delta packaging contracts
+        working-directory: review-tools/source/scripts
+        run: python -m unittest -v test_incremental_ui
+      - name: Rebuild UI only using published lockfiles
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$true
+          foreach ($tree in @('base-ui','target-ui')) {
+            Push-Location "$tree/source/web"
+            try {
+              npm ci
+              npm run build
+            } finally { Pop-Location }
+          }
+      - name: Verify published inventories and build exact changed-file review archive
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $PSNativeCommandUseErrorActionPreference=$true
+          New-Item -ItemType Directory -Path delta-review | Out-Null
+          python review-tools/source/scripts/review_appearance_delta.py base-ui/source/web/dist target-ui/source/web/dist base-manifest/BUILD-MANIFEST.json target-manifest/BUILD-MANIFEST.json delta-review/Crownlab-UI-review.zip
+          Get-Content delta-review/Crownlab-UI-review.report.json | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crownlab-appearance-delta-review
+          path: delta-review/
+          retention-days: 3
+          if-no-files-found: error
