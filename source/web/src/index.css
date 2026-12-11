@@ -359,7 +359,7 @@ button.crown-slot[aria-pressed="true"], button.crown-slot:focus-visible {
   border-radius: 1rem;
   padding: .85rem 1rem;
   background: color-mix(in srgb, var(--muted) 45%, var(--card));
-  transition: border-color .12s, background-color .12s, box-shadow .12s;
+  transition: border-color .12s, background-color .12s;
 }
 .crown-best-deck:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); }
 .crown-best-deck:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
@@ -496,7 +496,7 @@ button.crown-slot[aria-pressed="true"], button.crown-slot:focus-visible {
 /* ---------------------------------------------------------------- Cards picker and carrying a card */
 .crown-search {
   display: flex; min-width: 12rem; flex: 0 1 16rem; align-items: center; gap: .5rem; height: 2.25rem; border-radius: .7rem;
-  padding: 0 .75rem; color: var(--muted-foreground); background: var(--muted); transition: box-shadow .15s, background-color .15s;
+  padding: 0 .75rem; color: var(--muted-foreground); background: var(--muted); transition: background-color .15s;
 }
 .crown-search:focus-within { background: var(--card); box-shadow: 0 0 0 2px var(--ring); }
 .crown-search input { min-width: 0; flex: 1; border: 0; outline: 0; font-size: 14px; color: var(--foreground); background: transparent; }
@@ -516,7 +516,7 @@ button.crown-slot[aria-pressed="true"], button.crown-slot:focus-visible {
 .crown-card-tile img, .crown-slot img { -webkit-user-drag: none; user-select: none; }
 .crown-card-tile:hover { transform: translateY(-2px); }
 .crown-card-tile[data-lifted="true"], .crown-slot[data-lifted="true"] > * { opacity: .28; transform: scale(.94); transition: opacity .12s, transform .12s; }
-button.crown-slot { touch-action: none; cursor: grab; transition: transform .16s cubic-bezier(.22, 1, .36, 1), box-shadow .16s, border-color .16s; }
+button.crown-slot { touch-action: none; cursor: grab; transition: transform .16s cubic-bezier(.22, 1, .36, 1), border-color .16s; }
 button.crown-slot[data-empty="true"] { cursor: pointer; }
 .crown-slot[data-over="true"] {
   transform: scale(1.045); border-color: var(--info);
@@ -537,8 +537,7 @@ html.crown-carrying, html.crown-carrying * { cursor: grabbing !important; user-s
   box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--primary) 90%, transparent), inset 0 1px 0 rgb(255 255 255 / .25);
 }
 .crown-mode-icon[data-small] { width: 2.1rem; height: 2.1rem; border-radius: .65rem; box-shadow: inset 0 1px 0 rgb(255 255 255 / .25); }
-.crown-mode-icon[data-live="true"] { animation: crown-breathe 2.2s ease-in-out infinite; }
-@keyframes crown-breathe { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--primary) 18%, transparent); } }
+.crown-mode-icon[data-live="true"] { outline: 2px solid color-mix(in srgb, var(--primary) 45%, transparent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) .crown-mode-icon[data-live="true"] { animation: none; } }
 .crown-link { display: inline-flex; align-items: center; gap: .25rem; font-weight: 500; color: var(--primary); }
 .crown-link:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -574,7 +573,7 @@ html[data-deck-layout="2"] .crown-deck-strip { grid-template-columns: repeat(4, 
 /* Crownlab motion system: existing design tokens, short interruptible feedback. */
 :root { --crown-motion-fast: 120ms; --crown-motion-normal: 180ms; --crown-motion-ease: cubic-bezier(.22, 1, .36, 1); }
 [data-slot="button"], [data-slot="sidebar-menu-button"], .crown-pill, .crown-brand {
-  transition-property: background-color, border-color, color, opacity, box-shadow, transform, translate, scale;
+  transition-property: background-color, border-color, color, opacity, transform, translate, scale;
   transition-duration: var(--crown-motion-fast);
   transition-timing-function: var(--crown-motion-ease);
 }
@@ -773,3 +772,32 @@ html.dark { color-scheme: dark; }
 html:not(.dark) .crown-reference-setup .crown-step-panel { background: var(--card); border-color: var(--border); }
 html:not(.dark) .crown-reference-setup .crown-step[aria-current="step"] { background: var(--surface); border-color: var(--input); }
 html:not(.dark) .crown-compact { background: var(--background); }
+
+/* Motion is interaction feedback, not a continuous rendering workload.
+   Enter once after the lazy page resolves; never wait for the outgoing page.
+   Only opacity and transform are animated across the content surface. */
+@keyframes crown-page-arrive {
+  from { opacity: .84; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+html[data-motion="full"] .crown-page-enter {
+  animation: crown-page-arrive 160ms var(--crown-motion-ease) both;
+}
+html[data-motion="reduced"] .crown-page-enter { animation: none; }
+.crown-reference-sidebar [data-slot="sidebar-menu-button"] {
+  transition-property: background-color, color, opacity;
+}
+.crown-reference-sidebar [data-slot="sidebar-group-label"] {
+  transition-property: opacity;
+}
+[data-slot="dialog-overlay"] { background: rgb(12 17 26 / .42); backdrop-filter: none; }
+.dark [data-slot="dialog-overlay"] { background: rgb(0 0 0 / .64); }
+.dark [data-slot="dialog-content"] {
+  box-shadow: 0 16px 48px rgb(0 0 0 / .34);
+  border: 1px solid var(--border);
+}
+@media (hover: hover) and (pointer: fine) {
+  .crown-reference-sidebar [data-slot="sidebar-menu-button"]:not([data-active="true"]):hover {
+    background-color: var(--sidebar-accent);
+  }
+}
