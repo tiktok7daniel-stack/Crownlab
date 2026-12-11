@@ -53,47 +53,105 @@ export default function FirstLight(_: PageProps) {
 }
 
 type GeneralRun = { device: string; running: boolean; exit_code?: number | null; name?: string; checkpoint?: string; tail?: string }
-function GeneralTraining() {
+type GeneralScore = { wins: number; games: number; update: number; decisions: number; opponent: string }
+type SavedGeneralRun = { name: string; checkpoint: string; updated_at: number; decks: string[]; opponent: string; eval_opponent: string; source: string; device: string; running: boolean; last_update: number; evaluations: Record<string, GeneralScore>; history: Record<string, GeneralScore[]> }
+export function GeneralTraining() {
   const [runs, setRuns] = useState<Record<string, GeneralRun>>({})
+  const [saved, setSaved] = useState<SavedGeneralRun[]>([])
   const [names, setNames] = useState<Record<string, string>>({ cuda: "", cpu: "" })
   const [minutes, setMinutes] = useState("60")
-  const [updates, setUpdates] = useState("10000")
+  const [updates, setUpdates] = useState("100")
   const [firstDeck, setFirstDeck] = useState("starter")
   const [secondDeck, setSecondDeck] = useState("hog")
+  const [opponent, setOpponent] = useState("self")
+  const [initFrom, setInitFrom] = useState("")
   const [message, setMessage] = useState("")
-  const refresh = () => { void call<Record<string, GeneralRun>>("general_train_status").then(setRuns).catch(e => setMessage(String(e))) }
+  const refresh = () => {
+    void call<Record<string, GeneralRun>>("general_train_status").then(setRuns).catch(e => setMessage(String(e)))
+    void call<SavedGeneralRun[]>("general_train_runs").then(setSaved).catch(e => setMessage(String(e)))
+  }
   useEffect(() => { refresh(); const timer = window.setInterval(refresh, 3000); return () => window.clearInterval(timer) }, [])
   const action = async (device: string, command: "start" | "resume" | "stop") => {
     setMessage("")
     try {
       if (command === "stop") await call("general_train_stop", device)
       else await call("general_train_start", device, names[device], command === "resume", Number(minutes), Number(updates),
-        firstDeck === secondDeck ? firstDeck : `${firstDeck},${secondDeck}`)
+        firstDeck === secondDeck ? firstDeck : `${firstDeck},${secondDeck}`, opponent, command === "start" ? initFrom : "")
       refresh()
     } catch (e) { setMessage(String(e)) }
   }
   const valid = Number.isInteger(Number(minutes)) && Number(minutes) >= 1 && Number(minutes) <= 1440 &&
     Number.isInteger(Number(updates)) && Number(updates) >= 1 && Number(updates) <= 1000000
-  return <Section title="CRForge 17.456 general training" description="Offline training on one or two selected decks. One GPU run and one CPU run can train independently. A checkpoint is saved locally; it is not automatically ready for live Play.">
+  const selectedDecks = firstDeck === secondDeck ? [firstDeck] : [firstDeck, secondDeck]
+  const choose = async (run: SavedGeneralRun) => {
+    setMessage("")
+    try {
+      const old = run.opponent === "unknown" ? await call<{ device: string; training_decks: string; opponent: string; update: number }>("general_train_checkpoint", run.name) : null
+      const decks = old?.training_decks?.split(",") || run.decks
+      const device = (old?.device || run.device) === "cpu" ? "cpu" : "cuda"
+      setNames(s => ({ ...s, [device]: run.name }))
+      if (decks[0]) setFirstDeck(decks[0])
+      setSecondDeck(decks[1] || decks[0] || "hog")
+      setOpponent(old?.opponent || run.opponent)
+      setInitFrom("")
+      setUpdates(String(Math.max(run.last_update, old?.update || 0) + 100))
+      setSaved(s => s.map(row => row.name === run.name ? { ...row, device, opponent: old?.opponent || row.opponent, decks, last_update: Math.max(row.last_update, old?.update || 0) } : row))
+      setMessage(`Selected ${run.name}. Continue on the ${device.toUpperCase()} lane with the original settings.`)
+    } catch (e) { setMessage(String(e)) }
+  }
+  return <Section title="Train a model in CRForge" description="Choose decks, let the model play automatically, inspect saved results, then continue the same checkpoint in later sessions. This trains in the background; the visualizer is for watching battles.">
+    <Panel className="gap-2 text-sm">
+      <div className="font-medium">What each page does</div>
+      <p>AI models shows which weights are available. This Training tab creates and improves a local checkpoint. CRForge Simulator runs battles and shows replays. A saved checkpoint is a simulator model, not automatically a live Play model.</p>
+    </Panel>
+    <div className="grid gap-2 text-sm"><label htmlFor="general-opponent">Training opponent</label>
+      <Select value={opponent} onValueChange={setOpponent}><SelectTrigger id="general-opponent" aria-label="Training opponent"><SelectValue /></SelectTrigger><SelectContent>
+        <SelectItem value="self">Self-play — the model plays against itself</SelectItem>
+        <SelectItem value="scripted">Scripted bot — harder benchmark</SelectItem>
+        <SelectItem value="random">Random bot — basic practice</SelectItem>
+      </SelectContent></Select>
+      <p className="text-xs text-muted-foreground">New evaluations use a fixed random opponent. Older results retain their original opponent label. Self-play alone does not guarantee improvement; compare win rates against the same opponent.</p>
+    </div>
+    <div className="grid gap-2 text-sm"><label htmlFor="general-start-from">Start a new run from</label>
+      <Select value={initFrom || "fresh"} onValueChange={v => setInitFrom(v === "fresh" ? "" : v)}><SelectTrigger id="general-start-from" aria-label="Start a new run from"><SelectValue /></SelectTrigger><SelectContent>
+        <SelectItem value="fresh">Fresh model</SelectItem>
+        {saved.map(run => <SelectItem key={run.name} value={run.name}>{run.name} · update {run.last_update}</SelectItem>)}
+      </SelectContent></Select>
+      <p className="text-xs text-muted-foreground">Choose a saved weight to start a separate run with a different opponent. The original file stays intact. Use a new run name.</p>
+    </div>
     <div className="grid gap-3 md:grid-cols-2">
       <div className="grid gap-1 text-sm">Training deck<Select value={firstDeck} onValueChange={setFirstDeck}><SelectTrigger aria-label="Training deck"><SelectValue /></SelectTrigger><SelectContent>{Object.keys({ starter: 1, hog: 1, giant: 1, lava: 1 }).map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent></Select></div>
       <div className="grid gap-1 text-sm">Second deck (same for one deck)<Select value={secondDeck} onValueChange={setSecondDeck}><SelectTrigger aria-label="Second training deck"><SelectValue /></SelectTrigger><SelectContent>{Object.keys({ starter: 1, hog: 1, giant: 1, lava: 1 }).map(d => <SelectItem key={d} value={d}>{d}</SelectItem>)}</SelectContent></Select></div>
       <label className="grid gap-1 text-sm">Minutes this session<Input type="number" min={1} max={1440} value={minutes} onChange={e => setMinutes(e.target.value)} /></label>
-      <label className="grid gap-1 text-sm">Total target updates<Input type="number" min={1} max={1000000} value={updates} onChange={e => setUpdates(e.target.value)} /></label>
+      <label className="grid gap-1 text-sm">Stop at update number<Input type="number" min={1} max={1000000} value={updates} onChange={e => setUpdates(e.target.value)} /></label>
     </div>
+    <p className="text-xs text-muted-foreground">A session ends when its time limit or update target is reached. The checkpoint is saved every 10 updates. To train longer, select a saved run and set a higher target.</p>
     <div className="grid gap-3 md:grid-cols-2">{(["cuda", "cpu"] as const).map(device => {
       const run = runs[device]
+      const selected = saved.find(s => s.name === names[device])
+      const matches = !selected || (selected.opponent === "unknown" || selected.opponent === opponent) &&
+        (selected.device === "unknown" || selected.device === device) && selected.decks.join(",") === selectedDecks.join(",")
       return <Panel key={device} className="gap-2">
         <div className="font-medium">{device === "cuda" ? "GPU training" : "CPU training"} · {run?.running ? "running" : run?.exit_code === 0 ? "finished" : run?.exit_code == null ? "idle" : "stopped or failed"}</div>
         <Input aria-label={`${device} run name`} placeholder="Unique run name" value={names[device]} onChange={e => setNames(s => ({ ...s, [device]: e.target.value }))} />
         <div className="flex flex-wrap gap-2">{run?.running ? <Button variant="destructive" onClick={() => void action(device, "stop")}>Stop</Button> : <>
-          <Button disabled={!inApp() || !valid || !/^[A-Za-z0-9_-]{1,48}$/.test(names[device])} onClick={() => void action(device, "start")}>New run</Button>
-          <Button variant="outline" disabled={!inApp() || !valid || !/^[A-Za-z0-9_-]{1,48}$/.test(names[device])} onClick={() => void action(device, "resume")}>Resume saved run</Button>
+          <Button disabled={!inApp() || !valid || Boolean(selected) || initFrom === names[device] || !/^[A-Za-z0-9_-]{1,48}$/.test(names[device])} onClick={() => void action(device, "start")}>Start new run</Button>
+          <Button variant="outline" disabled={!inApp() || !valid || !selected || !matches || Number(updates) <= (selected?.last_update ?? 0)} onClick={() => void action(device, "resume")}>Continue saved run</Button>
         </>}</div>
+        {selected && <p className="text-xs text-muted-foreground">Saved update {selected.last_update}. {matches ? "Set a higher target to continue." : "Use this run's original decks, opponent and device."}</p>}
         {run?.checkpoint && <p className="break-all text-xs text-muted-foreground">Checkpoint: {run.checkpoint}</p>}
         {run?.tail && <pre className="max-h-40 overflow-auto whitespace-pre-wrap text-xs">{run.tail}</pre>}
       </Panel>
     })}</div>
+    <Panel className="gap-2"><div className="font-medium">Saved model files</div>
+      {saved.length === 0 ? <p className="text-sm text-muted-foreground">No saved run yet. Start a new run above.</p> : saved.map(run => <div key={run.name} className="flex flex-wrap items-center gap-2 border-t pt-2 text-sm">
+        <Button size="sm" variant="outline" onClick={() => choose(run)}>Select {run.name}</Button>
+        <span>update {run.last_update} · {run.decks.join(" + ") || "unknown decks"} · {run.opponent}{run.source ? ` · from ${run.source}` : ""} · {run.running ? "training" : "saved"}</span>
+        <span className="w-full break-all text-xs text-muted-foreground">{run.checkpoint}</span>
+        <span className="w-full text-xs">{Object.entries(run.evaluations).map(([deck, e]) => `${deck}: ${e.wins}/${e.games} wins vs ${e.opponent}`).join(" · ") || "No completed evaluation yet"}</span>
+        {Object.entries(run.history).map(([deck, scores]) => <span key={deck} className="w-full text-xs text-muted-foreground">{deck} progress: {scores.map(e => `u${e.update} ${e.wins}/${e.games} vs ${e.opponent}`).join(" → ")}</span>)}
+      </div>)}
+    </Panel>
     {message && <p role="alert" className="text-sm text-destructive">{message}</p>}
   </Section>
 }

@@ -605,9 +605,20 @@ def general_train_status():
     return general_training.status()
 
 
-def general_train_start(device, name, resume=False, minutes=60, updates=100000, decks="starter,hog,giant,lava"):
+def general_train_runs():
     from royale import general_training
-    return general_training.start(device, name, resume=resume, minutes=minutes, updates=updates, decks=decks)
+    return general_training.list_runs()
+
+
+def general_train_checkpoint(name):
+    from royale import general_training
+    return general_training.checkpoint_info(name)
+
+
+def general_train_start(device, name, resume=False, minutes=60, updates=100000, decks="starter,hog,giant,lava", opponent="scripted", init_from=""):
+    from royale import general_training
+    return general_training.start(device, name, resume=resume, minutes=minutes, updates=updates, decks=decks,
+                                  opponent=opponent, init_from=init_from)
 
 
 def general_train_stop(device):
@@ -659,4 +670,4 @@ CALLS = {f.__name__: f for f in (info, cards, card, decks, deck_choices, deck_de
                                   make_case, history_export, performance, device_scan, dashboard,
                                   game_state, vision_runs, vision_replay, readiness, components, game_version_check,
                                   sim_options, sim_checkpoints, crforge_replays, best_decks, crforge_engine, crforge_preflight, setup_check, gpu_status, update_status, job_start, job_poll, job_command,
-                                  job_stop, job_list, general_train_status, general_train_start, general_train_stop, session_replays)}
+                                  job_stop, job_list, general_train_status, general_train_runs, general_train_checkpoint, general_train_start, general_train_stop, session_replays)}

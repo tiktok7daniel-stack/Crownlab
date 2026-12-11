@@ -213,4 +213,7 @@ test("research navigation opens training and simulator", async ({ page }) => {
   await page.getByRole("button", { name: "CRForge Simulator" }).click()
   await expect(page.locator("main h1")).toHaveText("CRForge Simulator")
   await expect(page.getByRole("radio", { name: "Background battles" })).toBeVisible()
+  await page.getByRole("radio", { name: "Train a model" }).click()
+  await expect(page.getByText("Saved model files")).toBeVisible()
+  await expect(page.getByLabel("Training opponent")).toBeVisible()
 })

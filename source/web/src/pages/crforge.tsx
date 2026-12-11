@@ -9,6 +9,7 @@ import { DataTable, type Col } from "@/components/cf/data-table"
 import { Empty, ErrorState, Loading, PageHeader, Panel, Pill, Section, Seg, Stat } from "@/components/cf/kit"
 import { FidelityGrid, JobStatus, StatePanel, type SimOptions } from "@/components/cf/sim-runner"
 import { CRForgeWindow } from "@/components/cf/crforge-window"
+import { GeneralTraining } from "@/pages/firstlight"
 import { useJob } from "@/lib/use-job"
 import { useCall } from "@/lib/use-call"
 import { call, inApp } from "@/lib/bridge"
@@ -29,7 +30,7 @@ type Hub = { schema: string; sources: Source[]; latest: Record<string, UState>; 
 type Run = { path: string; name: string; size_kb: number }
 type VSum = { frames: number; ms_mean: number | null; units_mean: number | null; own_elixir: Record<string, number>; hand_read: number; towers_read: number }
 let tabKept = "engine"
-const tabs = ["engine", "background", "battle", "state", "decks", "diag"]
+const tabs = ["engine", "train", "background", "battle", "state", "decks", "diag"]
 
 // Each game system is listed with how it is checked here; a card in CRForge's tables is not proof that it plays.
 const SYSTEMS: { name: string; how: string; status: "Checked here" | "Not tested" | "In tables" }[] = [
@@ -56,9 +57,10 @@ export default function CRForge(_: PageProps) {
     <div className="space-y-5">
       <PageHeader title="CRForge Simulator" description="Local research engine, original external visualizer, recorded game state and diagnostics. Simulator results are not live results." />
       <Seg label="CRForge sections" value={tab} set={pick} items={[
-        { k: "engine", n: "Engine" }, { k: "background", n: "Background battles" }, { k: "battle", n: "Visualizer" }, { k: "state", n: "Game state" },
+        { k: "engine", n: "Engine" }, { k: "train", n: "Train a model" }, { k: "background", n: "Background battles" }, { k: "battle", n: "Visualizer" }, { k: "state", n: "Game state" },
         { k: "decks", n: "Decks" }, { k: "diag", n: "Diagnostics" }]} />
       {tab === "engine" && <><PreflightPanel /><EngineTab /></>}
+      {tab === "train" && <GeneralTraining />}
       {tab === "background" && <BackgroundBattles />}
       {tab === "battle" && <CRForgeWindow section="crforge" />}
       {tab === "state" && <StateTab />}

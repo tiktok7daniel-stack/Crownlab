@@ -28,6 +28,12 @@ export default function Models({ go }: { go: (p: PageKey) => void }) {
           <Button variant="outline" disabled={loading} onClick={reload}><RefreshCw /> {loading ? "Loading…" : "Reload"}</Button>
           <Button variant="outline" disabled={!app} onClick={() => call("open_library").catch((e) => toast.error(e.message))}><ExternalLink /> Model library</Button>
         </>} />
+      <Section title="Build and test your own model" description="This page lists model readiness. Your CRForge training runs and policy.pt files are managed in the simulator, and a trained file needs separate validation before live Play.">
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => go("crforge")}>Open CRForge training</Button>
+          <Button variant="outline" onClick={() => go("firstlight")}>Training Lab</Button>
+        </div>
+      </Section>
       <Section title="RoyaleMind integration status" description="Inventory and reported session status only. No live memory or game compatibility is established by this page.">
         <Panel className="gap-3">
           {!backend ? <p className="text-sm text-muted-foreground">Status available in the running desktop app.</p> : <>

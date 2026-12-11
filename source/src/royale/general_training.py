@@ -1,5 +1,7 @@
 """Local CRForge 17.456 training runs, one per device, owned by Crownlab."""
 import atexit
+import csv
+import json
 import os
 import re
 import subprocess
@@ -14,6 +16,9 @@ RUNS = Path.home() / ".CoC_Bot" / "royale_ai" / "general_17456"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 _lock = threading.Lock()
 _runs = {}
+_checkpoint_cache = {}
+DECKS = ("starter", "hog", "giant", "lava")
+OPPONENTS = ("self", "scripted", "random")
 
 
 def _paths():
@@ -33,6 +38,73 @@ def status():
         return {device: _view(device) for device in ("cuda", "cpu")}
 
 
+def list_runs():
+    """Saved local checkpoints and their last completed evaluations, including older runs."""
+    rows = []
+    if not RUNS.is_dir():
+        return rows
+    for folder in sorted(RUNS.iterdir(), key=lambda p: p.name.casefold()):
+        if not folder.is_dir() or not re.fullmatch(r"[A-Za-z0-9_-]{1,48}", folder.name):
+            continue
+        checkpoint = folder / "policy.pt"
+        if not checkpoint.is_file():
+            continue
+        config = {}
+        try:
+            config = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            try:
+                older = checkpoint_info(folder.name)
+                config = {"decks": older["training_decks"].split(","), "opponent": older["opponent"],
+                          "eval_opponent": older.get("eval_opponent", "unknown"), "device": older["device"]}
+            except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired):
+                pass
+        evaluations = {}
+        history = {}
+        try:
+            with (folder / "curve.csv").open(newline="", encoding="utf-8") as file:
+                for row in csv.DictReader(file):
+                    if row.get("deck") in DECKS:
+                        score = {"wins": int(row["wins"]), "games": int(row["episodes"]),
+                                 "update": int(row["update"]), "decisions": int(row["decisions"]),
+                                 "opponent": row.get("eval_opponent") or config.get("eval_opponent", "unknown")}
+                        evaluations[row["deck"]] = score
+                        history.setdefault(row["deck"], []).append(score)
+        except (OSError, ValueError, KeyError):
+            pass
+        active = next((device for device, row in _runs.items() if row[1] == folder.name and row[0].poll() is None), None)
+        rows.append({"name": folder.name, "checkpoint": str(checkpoint), "updated_at": checkpoint.stat().st_mtime,
+                     "decks": config.get("decks") or list(evaluations), "opponent": config.get("opponent") or "unknown",
+                     "eval_opponent": config.get("eval_opponent") or "unknown", "source": config.get("source") or "",
+                     "device": active or config.get("device") or "unknown", "running": bool(active),
+                     "evaluations": evaluations, "history": {k: v[-6:] for k, v in history.items()},
+                     "last_update": max((e["update"] for e in evaluations.values()), default=0)})
+    return rows
+
+
+def checkpoint_info(name):
+    """Read an older checkpoint's original settings with the isolated CRForge Python."""
+    if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,48}", name):
+        raise ValueError("Invalid run name")
+    path = RUNS / name / "policy.pt"
+    if not path.is_file():
+        raise FileNotFoundError(f"No saved checkpoint for {name}")
+    stamp = path.stat().st_mtime_ns
+    if name in _checkpoint_cache and _checkpoint_cache[name][0] == stamp:
+        return _checkpoint_cache[name][1]
+    python, _, _ = _paths()
+    code = ("import json,sys,torch; c=torch.load(sys.argv[1],map_location='cpu',weights_only=True); "
+            "a=c['args']; print(json.dumps({k:a.get(k) for k in "
+            "('device','training_decks','opponent','eval_opponent','envs')}|{'update':c['update']}))")
+    result = subprocess.run([str(python), "-c", code, str(path)], capture_output=True, text=True, timeout=15,
+                            creationflags=NO_WINDOW)
+    if result.returncode:
+        raise RuntimeError(result.stderr[-500:] or "Cannot read saved checkpoint")
+    info = json.loads(result.stdout)
+    _checkpoint_cache[name] = (stamp, info)
+    return info
+
+
 def _view(device):
     row = _runs.get(device)
     if not row:
@@ -48,7 +120,7 @@ def _view(device):
             "log": str(log), "tail": tail}
 
 
-def start(device, name, *, resume=False, minutes=60, updates=100000, decks="starter,hog,giant,lava"):
+def start(device, name, *, resume=False, minutes=60, updates=100000, decks="starter,hog,giant,lava", opponent="scripted", init_from=""):
     if device not in ("cuda", "cpu"):
         raise ValueError("Choose CPU or CUDA")
     if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,48}", name):
@@ -58,13 +130,29 @@ def start(device, name, *, resume=False, minutes=60, updates=100000, decks="star
     if type(updates) is not int or not 1 <= updates <= 1000000:
         raise ValueError("Updates must be a whole number from 1 to 1000000")
     selected = decks.split(",") if isinstance(decks, str) else []
-    if not 1 <= len(selected) <= 4 or len(set(selected)) != len(selected) or any(x not in ("starter", "hog", "giant", "lava") for x in selected):
+    if not 1 <= len(selected) <= 4 or len(set(selected)) != len(selected) or any(x not in DECKS for x in selected):
         raise ValueError("Choose one to four distinct training decks")
+    if opponent not in OPPONENTS:
+        raise ValueError("Choose self-play, scripted or random opponent")
+    if not isinstance(init_from, str) or (init_from and not re.fullmatch(r"[A-Za-z0-9_-]{1,48}", init_from)):
+        raise ValueError("Choose a saved run to start from")
+    if resume and init_from:
+        raise ValueError("Continue an existing run or start a new one from saved weights")
+    if init_from == name:
+        raise ValueError("A new run needs a different name from its source")
     python, install, tables = _paths()
     folder = RUNS / name
     checkpoint = folder / "policy.pt"
     if resume != checkpoint.is_file():
         raise ValueError("Resume requires an existing checkpoint; a new run requires a new name")
+    source_checkpoint = RUNS / init_from / "policy.pt" if init_from else None
+    if source_checkpoint and not source_checkpoint.is_file():
+        raise FileNotFoundError(f"No saved checkpoint for {init_from}")
+    config_path = folder / "run.json"
+    if resume and config_path.is_file():
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+        if config.get("decks") != selected or config.get("opponent") != opponent or config.get("device") != device:
+            raise ValueError("Resume must keep the original decks, opponent and device")
     with _lock:
         if any(row[0].poll() is None and row[1] == name for row in _runs.values()):
             raise ValueError("This run is already training")
@@ -73,12 +161,17 @@ def start(device, name, *, resume=False, minutes=60, updates=100000, decks="star
         folder.mkdir(parents=True, exist_ok=True)
         log = folder / "training.log"
         args = [str(python), "-u", str(SCRIPT), "--install", str(install), "--tables", str(tables),
-                "--out", str(folder), "--general", "--training-decks", decks, "--device", device, "--opponent", "scripted",
-                "--eval-opponent", "scripted", "--envs", "8" if device == "cuda" else "4",
+                "--out", str(folder), "--general", "--training-decks", decks, "--device", device, "--opponent", opponent,
+                "--eval-opponent", "random", "--envs", "8" if device == "cuda" else "4",
                 "--threads", "2", "--steps", "128", "--eval-every", "10", "--eval-episodes", "8",
                 "--minutes", str(minutes), "--updates", str(updates)]
         if resume:
             args.append("--resume")
+        else:
+            if source_checkpoint:
+                args += ["--init-checkpoint", str(source_checkpoint)]
+            config_path.write_text(json.dumps({"decks": selected, "opponent": opponent, "eval_opponent": "random",
+                                               "device": device, "source": init_from}, indent=2) + "\n", encoding="utf-8")
         env = {k: v for k, v in os.environ.items() if k.upper() not in ("PYTHONPATH", "PYTHONHOME")}
         env["PYTHONIOENCODING"] = "utf-8"
         with log.open("a", encoding="utf-8") as output:

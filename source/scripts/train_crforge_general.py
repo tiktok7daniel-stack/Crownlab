@@ -66,6 +66,26 @@ GENERAL_DECKS = {
     "giant": "Giant,Knight,MiniPekka,Cannon,Musketeer,Witch,Minions,Fireball",
     "lava": "LavaHound,Balloon,BabyDragon,MegaMinion,Tombstone,Minions,Fireball,Arrows",
 }
+
+
+def label_legacy_curve(curve: Path, opponent: str) -> None:
+    """Preserve the opponent used by evaluations written before this column existed."""
+    if not curve.is_file():
+        return
+    with curve.open(newline="", encoding="utf-8") as file:
+        reader = csv.DictReader(file)
+        if not reader.fieldnames or "eval_opponent" in reader.fieldnames:
+            return
+        fields = [*reader.fieldnames, "eval_opponent"]
+        rows = list(reader)
+    replacement = curve.with_suffix(".csv.tmp")
+    with replacement.open("w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, fieldnames=fields)
+        writer.writeheader()
+        for row in rows:
+            row["eval_opponent"] = opponent
+            writer.writerow(row)
+    os.replace(replacement, curve)
 OPPONENTS = {
     "random": lambda: random_opponent,
     "wait": lambda: wait_opponent,
@@ -269,6 +289,11 @@ def train(args: argparse.Namespace) -> None:
         if args.resume and not checkpoint_path.is_file():
             raise ValueError(f"No checkpoint to resume at {checkpoint_path}")
         previous = torch.load(checkpoint_path, map_location="cpu", weights_only=True) if args.resume else None
+        initial = torch.load(args.init_checkpoint, map_location="cpu", weights_only=True) if args.init_checkpoint else None
+        if initial is not None and (initial.get("metadata", {}).get("vocabulary") != vector.metadata["vocabulary"]
+                                    or initial.get("metadata", {}).get("schema") != vector.metadata["schema"]
+                                    or initial.get("entities") != min(args.entities, s.max_entities)):
+            raise ValueError("Starting checkpoint does not match this CRForge observation schema")
         if previous is not None:
             old = previous["args"]
             fixed = ("engine", "general", "deck", "training_decks", "opponent", "envs", "entities", "seed", "steps")
@@ -289,6 +314,8 @@ def train(args: argparse.Namespace) -> None:
                 torch.set_rng_state(previous["torch_rng"])
             if "numpy_rng" in previous:
                 rng.bit_generator.state = json.loads(previous["numpy_rng"])
+        elif initial is not None:
+            model.load_state_dict(initial["model"])
 
         # The learner's seats: (battle, seat) pairs. Against an opponent, one seat of each battle.
         self_play = args.opponent == "self"
@@ -349,7 +376,7 @@ def train(args: argparse.Namespace) -> None:
             with (out / "curve.csv").open("a", newline="") as file:
                 for name, result in results.items():
                     csv.writer(file).writerow([update, name, decisions, round(seconds), result.episodes,
-                        result.wins, result.losses, result.draws, result.truncated, f"{result.win_rate:.3f}"])
+                        result.wins, result.losses, result.draws, result.truncated, f"{result.win_rate:.3f}", args.eval_opponent])
                     print(f"eval update {update} deck {name}: {result.wins}/{result.episodes} wins, "
                           f"{result.truncated} cut short", flush=True)
             save(update, decisions)
@@ -357,8 +384,10 @@ def train(args: argparse.Namespace) -> None:
         if previous is None:
             with (out / "curve.csv").open("w", newline="") as file:
                 csv.writer(file).writerow(
-                    "update deck decisions seconds episodes wins losses draws truncated win_rate".split()
+                    "update deck decisions seconds episodes wins losses draws truncated win_rate eval_opponent".split()
                 )
+        else:
+            label_legacy_curve(out / "curve.csv", previous["args"].get("eval_opponent", "unknown"))
 
         steps, seats = args.steps, len(env_at)
         b_obs = torch.zeros((steps, seats, obs_ints), dtype=torch.int32, device=device)
@@ -477,6 +506,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--general", action="store_true", help="rotate four deck families and evaluate each separately")
     p.add_argument("--training-decks", default="", help="comma-separated names from starter,hog,giant,lava")
     p.add_argument("--resume", action="store_true", help="continue the same run from policy.pt")
+    p.add_argument("--init-checkpoint", default="", help="start a new run from another compatible model's weights")
     p.add_argument("--opponent", default="random", choices=[*OPPONENTS, "self"])
     p.add_argument("--eval-opponent", default="random", choices=list(OPPONENTS))
     p.add_argument("--eval-every", type=int, default=20, help="updates between evaluations")
@@ -503,6 +533,8 @@ def main(argv: list[str] | None = None) -> None:
     args = p.parse_args(argv)
     if args.engine == "ladder" and args.tables is None:
         p.error("--tables is required for the ladder engine")
+    if args.resume and args.init_checkpoint:
+        p.error("choose resume or a new run from a saved checkpoint")
     if args.engine == "synthetic" and "scripted" in (args.opponent, args.eval_opponent):
         p.error("the scripted bot reads the game tables: use the ladder engine")
     train(args)
