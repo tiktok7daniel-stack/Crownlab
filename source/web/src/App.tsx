@@ -273,6 +273,14 @@ function Shell() {
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
+          {NAV.map((group) => <SidebarGroup key={group.group} className="py-1">
+            <SidebarGroupLabel className="h-7 px-2 text-[10px] font-semibold uppercase tracking-[.13em] text-muted-foreground">{group.group}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {group.items.map((it) => <NavButton key={it.key} it={it} active={page === it.key} go={go} />)}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>)}
           <StatusList />
         </SidebarContent>
         <SidebarFooter className="px-2 pb-3">
