@@ -57,7 +57,10 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
   const { data, error, loading } = useCall<Pics>("deck_pictures", cards)
   const best = useCall<{ decks: BestDeck[] }>("best_decks", "1v1")
   const ranked = useMemo(() => cards.length === 8 ? best.data?.decks.find((d) => signature(d.cards) === signature(cards)) : undefined, [best.data, cards])
-  const mode = modes.find(([key]) => key === chosen) ?? (state?.modes.find((entry) => entry.index === state.mode_index)?.key === "ladder" ? modes[2] : modes[8])
+  const availableModes = modes.filter(([key]) => state?.modes.some((entry) => entry.key === key))
+  const selectedMode = modes.find(([key]) => key === chosen && availableModes.some(([available]) => available === key))
+  const backendMode = modes.find(([key]) => state?.modes.some((entry) => entry.index === state.mode_index && entry.key === key))
+  const mode = selectedMode ?? backendMode ?? availableModes[0] ?? modes[8]
   const [key, en, ar, , , Icon] = mode
   const busy = Boolean(state?.running || state?.analyzing)
   const supported = state?.modes.find((entry) => entry.key === key)
@@ -104,7 +107,7 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
                 </h2>
                 <PopoverContent align="start" dir={rtl ? "rtl" : "ltr"} aria-label={t("Battle mode", "وضع اللعب")}
                   className="w-96 max-w-[var(--radix-popover-content-available-width)] max-h-[var(--radix-popover-content-available-height)] gap-1 overflow-y-auto p-2">
-                  {modes.map(([id, name, arabic, short, shortAr, ModeIcon]) =>
+                  {(app ? availableModes : modes).map(([id, name, arabic, short, shortAr, ModeIcon]) =>
                     <button type="button" className="crown-mode-option" key={id} aria-pressed={key === id}
                       disabled={id === "two" || (Boolean(app && state) && !state?.modes.some(entry => entry.key === id))} onClick={() => selectMode(id)}>
                       {key === id ? <Check className="size-4 shrink-0 text-primary" aria-hidden /> : <ModeIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />}

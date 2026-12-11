@@ -143,11 +143,6 @@ function Checks({ go }: PageProps) {
     } catch (e) { setCheckError(String(e)); toast.error(String(e)) }
     finally { actionRef.current=false; setAction("") }
   }
-  useEffect(() => {
-    if (!app || busy || action || state?.running || state?.analyzing || !answer?.chosen) return
-    const id = window.setInterval(() => { if (document.visibilityState === "visible" && !actionRef.current && !checking.current) void check() }, 20000)
-    return () => window.clearInterval(id)
-  }, [app, busy, action, answer, state?.running, state?.analyzing])
   const steps = useMemo<Step[]>(() => {
     const fresh = answerScope === scope ? answer : null
     const base = PLAN.map(([key, title, summary]) => fresh?.steps.find((s) => s.key === key)
