@@ -60,7 +60,7 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
   const availableModes = modes.filter(([key]) => state?.modes.some((entry) => entry.key === key))
   const selectedMode = modes.find(([key]) => key === chosen && availableModes.some(([available]) => available === key))
   const backendMode = modes.find(([key]) => state?.modes.some((entry) => entry.index === state.mode_index && entry.key === key))
-  const mode = selectedMode ?? backendMode ?? availableModes[0] ?? modes[8]
+  const mode = app ? (selectedMode ?? backendMode ?? availableModes[0] ?? modes[8]) : (modes.find(([key]) => key === chosen) ?? modes[0])
   const [key, en, ar, , , Icon] = mode
   const busy = Boolean(state?.running || state?.analyzing)
   const supported = state?.modes.find((entry) => entry.key === key)
