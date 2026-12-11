@@ -44,6 +44,8 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
+import os
 import time
 from pathlib import Path
 
@@ -258,11 +260,32 @@ def train(args: argparse.Namespace) -> None:
 
     with VectorBattle(args.envs, args.threads, **engine) as vector:
         s = vector.schema
-        vector.write_metadata(out / "metadata.json")
+        checkpoint_path = out / "policy.pt"
+        if checkpoint_path.exists() and not args.resume:
+            raise ValueError(f"Existing run at {checkpoint_path}; pass --resume or choose another --out")
+        if args.resume and not checkpoint_path.is_file():
+            raise ValueError(f"No checkpoint to resume at {checkpoint_path}")
+        previous = torch.load(checkpoint_path, map_location="cpu", weights_only=True) if args.resume else None
+        if previous is not None:
+            old = previous["args"]
+            fixed = ("engine", "general", "deck", "opponent", "envs", "entities", "seed", "steps")
+            changed = [key for key in fixed if old.get(key) != getattr(args, key)]
+            if changed or previous["metadata"]["vocabulary"] != vector.metadata["vocabulary"] or previous["metadata"]["schema"] != vector.metadata["schema"]:
+                raise ValueError(f"Resume configuration or simulator metadata changed: {changed}")
+        else:
+            vector.write_metadata(out / "metadata.json")
         entities = min(args.entities, s.max_entities)
         obs_ints = s.header_ints + entities * s.entity_ints
         model = Policy(s, vector.vocabulary_size, entities).to(device)
         optimizer = torch.optim.Adam(model.parameters(), lr=args.lr, eps=1e-5)
+        if previous is not None:
+            model.load_state_dict(previous["model"])
+            if "optimizer" in previous:
+                optimizer.load_state_dict(previous["optimizer"])
+            if "torch_rng" in previous:
+                torch.set_rng_state(previous["torch_rng"])
+            if "numpy_rng" in previous:
+                rng.bit_generator.state = json.loads(previous["numpy_rng"])
 
         # The learner's seats: (battle, seat) pairs. Against an opponent, one seat of each battle.
         self_play = args.opponent == "self"
@@ -302,12 +325,16 @@ def train(args: argparse.Namespace) -> None:
             )
 
         def save(update: int, decisions: int) -> None:
+            temporary = out / "policy.pt.tmp"
             torch.save(
-                {"model": model.state_dict(), "args": vars(args), "metadata": vector.metadata,
+                {"model": model.state_dict(), "optimizer": optimizer.state_dict(),
+                 "torch_rng": torch.get_rng_state(), "numpy_rng": json.dumps(rng.bit_generator.state),
+                 "args": vars(args), "metadata": vector.metadata,
                  "entities": entities, "update": update, "decisions": decisions,
                  "provenance": record},
-                out / "policy.pt",
+                temporary,
             )  # fmt: skip
+            os.replace(temporary, checkpoint_path)
 
         def evaluation(update: int, decisions: int, seconds: float) -> None:
             model.eval()
@@ -324,10 +351,11 @@ def train(args: argparse.Namespace) -> None:
                           f"{result.truncated} cut short", flush=True)
             save(update, decisions)
 
-        with (out / "curve.csv").open("w", newline="") as file:
-            csv.writer(file).writerow(
-                "update deck decisions seconds episodes wins losses draws truncated win_rate".split()
-            )
+        if previous is None:
+            with (out / "curve.csv").open("w", newline="") as file:
+                csv.writer(file).writerow(
+                    "update deck decisions seconds episodes wins losses draws truncated win_rate".split()
+                )
 
         steps, seats = args.steps, len(env_at)
         b_obs = torch.zeros((steps, seats, obs_ints), dtype=torch.int32, device=device)
@@ -340,8 +368,11 @@ def train(args: argparse.Namespace) -> None:
         training_decks = [list(decks.values())[i % len(decks)] for i in range(args.envs)]
         vector.reset([int(x) for x in rng.integers(0, 2**31, args.envs)], training_decks, training_decks)
         resetting = np.zeros(args.envs, dtype=bool)  # battles the next step restarts
-        start, decisions, update = time.time(), 0, 0
-        evaluation(0, 0, 0.0)
+        start = time.time()
+        decisions = int(previous["decisions"]) if previous else 0
+        update = int(previous["update"]) if previous else 0
+        if previous is None:
+            evaluation(0, 0, 0.0)
         while update < args.updates and time.time() - start < args.minutes * 60:
             update += 1
             wins = losses = episodes = faults = 0
@@ -441,6 +472,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--out", default="runs/ppo", help="the run folder: curve.csv, policy.pt")
     p.add_argument("--deck", default=DECK, help="eight card row names, played by both sides")
     p.add_argument("--general", action="store_true", help="rotate four deck families and evaluate each separately")
+    p.add_argument("--resume", action="store_true", help="continue the same run from policy.pt")
     p.add_argument("--opponent", default="random", choices=[*OPPONENTS, "self"])
     p.add_argument("--eval-opponent", default="random", choices=list(OPPONENTS))
     p.add_argument("--eval-every", type=int, default=20, help="updates between evaluations")

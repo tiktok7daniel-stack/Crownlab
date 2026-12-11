@@ -600,6 +600,21 @@ def job_list():
     return jobs.JOBS.list()
 
 
+def general_train_status():
+    from royale import general_training
+    return general_training.status()
+
+
+def general_train_start(device, name, resume=False, minutes=60, updates=100000):
+    from royale import general_training
+    return general_training.start(device, name, resume=resume, minutes=minutes, updates=updates)
+
+
+def general_train_stop(device):
+    from royale import general_training
+    return general_training.stop(device)
+
+
 def setup_check(account="", *, preview=False):
     """The Setup page's device checks on every emulator copy here (read-only: royale.setup_check)."""
     from royale import setup_check as S
@@ -644,4 +659,4 @@ CALLS = {f.__name__: f for f in (info, cards, card, decks, deck_choices, deck_de
                                   make_case, history_export, performance, device_scan, dashboard,
                                   game_state, vision_runs, vision_replay, readiness, components, game_version_check,
                                   sim_options, sim_checkpoints, crforge_replays, best_decks, crforge_engine, crforge_preflight, setup_check, gpu_status, update_status, job_start, job_poll, job_command,
-                                  job_stop, job_list, session_replays)}
+                                  job_stop, job_list, general_train_status, general_train_start, general_train_stop, session_replays)}

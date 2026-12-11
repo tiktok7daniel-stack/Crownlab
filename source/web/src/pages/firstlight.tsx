@@ -1,7 +1,7 @@
 // FirstLight inside Crownlab: its released models (FirstLight V4, Everlight, RoyaleFish), battles and evaluation on
 // CRForge, training (imitation-learned start + PPO self-play, frozen rival, league) with save / resume, checkpoints,
 // comparisons and replays. FirstLight runs in the local simulator only; its visualizer opens separately.
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Brain, Dumbbell, FlaskConical, History, Swords } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -13,7 +13,7 @@ import { ReadinessTable } from "@/components/cf/readiness"
 import { JobStatus, type SimOptions } from "@/components/cf/sim-runner"
 import { CRForgeWindow } from "@/components/cf/crforge-window"
 import { useCall } from "@/lib/use-call"
-import { inApp } from "@/lib/bridge"
+import { call, inApp } from "@/lib/bridge"
 import { useJob } from "@/lib/use-job"
 import type { PageProps } from "@/lib/nav"
 
@@ -45,11 +45,52 @@ export default function FirstLight(_: PageProps) {
         { k: "results", n: "Checkpoints & results" }, { k: "replays", n: "Replays" }]} />
       {tab === "models" && <Models />}
       {tab === "battle" && <CRForgeWindow section="firstlight" defaults={{ seat0: "everlight", seat1: "general" }} />}
-      {tab === "train" && <Training />}
+      {tab === "train" && <><GeneralTraining /><Training /></>}
       {tab === "results" && <Results />}
       {tab === "replays" && <Replays section="firstlight-replay" />}
     </div>
   )
+}
+
+type GeneralRun = { device: string; running: boolean; exit_code?: number | null; name?: string; checkpoint?: string; tail?: string }
+function GeneralTraining() {
+  const [runs, setRuns] = useState<Record<string, GeneralRun>>({})
+  const [names, setNames] = useState<Record<string, string>>({ cuda: "", cpu: "" })
+  const [minutes, setMinutes] = useState("60")
+  const [updates, setUpdates] = useState("10000")
+  const [message, setMessage] = useState("")
+  const refresh = () => { void call<Record<string, GeneralRun>>("general_train_status").then(setRuns).catch(e => setMessage(String(e))) }
+  useEffect(() => { refresh(); const timer = window.setInterval(refresh, 3000); return () => window.clearInterval(timer) }, [])
+  const action = async (device: string, command: "start" | "resume" | "stop") => {
+    setMessage("")
+    try {
+      if (command === "stop") await call("general_train_stop", device)
+      else await call("general_train_start", device, names[device], command === "resume", Number(minutes), Number(updates))
+      refresh()
+    } catch (e) { setMessage(String(e)) }
+  }
+  const valid = Number.isInteger(Number(minutes)) && Number(minutes) >= 1 && Number(minutes) <= 1440 &&
+    Number.isInteger(Number(updates)) && Number(updates) >= 1 && Number(updates) <= 1000000
+  return <Section title="CRForge 17.456 general training" description="Offline four-deck experiment. One GPU run and one CPU run can train independently. A checkpoint is saved in your local profile; it is not automatically ready for live Play.">
+    <div className="grid gap-3 md:grid-cols-2">
+      <label className="grid gap-1 text-sm">Minutes this session<Input type="number" min={1} max={1440} value={minutes} onChange={e => setMinutes(e.target.value)} /></label>
+      <label className="grid gap-1 text-sm">Total target updates<Input type="number" min={1} max={1000000} value={updates} onChange={e => setUpdates(e.target.value)} /></label>
+    </div>
+    <div className="grid gap-3 md:grid-cols-2">{(["cuda", "cpu"] as const).map(device => {
+      const run = runs[device]
+      return <Panel key={device} className="gap-2">
+        <div className="font-medium">{device === "cuda" ? "GPU training" : "CPU training"} · {run?.running ? "running" : run?.exit_code === 0 ? "finished" : run?.exit_code == null ? "idle" : "stopped or failed"}</div>
+        <Input aria-label={`${device} run name`} placeholder="Unique run name" value={names[device]} onChange={e => setNames(s => ({ ...s, [device]: e.target.value }))} />
+        <div className="flex flex-wrap gap-2">{run?.running ? <Button variant="destructive" onClick={() => void action(device, "stop")}>Stop</Button> : <>
+          <Button disabled={!inApp() || !valid || !/^[A-Za-z0-9_-]{1,48}$/.test(names[device])} onClick={() => void action(device, "start")}>New run</Button>
+          <Button variant="outline" disabled={!inApp() || !valid || !/^[A-Za-z0-9_-]{1,48}$/.test(names[device])} onClick={() => void action(device, "resume")}>Resume saved run</Button>
+        </>}</div>
+        {run?.checkpoint && <p className="break-all text-xs text-muted-foreground">Checkpoint: {run.checkpoint}</p>}
+        {run?.tail && <pre className="max-h-40 overflow-auto whitespace-pre-wrap text-xs">{run.tail}</pre>}
+      </Panel>
+    })}</div>
+    {message && <p role="alert" className="text-sm text-destructive">{message}</p>}
+  </Section>
 }
 
 function Models() {
