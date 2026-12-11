@@ -1,0 +1,75 @@
+name: Crownlab offline UI performance review
+on:
+  push:
+    branches: [codex/ui-performance-review-20261211]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-performance:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Fetch exact commit without enumerating legacy submodules
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:GH_TOKEN"))
+          Write-Output "::add-mask::$auth"
+          $env:GIT_CONFIG_COUNT = '1'
+          $env:GIT_CONFIG_KEY_0 = 'http.https://github.com/.extraheader'
+          $env:GIT_CONFIG_VALUE_0 = "AUTHORIZATION: basic $auth"
+          $env:GIT_LFS_SKIP_SMUDGE = '1'
+          try {
+            git init
+            git remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
+            git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 --filter=blob:none origin $env:GITHUB_SHA
+            git sparse-checkout init --no-cone
+            git sparse-checkout set --no-cone '/source/web/' '/source/assets/royale/' '/source/scripts/' '/source/src/royale/__init__.py' '/source/src/royale/github_release_check.py' '/source/src/royale/release_trust.py'
+            git -c submodule.recurse=false checkout --detach FETCH_HEAD
+            if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Unexpected checkout commit' }
+          } finally {
+            Remove-Item Env:GIT_CONFIG_COUNT, Env:GIT_CONFIG_KEY_0, Env:GIT_CONFIG_VALUE_0, Env:GH_TOKEN -ErrorAction SilentlyContinue
+          }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.12.0'
+      - name: Test metrics calculation
+        working-directory: source/web
+        run: node ui-performance.mjs --self-test
+      - name: Test update presentation and acknowledgement contracts
+        working-directory: source/web
+        run: node --experimental-strip-types --test tests/update-presentation.test.mjs tests/action-confirmation.test.mjs tests/appearance-contract.test.mjs
+      - name: Build offline browser UI
+        working-directory: source/web
+        run: |
+          npm ci
+          npm run build
+      - name: Install Chromium for fixture tests
+        working-directory: source/web
+        run: npx playwright install chromium
+      - name: Measure browser render and idle resource metrics
+        working-directory: source/web
+        run: node ui-performance.mjs
+      - name: Verify responsive light and dark appearance
+        working-directory: source/web
+        env:
+          UI_REVIEW_STAGE: appearance-review
+        run: npx --no-install playwright test --config playwright.ui-review.config.ts e2e/ui-completion.spec.ts e2e/ui-review.spec.ts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11.9'
+          architecture: x64
+      - name: Install pinned signature test dependency
+        run: |
+          python -m pip --isolated install --only-binary=:all: --index-url https://pypi.org/simple "cryptography==47.0.0"
+      - name: Test signed two-version fixture and rollback
+        working-directory: source/scripts
+        env:
+          PYTHONPATH: ../src
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python -m unittest -v test_process_update_contract test_rehearse_ui_update test_signed_setup test_signed_ui_update

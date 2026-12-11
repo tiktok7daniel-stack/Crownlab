@@ -130,3 +130,37 @@ test("Window shell fills the viewport during repeated grow and shrink", async ({
     }
   }
 })
+
+test("English-only appearance and native color scheme remain consistent across reloads", async ({ page }) => {
+  await page.goto("/#/settings")
+  await expect(page.getByRole("heading",{name:"Settings",exact:true})).toBeVisible()
+  await expect(page.locator("html")).toHaveAttribute("lang","en")
+  await expect(page.locator("html")).toHaveAttribute("dir","ltr")
+  await expect(page.locator("#play-language")).toHaveCount(0)
+  const theme = page.getByRole("radiogroup",{name:"Theme",exact:true})
+  for (const [label,scheme] of [["Dark","dark"],["Light","light"]]) {
+    await theme.getByRole("radio",{name:label,exact:true}).click()
+    await expect.poll(()=>page.locator("html").evaluate(el=>getComputedStyle(el).colorScheme)).toBe(scheme)
+    await page.reload()
+    await expect(theme.getByRole("radio",{name:label,exact:true})).toBeChecked()
+    await expect.poll(()=>page.locator("html").evaluate(el=>getComputedStyle(el).colorScheme)).toBe(scheme)
+    await expect(page.locator("html")).toHaveAttribute("lang","en")
+  }
+})
+
+test("Page motion runs once on navigation, respects reduced motion and stays idle", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("cf-motion","full"))
+  await page.goto("/#/settings")
+  const surface=page.locator('[data-page-motion="settings"]')
+  await expect(surface).toBeVisible()
+  await expect(surface).toHaveCSS("animation-name","crown-page-arrive")
+  await expect.poll(()=>surface.evaluate(el=>el.getAnimations().filter(a=>a.playState==="running").length)).toBe(0)
+  await page.getByRole("radiogroup",{name:"Motion",exact:true}).getByRole("radio",{name:"Reduced",exact:true}).click()
+  await expect(page.locator("html")).toHaveAttribute("data-motion","reduced")
+  await expect(surface).toHaveCSS("animation-name","none")
+  await page.evaluate(()=>{window.location.hash="/setup"})
+  const setup=page.locator('[data-page-motion="setup"]')
+  await expect(setup).toBeVisible()
+  await expect(setup).toHaveCSS("animation-name","none")
+  await expect(setup.getByRole("heading",{name:"Setup",exact:true,level:1})).toBeVisible()
+})

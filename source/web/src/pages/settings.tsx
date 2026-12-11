@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { memo, useEffect, useState } from "react"
 import { ExternalLink, Keyboard, Moon, ShieldCheck, Sun, Image as ImageIcon, Wrench } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Panel, PageHeader, Section, Pill, ErrorState, Loading, Seg } from "@/components/cf/kit"
@@ -16,7 +16,7 @@ import { LocalSummary } from "@/components/cf/local-summary"
 type Assets = { manifest: { source: string; source_commit: string; licence: string; count: number; built: string; missing_forms: unknown[]; cards_without_picture: unknown[] }; verify: { pictures: number; bad: string[] } }
 const KEYS: [string, string][] = [["F9", "Stop everything, anywhere in Windows"], ["Ctrl K", "Go to any page"], ["Ctrl 1 … 9", "Open a page in the sidebar's order"], ["Ctrl T", "Light / dark"], ["F11", "Full screen (Escape leaves it)"]]
 
-function PowerSettings() {
+const PowerSettings = memo(function PowerSettings() {
   const { data, error, loading, reload } = useCall<{ name: string | null; active: boolean; ready: boolean; installing: boolean }>("gpu_status")
   return <Section title="Speed & power">
     {error ? <ErrorState error={error} retry={reload} /> : loading ? <Loading rows={2} /> : <Panel className="flex-row flex-wrap items-center justify-between gap-3">
@@ -24,10 +24,10 @@ function PowerSettings() {
       <Pill tone={data?.active ? "good" : "idle"}>{data?.installing ? "Installing" : data?.active ? "Active" : data?.ready ? "Ready after restart" : "Inactive"}</Pill>
     </Panel>}
   </Section>
-}
+})
 
 export default function Settings({ embedded = false }: Partial<PageProps> & { embedded?: boolean } = {}) {
-  const { app, state, refresh } = useApp()
+  const { app, state } = useApp()
   const windowState = useWindowState()
   const [windowBusy, setWindowBusy] = useState(false)
   const [section, setSection] = useState("general")
@@ -47,7 +47,7 @@ export default function Settings({ embedded = false }: Partial<PageProps> & { em
   const setTextSize = (s: string) => { applyPreference("cf-text-size", s); setTextSizeState(s); document.documentElement.classList.toggle("large-text", s === "large") }
   const setDeckLayout = (s: string) => { applyPreference("cf-deck-layout", s); setDeckLayoutState(s) }
 
-  useEffect(() => { const o = new MutationObserver(() => setDark(document.documentElement.classList.contains("dark"))); o.observe(document.documentElement, { attributes: true }); return () => o.disconnect() }, [])
+  useEffect(() => { const o = new MutationObserver(() => setDark(document.documentElement.classList.contains("dark"))); o.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); return () => o.disconnect() }, [])
   const theme = (d: boolean) => { document.documentElement.classList.toggle("dark", d); localStorage.setItem("cf-theme", d ? "dark" : "light"); if (app) void call("set_theme", d ? "dark" : "light").then(result => requireOk(result, "Desktop theme save was not confirmed.")).catch(e => toast.error(String(e))) }
   const resetAppearance = () => {
     theme(false); setTextSize("default"); setDeckLayout("1"); setMotionPreference("system"); applyPreference("cf-motion", "system"); setTimeFormat("24"); applyPreference("cf-time-format", "24")
@@ -61,13 +61,6 @@ export default function Settings({ embedded = false }: Partial<PageProps> & { em
         {[["general", "General"], ["performance", "Performance"], ["notifications", "Notifications"], ["playing", "Playing"], ["hotkeys", "Hotkeys"], ["updates", "Updates"], ["advanced", "Advanced"], ["access", "Access"], ["leaderboard", "Local results"]].map(([id, label]) => <button key={id} type="button" className="crown-pill" aria-pressed={section === id} onClick={() => { setSection(id); document.getElementById(`settings-${id}`)?.scrollIntoView({ block: "start" }) }}>{label}</button>)}
       </nav>
       <Section title="General" id="settings-general" description="Preferences are saved on this device." actions={<Button variant="outline" size="sm" onClick={resetAppearance}>Reset appearance</Button>}>
-        <Panel className="flex-row flex-wrap items-center justify-between gap-3">
-          <label htmlFor="play-language">Play &amp; Decks language / اللغة</label>
-          <select id="play-language" className="rounded border bg-background p-2" value={state?.language ?? "en"} disabled={!app}
-            onChange={(event) => { const language = event.target.value; void call<{ language?: string; error?: string }>("set_language", language).then(result => { if (result?.error || result?.language !== language) throw new Error(result?.error || "Language selection was not confirmed."); refresh() }).catch((e) => toast.error(String(e))) }}>
-            <option value="ar">العربية</option><option value="en">English</option>
-          </select>
-        </Panel>
         <Panel className="flex-row flex-wrap items-center gap-4">
           <div className="min-w-[10rem] flex-1"><div className="text-[13.5px] font-medium">Theme</div><div className="text-[12.5px] text-muted-foreground">Kept for the next start. Animations follow Windows' "reduce motion" setting.</div></div>
           <div className="inline-flex rounded-lg bg-muted p-[3px]" role="radiogroup" aria-label="Theme">

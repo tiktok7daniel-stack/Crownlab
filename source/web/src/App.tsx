@@ -8,7 +8,6 @@ import {
 import { CrownlabMark } from "@/components/cf/brand"
 import { Toaster } from "@/components/ui/sonner"
 import { toast } from "sonner"
-import { usePlayLanguage } from "@/lib/play-language"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Button } from "@/components/ui/button"
 import {
@@ -21,6 +20,7 @@ import { TitleBar } from "@/components/cf/titlebar"
 import { AppStateProvider, useApp } from "@/lib/app-state"
 import { call, init } from "@/lib/bridge"
 import { requireOk } from "@/lib/action-confirmation"
+import { remoteUpdateLabel, updateConfirmation } from "@/lib/update-presentation"
 import { Loading } from "@/components/cf/kit"
 
 /** Page code, loaded on first use and prefetched when the window is idle after the first paint. */
@@ -155,19 +155,18 @@ function Shell() {
     }
     wasActive.current = active
   }, [state?.session?.active, state?.session?.reason, Boolean(state?.session)])
-  const { rtl } = usePlayLanguage()
   useEffect(() => {
-    document.documentElement.lang = rtl ? "ar" : "en"
-  }, [rtl])
+    document.documentElement.lang = "en"
+    document.documentElement.dir = "ltr"
+  }, [])
   useEffect(() => {
     for (const notice of state?.notices ?? []) {
       if (notice.id <= lastNotice) continue
       lastNotice = notice.id
       const show = notice.kind === "bad" ? toast.error : notice.kind === "warn" ? toast.warning : toast.message
-      const text = rtl && notice.text === "Save failed" ? "الحفظ فشل" : notice.text
-      show(text, notice.persistent ? { duration: Infinity, closeButton: true } : undefined)
+      show(notice.text, notice.persistent ? { duration: Infinity, closeButton: true } : undefined)
     }
-  }, [state?.notices, rtl])
+  }, [state?.notices])
 
   useEffect(() => { document.documentElement.classList.toggle("dark", theme === "dark") }, [theme])
   useEffect(() => {
@@ -390,7 +389,7 @@ function Shown({ page, children }: { page: string; children: React.ReactNode }) 
     drawn()
     return () => { observer.disconnect(); cancelAnimationFrame(frame) }
   }, [page])
-  return <>{children}</>
+  return <div className="crown-page-enter" data-page-motion={page}>{children}</div>
 }
 
 type UpdateInfo = { packaged: boolean; available: boolean; count?: number; changes?: string[]; new_version?: string; rebuild?: boolean; why?: string; channel?: string; check_state?: string; remote_available?: boolean; version?: string; download_size?: number; auto_apply?: boolean }
@@ -401,6 +400,8 @@ function UpdateButton() {
   const [info, setInfo] = useState<UpdateInfo | null>(null)
   const [busy, setBusy] = useState(false)
   const [checking, setChecking] = useState(false)
+  const [checkFailed, setCheckFailed] = useState(false)
+  const [restartRequested, setRestartRequested] = useState(false)
   const pendingCheck = useRef<Promise<UpdateInfo> | null>(null)
   const actionInFlight = useRef(false)
 
@@ -413,9 +414,11 @@ function UpdateButton() {
         throw new Error("Invalid update status received.")
       }
       setInfo(next)
+      setCheckFailed(false)
       return next
     }).catch(error => {
       setInfo(null)
+      setCheckFailed(true)
       throw error
     }).finally(() => {
       pendingCheck.current = null
@@ -435,9 +438,8 @@ function UpdateButton() {
   }, [app, refresh])
 
   if (app && (!info || info.channel === "github-preview")) {
-    const label = info?.remote_available
-      ? info.auto_apply && info.new_version ? `Update to ${info.new_version}` : "New release"
-      : info?.check_state === "current" ? "Up to date" : "Check updates"
+    const label = remoteUpdateLabel(info, checkFailed)
+    const displayLabel = restartRequested ? "Restart requested" : busy ? "Preparing update…" : checking ? "Checking…" : label
     const handleClick = async () => {
       if (actionInFlight.current) return
       actionInFlight.current = true
@@ -461,15 +463,16 @@ function UpdateButton() {
           toast.warning(fresh.why ?? "A newer release exists, but automatic installation is unavailable.")
           return
         }
-        if (!window.confirm("Install " + fresh.new_version + "? Crownlab will close, verify the update and restart.")) return
+        if (!window.confirm(updateConfirmation(fresh))) return
         setChecking(false)
         setBusy(true)
         const result = await call<{ ok?: boolean; error?: string }>("update_apply", fresh.new_version)
-        if (result?.ok !== true) {
+        if (result?.ok !== true || result.error) {
           toast.error(result?.error ?? "Update request failed.")
           return
         }
         handedOff = true
+        setRestartRequested(true)
         toast.message("Update requested. Crownlab will close and restart.")
       } catch (error) {
         toast.error(error instanceof Error ? error.message : String(error))
@@ -481,7 +484,7 @@ function UpdateButton() {
         }
       }
     }
-    return <button type="button" className="crown-update" disabled={busy || checking} onClick={handleClick} title={info?.why || label} aria-label={busy ? "Updating…" : checking ? "Checking…" : label}><Download className="size-4" /><span className="crown-update-label">{busy ? "Updating…" : checking ? "Checking…" : label}</span></button>
+    return <button type="button" className="crown-update" disabled={busy || checking} onClick={handleClick} title={info?.why || (checkFailed ? "Update check failed. Click to retry." : label)} aria-label={displayLabel} aria-busy={busy || checking}><Download className="size-4" /><span className="crown-update-label">{displayLabel}</span></button>
   }
   if (!info?.packaged || !(info.available || info.rebuild)) return null
   const apply = () => {

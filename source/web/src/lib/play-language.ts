@@ -1,8 +1,6 @@
-import { useApp } from "./app-state"
-
+// Crownlab's desktop interface uses English and a left-to-right layout.
+// Keep the existing call shape while old bilingual labels are migrated.
+const english = { rtl: false, t: (en: string, _legacyTranslation?: string) => en }
 export function usePlayLanguage() {
-  const { state } = useApp()
-  const rtl = state?.language === "ar"
-  return { rtl, t: (en: string, ar: string) => rtl ? ar : en }
+  return english
 }
-
