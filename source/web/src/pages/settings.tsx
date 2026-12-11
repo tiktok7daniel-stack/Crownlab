@@ -27,7 +27,7 @@ const PowerSettings = memo(function PowerSettings() {
 })
 
 export default function Settings({ embedded = false }: Partial<PageProps> & { embedded?: boolean } = {}) {
-  const { app, state, refresh } = useApp()
+  const { app, state } = useApp()
   const windowState = useWindowState()
   const [windowBusy, setWindowBusy] = useState(false)
   const [section, setSection] = useState("general")
@@ -61,13 +61,6 @@ export default function Settings({ embedded = false }: Partial<PageProps> & { em
         {[["general", "General"], ["performance", "Performance"], ["notifications", "Notifications"], ["playing", "Playing"], ["hotkeys", "Hotkeys"], ["updates", "Updates"], ["advanced", "Advanced"], ["access", "Access"], ["leaderboard", "Local results"]].map(([id, label]) => <button key={id} type="button" className="crown-pill" aria-pressed={section === id} onClick={() => { setSection(id); document.getElementById(`settings-${id}`)?.scrollIntoView({ block: "start" }) }}>{label}</button>)}
       </nav>
       <Section title="General" id="settings-general" description="Preferences are saved on this device." actions={<Button variant="outline" size="sm" onClick={resetAppearance}>Reset appearance</Button>}>
-        <Panel className="flex-row flex-wrap items-center justify-between gap-3">
-          <label htmlFor="play-language">Play &amp; Decks language / اللغة</label>
-          <select id="play-language" className="rounded border bg-background p-2" value={state?.language ?? "en"} disabled={!app}
-            onChange={(event) => { const language = event.target.value; void call<{ language?: string; error?: string }>("set_language", language).then(result => { if (result?.error || result?.language !== language) throw new Error(result?.error || "Language selection was not confirmed."); refresh() }).catch((e) => toast.error(String(e))) }}>
-            <option value="ar">العربية</option><option value="en">English</option>
-          </select>
-        </Panel>
         <Panel className="flex-row flex-wrap items-center gap-4">
           <div className="min-w-[10rem] flex-1"><div className="text-[13.5px] font-medium">Theme</div><div className="text-[12.5px] text-muted-foreground">Kept for the next start. Animations follow Windows' "reduce motion" setting.</div></div>
           <div className="inline-flex rounded-lg bg-muted p-[3px]" role="radiogroup" aria-label="Theme">
